@@ -67,6 +67,22 @@ HISTORY_NOTE = (
 )
 
 
+def _squash(text: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", text.upper())
+
+
+def similar_name(query: str | None, name: str) -> bool:
+    """True if the county's name looks like the user's, ignoring spaces and punctuation."""
+    q, n = _squash(query or ""), _squash(name)
+    if not q or not n:
+        return False
+    if q in n or n in q:
+        return True
+    words = [_squash(w) for w in re.findall(r"[A-Za-z0-9']+", query or "") if len(w) >= 3]
+    # most of the words: both of two, two of three ("Kabul Afghan Restaurant" ~ "KABUL AFGHAN CUISINE")
+    return bool(words) and sum(w in n for w in words) * 3 >= len(words) * 2
+
+
 def form_item(comment: str | None, citation: str | None) -> dict | None:
     """The inspector's '#23' is the standard form item; otherwise classify the cited sections."""
     m = re.match(r"\s*#\s*(\d{1,2})\b", comment or "")
@@ -166,6 +182,25 @@ class Adapter:
 
     # ---------- operations ----------
 
+    @staticmethod
+    def _attempts(name: str | None, city: str | None) -> list[tuple[str, str, str | None]]:
+        """Searches to try in order. The portal matches the name as a substring, so a name the
+        county spells differently ("Mumu Hotpot" vs "MUMU HOT POT") needs a one-word retry, and a
+        postal city that differs from the county's ("Belmont" vs "SAN CARLOS") needs a retry
+        without the city."""
+        out: list[tuple[str, str, str | None]] = [(name or "", city or "", None)]
+        other = f"Not found in {city}; these matches are elsewhere in San Mateo County - check the address."
+        if not name:
+            return out + [("", "", other)] if city else out
+        words = sorted({w for w in re.findall(r"[A-Za-z0-9']+", name) if len(w) >= 3}, key=lambda w: (-len(w), w))
+        words = words[:3] if len(words) > 1 else []
+        for w in words:
+            out.append((w, city or "", f"No exact name match; searched for '{w}' instead."))
+        if city:
+            out.append((name, "", other))
+            out += [(w, "", other + f" (searched for '{w}')") for w in words[:2]]
+        return out
+
     def search(self, name: str | None, city: str | None, address: str | None, limit: int) -> dict:
         name = clean_text(name, "name")
         city = clean_text(city, "city")
@@ -181,29 +216,37 @@ class Adapter:
         sources: list = []
         warnings: list = []
         try:
-            (rows,) = self._call([("getBlaRecordList", params)], "facilities", sources, warnings)
-            rows = rows if isinstance(rows, list) else []
-            # A multi-word name can be written differently by the county; retry with its longest word.
-            if not rows and name and len(name.split()) > 1:
-                longest = max(re.findall(r"[A-Za-z0-9']+", name), key=len, default="")
-                if len(longest) >= 3:
-                    (rows,) = self._call(
-                        [("getBlaRecordList", {**params, "fN": longest})], "facilities", sources, warnings
-                    )
-                    rows = rows if isinstance(rows, list) else []
-                    if rows:
-                        warnings.append(f"No exact name match; searched for '{longest}' instead.")
-            found = []
-            for row in rows[:MAX_CANDIDATES_SCANNED]:
-                if row.get("type") not in (None, "BLA") or not row.get("recordId"):
-                    continue
-                r = self._restaurant(row)
-                street = r["address"].upper()
-                if number and not re.match(rf"{number}\b", street):
-                    continue
-                if street_word and street_word not in re.findall(r"[A-Z0-9]+", street):
-                    continue
-                found.append(r)
+            found: list = []
+            loose: tuple[list, str | None] | None = None
+            for query, in_city, note in self._attempts(name, city):
+                (rows,) = self._call(
+                    [("getBlaRecordList", {**params, "fN": query, "fC": in_city})],
+                    "facilities", sources, warnings,
+                )
+                found = []
+                for row in (rows if isinstance(rows, list) else [])[:MAX_CANDIDATES_SCANNED]:
+                    if row.get("type") not in (None, "BLA") or not row.get("recordId"):
+                        continue
+                    r = self._restaurant(row)
+                    street = r["address"].upper()
+                    if number and not re.match(rf"{number}\b", street):
+                        continue
+                    if street_word and street_word not in re.findall(r"[A-Z0-9]+", street):
+                        continue
+                    found.append(r)
+                if found and name and query != name:
+                    # A one-word retry pulls in unrelated places; keep only names that look like the user's.
+                    close = [r for r in found if similar_name(name, r["name"])]
+                    if not close and loose is None:
+                        loose = (found, (note or "") + " None of these names closely match; confirm by address.")
+                    found = close
+                if found:
+                    if note:
+                        warnings.append(note)
+                    break
+            if not found and loose:
+                found = loose[0]
+                warnings.append(loose[1].strip())
         except SourceError as exc:
             return response("source_unavailable", message=str(exc), sources=sources, warnings=warnings)
         # Open permits first; closed ones are former businesses at that address.

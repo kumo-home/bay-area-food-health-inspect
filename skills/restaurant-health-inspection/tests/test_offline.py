@@ -348,8 +348,16 @@ class FakeAura:
                     {"facilityAddress": "1120 EL CAMINO REAL, SAN MATEO, CA 94402", "facilityName": "OLD KAJIKEN",
                      "name": "BLA-2", "recordId": "0f08y0000000Qi3AAE", "status": "Closed - Terminated",
                      "type": "BLA"},
+                    {"facilityAddress": "1099 FOSTER SQUARE LN, FOSTER CITY, CA 94404", "facilityName": "MUMU HOT POT",
+                     "name": "BLA-3", "recordId": "0f08y0000000Qi4AAE", "status": "Renewal Approved", "type": "BLA"},
+                    {"facilityAddress": "135 EL CAMINO REAL, SAN CARLOS, CA 94070",
+                     "facilityName": "KABUL AFGHAN CUISINE", "name": "BLA-4", "recordId": "0f08y0000000Qi5AAE",
+                     "status": "Renewal Approved", "type": "BLA"},
+                    {"facilityAddress": "1 MAIN ST, FOSTER CITY, CA 94404", "facilityName": "LUCKY HOT POT",
+                     "name": "BLA-5", "recordId": "0f08y0000000Qi6AAE", "status": "Renewal Approved", "type": "BLA"},
                 ]
-                value = [r for r in rows if params["fN"].upper() in r["facilityName"]]
+                value = [r for r in rows if params["fN"].upper() in r["facilityName"]
+                         and (not params["fC"] or ("," + params["fC"].upper() + ",") in r["facilityAddress"].replace(", ", ","))]
             elif method == "getFacilityDetailsFromBLA":
                 value = {"Id": SMC_ID, "smcehs_Address__r": {
                     "smcehs_Location_Name__c": "KAJIKEN USA",
@@ -397,6 +405,23 @@ class SanMateoTests(unittest.TestCase):
     def test_address_filter_needs_exact_street_number(self):
         out = smc(FakeAura(), self.tmp.name).search("kajiken", None, "112 S B St", 5)
         self.assertEqual([c["name"] for c in out["candidates"]], ["KAJIKEN USA"])
+
+    def test_name_spelled_differently_retries_one_word_and_keeps_close_names(self):
+        # "Mumu Hotpot" vs the county's "MUMU HOT POT": HOTPOT finds nothing, MUMU does.
+        out = smc(FakeAura(), self.tmp.name).search("Mumu Hotpot", "Foster City", None, 5)
+        self.assertEqual([c["name"] for c in out["candidates"]], ["MUMU HOT POT"])
+        self.assertIn("'Mumu'", out["warnings"][0])
+
+    def test_one_word_retry_drops_unrelated_names(self):
+        # "HOT" also matches LUCKY HOT POT; only names close to the query are kept.
+        out = smc(FakeAura(), self.tmp.name).search("Mumu Hot", "Foster City", None, 5)
+        self.assertEqual([c["name"] for c in out["candidates"]], ["MUMU HOT POT"])
+
+    def test_postal_city_differs_retries_county_wide(self):
+        out = smc(FakeAura(), self.tmp.name).search("Kabul Afghan Cuisine", "Belmont", None, 5)
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["candidates"][0]["city"], "SAN CARLOS")
+        self.assertIn("Not found in Belmont", out["warnings"][0])
 
     def test_health_newest_first_with_comments_and_readings(self):
         fake = FakeAura()

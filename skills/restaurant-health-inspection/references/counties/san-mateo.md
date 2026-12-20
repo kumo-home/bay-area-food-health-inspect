@@ -34,8 +34,12 @@ Belmont, San Carlos, Redwood City, Menlo Park, East Palo Alto, Half Moon Bay, Pa
 - **`measurements`** = field readings per visit (food temperatures, sanitizer ppm, water °F).
   Use them for the "what was measured" detail; out-of-range readings are the interesting ones.
 - Clean inspections are listed (with readings), unlike Alameda.
-- Search is by name substring; the adapter retries with the longest word of a multi-word name,
-  then filters street number / street name client-side. Results include **closed permits**
+- Search is by name substring, so spelling matters ("Mumu Hotpot" vs the county's "MUMU HOT POT").
+  When the full name finds nothing, the adapter retries each word of the name (longest first) and
+  keeps only names that look like the user's; if nothing found in the given city, it searches the
+  whole county, because the postal city can differ from the county's record (Kabul Afghan
+  Cuisine: "Belmont" on Google, SAN CARLOS in the county data). Both retries add a warning — say
+  so and confirm by address. Street number / street name are filtered client-side. Results include **closed permits**
   (`permit_status` "Closed - Terminated") — former businesses at that address; open ones come
   first.
 - Hotel restaurants can be listed under the hotel (Cafe Florian = CROWNE PLAZA, 1221 Chess Dr).
