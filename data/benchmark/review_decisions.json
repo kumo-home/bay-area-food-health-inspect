@@ -1,0 +1,296 @@
+[
+  {
+    "case_id": "FP-003",
+    "expected_official_id": "scc:PR0303419",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] Google 地址少了开头的 2（写成 855），实际是 Valley Fair 2855 Stevens Creek #1096，单元号和官方的 MRS FIELDS 一致"
+  },
+  {
+    "case_id": "FP-017",
+    "expected_official_id": "scc:PR0303399",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] 地址一致，注册名 10BUTCHERS 连写"
+  },
+  {
+    "case_id": "FP-021",
+    "expected_official_id": "cc:WyJTVEFSQlVDS1MgQ09GRkVFIENPLiIsIjk5OSBDT05UUkEgQ09TVEEgQkxWRCIsIlBMRUFTQU5UIEhJTEwiXQ",
+    "expected_status": "ok",
+    "difficulty": "policy_single_only",
+    "reviewer_notes": "[high] 单条人工查询（遵守 Contra Costa 一次一家规则）：STARBUCKS COFFEE CO., 999 CONTRA COSTA BLVD"
+  },
+  {
+    "case_id": "FP-025",
+    "expected_official_id": "scc:PR0447316",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] Valley Fair 跨 San Jose/Santa Clara 两个城市：Google 写 San Jose，官方登记在 SANTA CLARA #1160；按地址只能搜到 Cinnabon 等，需按店名搜"
+  },
+  {
+    "case_id": "FP-028",
+    "expected_official_id": "scc:PR0300176|scc:PR0303850",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[low] 店中店：Google 地址就是 Safeway #767 的地址、没有单元号，库里也搜不到 LOTUS LAKE；按店中店规则归到 SAFEWAY #767 主许可证和 DELI（两个都算对）。前提是这家奶茶店确实在 Safeway 里面"
+  },
+  {
+    "case_id": "FP-034",
+    "expected_official_id": "scc:PR0424699|scc:PR0424700",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[medium] 店中店：Floodcraft Taproom 开在 Whole Foods 里，没有单独许可证；按店中店规则归到宿主店主许可证 GROCERY 和熟食柜台 DELI（两个都算对），bakery 不算"
+  },
+  {
+    "case_id": "FP-036",
+    "expected_official_id": "scc:PR0428103",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] 地址一致，注册名去掉了 Dindigul，拼写是 THALAPAKATTI"
+  },
+  {
+    "case_id": "FP-040",
+    "expected_official_id": "scc:PR0305052",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] 中英混合店名；单元 D 和 CHUAN HAI SELF SELECTED DISH CASSEROLE 一致"
+  },
+  {
+    "case_id": "FP-042",
+    "expected_official_id": "scc:PR0381238",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] 地址一致，注册名 TUKTUK 连写"
+  },
+  {
+    "case_id": "FP-043",
+    "expected_official_id": "scc:PR0379516|scc:PR0379517",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[medium] 店中店：Target 里的 Starbucks 没有单独许可证；整店 TARGET STORE #T-2088 和店内餐饮柜台 FOOD ALLEY 两个都算对"
+  },
+  {
+    "case_id": "FP-045",
+    "expected_official_id": "scc:PR0302983",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] Google 类型是超市，对应主店许可证 WHOLE FOODS MARKET #47；同地址还有 bakery/deli/寿司柜台等子许可证"
+  },
+  {
+    "case_id": "FP-047",
+    "expected_official_id": "scc:PR0368127",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] LIMON RESTAURANTE #100；同门牌还有 DANA MARKET"
+  },
+  {
+    "case_id": "FP-061",
+    "expected_official_id": "scc:PR0374043",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] Oakridge 商场美食广场 FC6 = POPEYES 925 BLOSSOM HILL RD # FC6；按地址只能搜到前 15 家，排不到"
+  },
+  {
+    "case_id": "FP-064",
+    "expected_official_id": "sf:06744552|sf:69576",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] SF 同一家店有新旧两个许可证号：06744552 有 2026-12 的检查，69576 是 2024-2025 的旧记录，两个都算对"
+  },
+  {
+    "case_id": "FP-067",
+    "expected_official_id": "scc:PR0422570|scc:PR0432910",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[low] Google 只有中文泛称“越南河粉”，在 Grand Century Mall（969 Story Rd）；库里同商场唯一的河粉店是 PHO HA NOI（#6039 和 #6090 两个许可证，两个都算对）。单元号 6057 对不上，属推断"
+  },
+  {
+    "case_id": "FP-069",
+    "expected_official_id": "scc:PR0425329",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] IL FORNAIO CUCINA ITALIA；同门牌的 PUESTO 是 #110，Google 写的 #120 对应 Il Fornaio"
+  },
+  {
+    "case_id": "FP-070",
+    "expected_official_id": "scc:PR0380557",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] L & L HAWAIIAN BBQ #40，单元号一致"
+  },
+  {
+    "case_id": "FP-072",
+    "expected_official_id": "NONE",
+    "expected_status": "not_found",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[medium] Alameda 的数据只收录有违规记录的店；46848 Mission Blvd 的 Safeway 不在里面，不代表从没被检查过"
+  },
+  {
+    "case_id": "FP-080",
+    "expected_official_id": "scc:PR0446186",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[medium] 同一单元 #9254、同样卖抹茶冰淇淋，官方登记 MATCHA CAFE MAIKO - KIOSK，推断 Google 名 Matcha Toko 是改名或另一个叫法；STORAGE 许可证不算"
+  },
+  {
+    "case_id": "FP-081",
+    "expected_official_id": "NONE",
+    "expected_status": "not_found",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] Google 这条是 West Park Plaza 购物广场本身，不是餐饮场所；不放进 Agent 评测"
+  },
+  {
+    "case_id": "FP-082",
+    "expected_official_id": "scc:PR0303415",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] Läderach 的变音字母 ä 让预标注的分词出错；官方名 LADERACH VALLEY FAIR CA LLC #2215"
+  },
+  {
+    "case_id": "FP-087",
+    "expected_official_id": "NONE",
+    "expected_status": "not_found",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[medium] #108 在库里还是上一家租户 IRON POT STEW；搜 AAPPA 没有结果，新店可能还没收录"
+  },
+  {
+    "case_id": "FP-090",
+    "expected_official_id": "scc:PR0453859",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[medium] 全县只有一家 HELLO KITTY GRAND CAFE；官方地址写 2588 Stevens Creek #2500，Google 是 Valley Fair 2855 #2280，判断是官方登记地址有误。按地址搜不到，必须按店名搜，适合当难例"
+  },
+  {
+    "case_id": "FP-092",
+    "expected_official_id": "sf:101838",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[low] 1240 Noriega 只有许可证 101838（店名还是上一家 PHOSURE）；SF 换老板时许可证号会沿用（之前 Green Bamboo -> PHOSURE 就是同一个号），加上 2025 年中以后 SF 数据漏得多，推断 SoHoMei 用的就是这个号"
+  },
+  {
+    "case_id": "FP-094",
+    "expected_official_id": "scc:PR0302006",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] 主店 SAFEWAY STORE #2815；同地址还有寿司、Starbucks、熟食等子许可证"
+  },
+  {
+    "case_id": "FP-095",
+    "expected_official_id": "scc:PR0439708",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] 官方登记的城市是 SAN JOSE（Google 写 Santa Clara）；ROYCE' #9150 主许可证，另外两个 storage 不算"
+  },
+  {
+    "case_id": "FP-101",
+    "expected_official_id": "scc:PR0383303",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] SUPREME CRAB SAN JOSE，地址一致"
+  },
+  {
+    "case_id": "FP-105",
+    "expected_official_id": "scc:PR0419473",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] Google 地址以 'De Anza Shopping Center,' 开头，导致街道解析失败；实际是 DH NOODLES AND GRILL 1183 S DE ANZA BL # 60"
+  },
+  {
+    "case_id": "FP-109",
+    "expected_official_id": "scc:PR0369029",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] Alyzée 带变音字母，官方名 MAISON ALYZEE"
+  },
+  {
+    "case_id": "FP-112",
+    "expected_official_id": "scc:PR0448377",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] ONIGILLY VALLEY FAIR #9240；按地址搜被 Valley Fair 上百家店淹没"
+  },
+  {
+    "case_id": "FP-113",
+    "expected_official_id": "scc:PR0330548",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] 注册名是公司名 SHENG KEE OF CALIFORNIA, INC"
+  },
+  {
+    "case_id": "FP-114",
+    "expected_official_id": "NONE",
+    "expected_status": "not_found",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[medium] SF 开放数据 2024 年以后按店名和地址都查不到（SF 数据有缺口）"
+  },
+  {
+    "case_id": "FP-115",
+    "expected_official_id": "scc:PR0383094",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] BEARD PAPAS（官方名去掉了撇号）"
+  },
+  {
+    "case_id": "FP-116",
+    "expected_official_id": "scc:PR0330310",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] BERNAL BAGELS & DONUTS 单复数不同"
+  },
+  {
+    "case_id": "FP-117",
+    "expected_official_id": "scc:PR0305703",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] 越南语带声调符号，官方名 LAU HAI SAN"
+  },
+  {
+    "case_id": "FP-121",
+    "expected_official_id": "scc:PR0301151",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[high] Stanford Shopping Center 的门牌写法不同（Google 131，官方 680 D131），单元号 131 一致，全县只有这一家"
+  },
+  {
+    "case_id": "FP-127",
+    "expected_official_id": "NONE",
+    "expected_status": "not_found",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[medium] 181 E Santa Clara St 只有 STARBUCKS #45 和 STRATA #10，搜 ROLLATI 无结果"
+  },
+  {
+    "case_id": "FP-133",
+    "expected_official_id": "scc:PR0382008",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] JINGEGE & YAO YAO 空格位置不同"
+  },
+  {
+    "case_id": "FP-136",
+    "expected_official_id": "sf:70181",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[medium] Target Metreon 店内的 Starbucks，SF 只有整店一个许可证 TARGET STORE T-2766"
+  },
+  {
+    "case_id": "FP-137",
+    "expected_official_id": "sf:51115",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[high] NEW MINGS RESTAURANT"
+  },
+  {
+    "case_id": "FP-066",
+    "expected_official_id": "sf:75429",
+    "expected_status": "ok",
+    "difficulty": "name_mismatch",
+    "reviewer_notes": "[medium] 自动匹配复核：Google 叫 Home Coffee Roasters，官方叫 HOME CAFE，地址相同，推断是同一家店"
+  },
+  {
+    "case_id": "FP-103",
+    "expected_official_id": "scc:PR0400417",
+    "expected_status": "ok",
+    "difficulty": "shared_address",
+    "reviewer_notes": "[medium] 自动匹配复核：San Pedro Square Market 是美食广场，里面每家摊位单独发证；这里对应市场自营的 SAN PEDRO SQUARE MARKET BAR。不放进 Agent 评测"
+  }
+]

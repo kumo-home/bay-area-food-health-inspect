@@ -1,0 +1,1810 @@
+{
+ "FP-003": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0303419",
+    "county": "santa_clara",
+    "official_id": "PR0303419",
+    "name": "MRS FIELDS",
+    "address": "2855 STEVENS CREEK BL # 1096",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0425338",
+    "county": "santa_clara",
+    "official_id": "PR0425338",
+    "name": "MRS FIELDS COOKIES",
+    "address": "925 BLOSSOM HILL RD # 9116",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95123",
+    "latitude": 37.2517892,
+    "longitude": -121.8657786
+   },
+   {
+    "restaurant_id": "scc:PR0425339",
+    "county": "santa_clara",
+    "official_id": "PR0425339",
+    "name": "MRS FIELDS COOKIES - REMOTE STORAGE",
+    "address": "925 BLOSSOM HILL RD # 9116",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95123",
+    "latitude": 37.2517892,
+    "longitude": -121.8657786
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27MRS%27%29+AND+contains%28upper%28name%29%2C%27FIELDS%27%29",
+    "retrieved_at": "2026-12-20T05:08:01+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-025": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0418184",
+    "county": "santa_clara",
+    "official_id": "PR0418184",
+    "name": "SHARETEA",
+    "address": "1728 HOSTETTER RD STE 30",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95131",
+    "latitude": 37.3875874,
+    "longitude": -121.8828547
+   },
+   {
+    "restaurant_id": "scc:PR0447316",
+    "county": "santa_clara",
+    "official_id": "PR0447316",
+    "name": "SHARETEA",
+    "address": "2855 STEVENS CREEK BL # 1160",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3229846,
+    "longitude": -121.9611362
+   },
+   {
+    "restaurant_id": "scc:PR0455253",
+    "county": "santa_clara",
+    "official_id": "PR0455253",
+    "name": "SHARETEA GILROY",
+    "address": "890 RENZ LN # 106",
+    "city": "GILROY",
+    "state": "CA",
+    "postal_code": "95020",
+    "latitude": 37.0055036,
+    "longitude": -121.5520393
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27SHARETEA%27%29",
+    "retrieved_at": "2026-12-20T05:08:02+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-028": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0384637",
+    "county": "santa_clara",
+    "official_id": "PR0384637",
+    "name": "GREEN LOTUS",
+    "address": "1143 STORY RD STE 180",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95122",
+    "latitude": 37.3327657,
+    "longitude": -121.8542595999
+   },
+   {
+    "restaurant_id": "scc:PR0374464",
+    "county": "santa_clara",
+    "official_id": "PR0374464",
+    "name": "LOTUS DELIGHT",
+    "address": "375 SARATOGA AV # L",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.320989,
+    "longitude": -121.971967
+   },
+   {
+    "restaurant_id": "scc:PR0401547",
+    "county": "santa_clara",
+    "official_id": "PR0401547",
+    "name": "M8TRIX CASINO- LOTUS CAFE",
+    "address": "1887 MATRIX BL",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95110",
+    "latitude": 37.338251,
+    "longitude": -121.901914
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27LOTUS%27%29+AND+upper%28city%29%3D%27SAN+JOSE%27",
+    "retrieved_at": "2026-12-20T05:08:02+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-028b": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0423420",
+    "county": "santa_clara",
+    "official_id": "PR0423420",
+    "name": "AFC SUSHI @ SAFEWAY #767",
+    "address": "6150 BOLLINGER RD",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3099826,
+    "longitude": -122.011886
+   },
+   {
+    "restaurant_id": "scc:PR0300176",
+    "county": "santa_clara",
+    "official_id": "PR0300176",
+    "name": "SAFEWAY #767",
+    "address": "6150 BOLLINGER RD",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3099826,
+    "longitude": -122.011886
+   },
+   {
+    "restaurant_id": "scc:PR0301609",
+    "county": "santa_clara",
+    "official_id": "PR0301609",
+    "name": "SAFEWAY #767 BAKERY",
+    "address": "6150 BOLLINGER RD",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3099826,
+    "longitude": -122.011886
+   },
+   {
+    "restaurant_id": "scc:PR0303850",
+    "county": "santa_clara",
+    "official_id": "PR0303850",
+    "name": "SAFEWAY #767 DELI",
+    "address": "6150 BOLLINGER RD",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3099826,
+    "longitude": -122.011886
+   },
+   {
+    "restaurant_id": "scc:PR0383192",
+    "county": "santa_clara",
+    "official_id": "PR0383192",
+    "name": "SAFEWAY #767 - STARBUCKS",
+    "address": "6150 BOLLINGER RD",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3099826,
+    "longitude": -122.011886
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28address%29%2C%276150%27%29+AND+contains%28upper%28address%29%2C%27BOLLINGER%27%29+AND+upper%28city%29%3D%27SAN+JOSE%27",
+    "retrieved_at": "2026-12-20T05:08:02+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-034": {
+  "status": "not_found",
+  "county": "santa_clara",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match in the county feed. Try the registered English name, fewer words, or search by address only. Not finding it does not mean it was never inspected.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27FLOODCRAFT%27%29",
+    "retrieved_at": "2026-12-20T05:08:03+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-043": {
+  "status": "not_found",
+  "county": "santa_clara",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match in the county feed. Try the registered English name, fewer words, or search by address only. Not finding it does not mean it was never inspected.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27STARBUCKS%27%29+AND+contains%28upper%28address%29%2C%27533%27%29+AND+contains%28upper%28address%29%2C%27COLEMAN%27%29+AND+upper%28city%29%3D%27SAN+JOSE%27",
+    "retrieved_at": "2026-12-20T05:08:03+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-061": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0374043",
+    "county": "santa_clara",
+    "official_id": "PR0374043",
+    "name": "POPEYES",
+    "address": "925 BLOSSOM HILL RD # FC6",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95123",
+    "latitude": 37.250571,
+    "longitude": -121.861167
+   },
+   {
+    "restaurant_id": "scc:PR0429855",
+    "county": "santa_clara",
+    "official_id": "PR0429855",
+    "name": "POPEYES LOUISIANA KITCHEN",
+    "address": "1578 MONTEREY RD",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95112",
+    "latitude": 37.3150442,
+    "longitude": -121.8713219
+   },
+   {
+    "restaurant_id": "scc:PR0421945",
+    "county": "santa_clara",
+    "official_id": "PR0421945",
+    "name": "POPEYES LOUISIANA KITCHEN",
+    "address": "7270 BOLLINGER RD STE 20",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3119155,
+    "longitude": -122.0318993999
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27POPEYES%27%29+AND+upper%28city%29%3D%27SAN+JOSE%27",
+    "retrieved_at": "2026-12-20T05:08:04+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-067": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0427891",
+    "county": "santa_clara",
+    "official_id": "PR0427891",
+    "name": "MOC DELIGHTS",
+    "address": "969 STORY RD # 6033",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95122",
+    "latitude": 37.331868,
+    "longitude": -121.8578729999
+   },
+   {
+    "restaurant_id": "scc:PR0422570",
+    "county": "santa_clara",
+    "official_id": "PR0422570",
+    "name": "PHO HA NOI",
+    "address": "969 STORY RD STE 6039",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95122",
+    "latitude": 37.331868,
+    "longitude": -121.8578729999
+   },
+   {
+    "restaurant_id": "scc:PR0432910",
+    "county": "santa_clara",
+    "official_id": "PR0432910",
+    "name": "PHO HA NOI SAN JOSE",
+    "address": "969 STORY RD # 6090",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95122",
+    "latitude": 37.3321702,
+    "longitude": -121.858129
+   },
+   {
+    "restaurant_id": "scc:PR0450003",
+    "county": "santa_clara",
+    "official_id": "PR0450003",
+    "name": "PHO HA NOI STORAGE",
+    "address": "969 STORY RD # 6030",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95122",
+    "latitude": 37.3287457,
+    "longitude": -121.8594142
+   },
+   {
+    "restaurant_id": "scc:PR0425341",
+    "county": "santa_clara",
+    "official_id": "PR0425341",
+    "name": "UJU",
+    "address": "969 STORY RD # 6081",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95122",
+    "latitude": 37.331868,
+    "longitude": -121.8578729999
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28address%29%2C%27969%27%29+AND+contains%28upper%28address%29%2C%27STORY%27%29+AND+upper%28city%29%3D%27SAN+JOSE%27",
+    "retrieved_at": "2026-12-20T05:08:04+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-072": {
+  "status": "not_found",
+  "county": "alameda",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match. Only facilities with at least one recorded violation in the last ~2 years are in this layer, so a clean record can also look like 'not found'. Try the address only, or check the county portal.",
+  "sources": [
+   {
+    "dataset": "alameda.facilities",
+    "url": "https://services5.arcgis.com/ROBnTHSNjoZ2Wm1P/arcgis/rest/services/Restaurant_Inspections/FeatureServer/0/query?f=json&orderByFields=Facility_Name%2CCity%2CAddress%2CFacility_ID&outFields=Facility_ID%2CFacility_Name%2CAddress%2CCity%2CState%2CZip%2CLatitude%2CLongitude&resultRecordCount=2000&returnDistinctValues=true&returnGeometry=false&where=UPPER%28Address%29+LIKE+%27%2546848%25%27+AND+UPPER%28Address%29+LIKE+%27%25MISSION%25%27+AND+UPPER%28City%29+%3D+%27FREMONT%27",
+    "retrieved_at": "2026-12-20T04:56:54+00:00",
+    "cache_status": "cached"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-080": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0456600",
+    "county": "santa_clara",
+    "official_id": "PR0456600",
+    "name": "BONBON MATCHA",
+    "address": "19900 VALLCO PY # 170",
+    "city": "CUPERTINO",
+    "state": "CA",
+    "postal_code": "95014",
+    "latitude": 37.3252499,
+    "longitude": -122.01304
+   },
+   {
+    "restaurant_id": "scc:PR0418708",
+    "county": "santa_clara",
+    "official_id": "PR0418708",
+    "name": "BONBON MATCHA",
+    "address": "439 WAVERLY ST",
+    "city": "PALO ALTO",
+    "state": "CA",
+    "postal_code": "94301",
+    "latitude": 37.447628,
+    "longitude": -122.160729
+   },
+   {
+    "restaurant_id": "scc:PR0302558",
+    "county": "santa_clara",
+    "official_id": "PR0302558",
+    "name": "IZUMI MATCHA",
+    "address": "19740 STEVENS CREEK BL",
+    "city": "CUPERTINO",
+    "state": "CA",
+    "postal_code": "95014",
+    "latitude": 37.3219386,
+    "longitude": -122.017967
+   },
+   {
+    "restaurant_id": "scc:PR0436317",
+    "county": "santa_clara",
+    "official_id": "PR0436317",
+    "name": "IZUMI MATCHA",
+    "address": "3005 SILVER CREEK RD # 142",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95112",
+    "latitude": 37.3090635,
+    "longitude": -121.8135300999
+   },
+   {
+    "restaurant_id": "scc:PR0453392",
+    "county": "santa_clara",
+    "official_id": "PR0453392",
+    "name": "JUNBI MATCHA",
+    "address": "450 SAN ANTONIO RD # K",
+    "city": "MOUNTAIN VIEW",
+    "state": "CA",
+    "postal_code": "94040",
+    "latitude": 37.4041613,
+    "longitude": -122.1121597
+   },
+   {
+    "restaurant_id": "scc:PR0446186",
+    "county": "santa_clara",
+    "official_id": "PR0446186",
+    "name": "MATCHA CAFE MAIKO - KIOSK",
+    "address": "2855 STEVENS CREEK BL # 9254",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3227757,
+    "longitude": -121.9453897
+   },
+   {
+    "restaurant_id": "scc:PR0450674",
+    "county": "santa_clara",
+    "official_id": "PR0450674",
+    "name": "MATCHA CAFE MAIKO - STORAGE SFC-16",
+    "address": "2855 STEVENS CREEK BL # 9254",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3227757,
+    "longitude": -121.9453897
+   },
+   {
+    "restaurant_id": "scc:PR0373327",
+    "county": "santa_clara",
+    "official_id": "PR0373327",
+    "name": "MATCHA MORI",
+    "address": "636 SAN ANTONIO RD",
+    "city": "MOUNTAIN VIEW",
+    "state": "CA",
+    "postal_code": "94040",
+    "latitude": 37.4026875,
+    "longitude": -122.1140625
+   },
+   {
+    "restaurant_id": "scc:PR0432239",
+    "county": "santa_clara",
+    "official_id": "PR0432239",
+    "name": "MATCHA TOWN",
+    "address": "10815 N WOLFE RD # 102",
+    "city": "CUPERTINO",
+    "state": "CA",
+    "postal_code": "95014",
+    "latitude": 37.3354958,
+    "longitude": -122.0147053
+   },
+   {
+    "restaurant_id": "scc:PR0350114",
+    "county": "santa_clara",
+    "official_id": "PR0350114",
+    "name": "MATCHA TOWN",
+    "address": "1704 OAKLAND RD # 200",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95131",
+    "latitude": 37.3826901,
+    "longitude": -121.8956876
+   },
+   {
+    "restaurant_id": "scc:PR0424214",
+    "county": "santa_clara",
+    "official_id": "PR0424214",
+    "name": "MATSU MATCHA",
+    "address": "3030 E EL CAMINO REAL",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95051",
+    "latitude": 37.3522,
+    "longitude": -121.9813945999
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27MATCHA%27%29",
+    "retrieved_at": "2026-12-20T05:08:04+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-082": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0425559",
+    "county": "santa_clara",
+    "official_id": "PR0425559",
+    "name": "LADERACH STANFORD PALO ALTO LLC",
+    "address": "180 EL CAMINO REAL # 206A",
+    "city": "PALO ALTO",
+    "state": "CA",
+    "postal_code": "94304",
+    "latitude": 37.444299,
+    "longitude": -122.1711459
+   },
+   {
+    "restaurant_id": "scc:PR0303415",
+    "county": "santa_clara",
+    "official_id": "PR0303415",
+    "name": "LADERACH VALLEY FAIR CA LLC",
+    "address": "2855 STEVENS CREEK # 2215",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.323413,
+    "longitude": -121.945895
+   },
+   {
+    "restaurant_id": "scc:PR0449434",
+    "county": "santa_clara",
+    "official_id": "PR0449434",
+    "name": "LADERACH VALLEY FAIR CA LLC - REMOTE STORAGE 3RD FLOOR",
+    "address": "2855 STEVENS CREEK # 2215",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.323413,
+    "longitude": -121.945895
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27LADERACH%27%29",
+    "retrieved_at": "2026-12-20T05:08:05+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-087": {
+  "status": "not_found",
+  "county": "santa_clara",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match in the county feed. Try the registered English name, fewer words, or search by address only. Not finding it does not mean it was never inspected.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27AAPPA%27%29",
+    "retrieved_at": "2026-12-20T05:08:05+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-087b": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0305812",
+    "county": "santa_clara",
+    "official_id": "PR0305812",
+    "name": "BENG NYUN SON NIM",
+    "address": "2725 EL CAMINO REAL 102",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95051",
+    "latitude": 37.352753,
+    "longitude": -121.975788
+   },
+   {
+    "restaurant_id": "scc:PR0303849",
+    "county": "santa_clara",
+    "official_id": "PR0303849",
+    "name": "IRON POT STEW",
+    "address": "2725 EL CAMINO REAL # 108",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95051",
+    "latitude": 37.3530241,
+    "longitude": -121.9757858
+   },
+   {
+    "restaurant_id": "scc:PR0340311",
+    "county": "santa_clara",
+    "official_id": "PR0340311",
+    "name": "KUNG SIL RICE BAKERY",
+    "address": "2725 EL CAMINO REAL # 106",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95051",
+    "latitude": 37.35251,
+    "longitude": -121.975968
+   },
+   {
+    "restaurant_id": "scc:PR0394763",
+    "county": "santa_clara",
+    "official_id": "PR0394763",
+    "name": "MAGPIE & TIGER",
+    "address": "2725 EL CAMINO REAL # 107",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95051",
+    "latitude": 37.352753,
+    "longitude": -121.975788
+   },
+   {
+    "restaurant_id": "scc:PR0303617",
+    "county": "santa_clara",
+    "official_id": "PR0303617",
+    "name": "SIZZLING POT HOUSE",
+    "address": "2725 EL CAMINO REAL # 101",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95051",
+    "latitude": 37.352753,
+    "longitude": -121.975788
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28address%29%2C%272725%27%29+AND+contains%28upper%28address%29%2C%27EL%27%29+AND+upper%28city%29%3D%27SANTA+CLARA%27",
+    "retrieved_at": "2026-12-20T05:08:06+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-090": {
+  "status": "ok",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0453859",
+    "county": "santa_clara",
+    "official_id": "PR0453859",
+    "name": "HELLO KITTY GRAND CAFE",
+    "address": "2588 STEVENS CREEK BL # 2500",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3232346,
+    "longitude": -121.9386155
+   }
+  ],
+  "has_more": false,
+  "message": "Check the address, then pass restaurant_id to `health`.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27HELLO%27%29+AND+contains%28upper%28name%29%2C%27KITTY%27%29",
+    "retrieved_at": "2026-12-20T05:08:06+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-092": {
+  "status": "not_found",
+  "county": "san_francisco",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match since 2024. Names are the business's registered DBA, which may be a company name; try the address only. Recent inspections may be missing from open data.",
+  "sources": [
+   {
+    "dataset": "san_francisco.facilities",
+    "url": "https://data.sf.gov/resource/tvy3-wexg.json?%24group=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type&%24limit=501&%24order=permit_number+ASC&%24select=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type%2Cmax%28latitude%29+as+latitude%2Cmax%28longitude%29+as+longitude%2Cmax%28inspection_date%29+as+last_inspection&%24where=permit_number+IS+NOT+NULL+AND+contains%28upper%28dba%29%2C%27SOHOMEI%27%29",
+    "retrieved_at": "2026-12-20T04:57:29+00:00",
+    "cache_status": "cached"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-092b": {
+  "status": "ok",
+  "county": "san_francisco",
+  "candidates": [
+   {
+    "restaurant_id": "sf:101838",
+    "county": "san_francisco",
+    "official_id": "101838",
+    "name": "PHOSURE",
+    "address": "1240 NORIEGA ST",
+    "city": "SAN FRANCISCO",
+    "state": "CA",
+    "postal_code": "",
+    "latitude": 37.754451000001,
+    "longitude": -122.477125500002,
+    "permit_type": "H25R - RESTAURANT 1,000 - 2,000 SQFT",
+    "last_inspection_date": "2026-08-12",
+    "other_names": []
+   }
+  ],
+  "has_more": false,
+  "message": "Check the address, then pass restaurant_id to `health`.",
+  "sources": [
+   {
+    "dataset": "san_francisco.facilities",
+    "url": "https://data.sf.gov/resource/tvy3-wexg.json?%24group=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type&%24limit=501&%24order=permit_number+ASC&%24select=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type%2Cmax%28latitude%29+as+latitude%2Cmax%28longitude%29+as+longitude%2Cmax%28inspection_date%29+as+last_inspection&%24where=permit_number+IS+NOT+NULL+AND+contains%28upper%28street_address_clean%29%2C%271240%27%29+AND+contains%28upper%28street_address_clean%29%2C%27NORIEGA%27%29",
+    "retrieved_at": "2026-12-20T04:57:28+00:00",
+    "cache_status": "cached"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-095": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0439708",
+    "county": "santa_clara",
+    "official_id": "PR0439708",
+    "name": "ROYCE'",
+    "address": "2855 STEVENS CREEK BL # 9150",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   },
+   {
+    "restaurant_id": "scc:PR0447129",
+    "county": "santa_clara",
+    "official_id": "PR0447129",
+    "name": "ROYCE' - STORAGE #1611S",
+    "address": "2855 STEVENS CREEK BL # 9150",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   },
+   {
+    "restaurant_id": "scc:PR0448847",
+    "county": "santa_clara",
+    "official_id": "PR0448847",
+    "name": "ROYCE' - STORAGE SFC-19",
+    "address": "2855 STEVENS CREEK BL # 9150",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27ROYCE%27%29",
+    "retrieved_at": "2026-12-20T05:08:06+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-105": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0415266",
+    "county": "santa_clara",
+    "official_id": "PR0415266",
+    "name": "85°C BAKERY CAFE",
+    "address": "1183 S DE ANZA BL STE 10",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3032864,
+    "longitude": -122.0323492
+   },
+   {
+    "restaurant_id": "scc:PR0419473",
+    "county": "santa_clara",
+    "official_id": "PR0419473",
+    "name": "DH NOODLES AND GRILL",
+    "address": "1183 S DE ANZA BL # 60",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.303894,
+    "longitude": -122.0325192
+   },
+   {
+    "restaurant_id": "scc:PR0415011",
+    "county": "santa_clara",
+    "official_id": "PR0415011",
+    "name": "GO FISH POKE BAR",
+    "address": "1183 S DE ANZA BL STE 40",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3039707,
+    "longitude": -122.032757
+   },
+   {
+    "restaurant_id": "scc:PR0416342",
+    "county": "santa_clara",
+    "official_id": "PR0416342",
+    "name": "TASTY POT",
+    "address": "1183 S DE ANZA BL STE 30",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.3077234,
+    "longitude": -122.0321591
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28address%29%2C%271183%27%29+AND+contains%28upper%28address%29%2C%27DE%27%29+AND+upper%28city%29%3D%27SAN+JOSE%27",
+    "retrieved_at": "2026-12-20T05:08:07+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-105b": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0330890",
+    "county": "santa_clara",
+    "official_id": "PR0330890",
+    "name": "DH NOODLES AND GRILL",
+    "address": "496 BARBER LN",
+    "city": "MILPITAS",
+    "state": "CA",
+    "postal_code": "95035",
+    "latitude": 37.4206984,
+    "longitude": -121.9173018
+   },
+   {
+    "restaurant_id": "scc:PR0419473",
+    "county": "santa_clara",
+    "official_id": "PR0419473",
+    "name": "DH NOODLES AND GRILL",
+    "address": "1183 S DE ANZA BL # 60",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95129",
+    "latitude": 37.303894,
+    "longitude": -122.0325192
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27DH%27%29+AND+contains%28upper%28name%29%2C%27NOODLE%27%29",
+    "retrieved_at": "2026-12-20T05:08:07+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-112": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0435583",
+    "county": "santa_clara",
+    "official_id": "PR0435583",
+    "name": "ONIGILLY",
+    "address": "296 GREAT MALL DR",
+    "city": "MILPITAS",
+    "state": "CA",
+    "postal_code": "95035",
+    "latitude": 37.418157,
+    "longitude": -121.8978912
+   },
+   {
+    "restaurant_id": "scc:PR0424848",
+    "county": "santa_clara",
+    "official_id": "PR0424848",
+    "name": "ONIGILLY PALO ALTO",
+    "address": "164 UNIVERSITY AV",
+    "city": "PALO ALTO",
+    "state": "CA",
+    "postal_code": "94301",
+    "latitude": 37.4441732,
+    "longitude": -122.1630261999
+   },
+   {
+    "restaurant_id": "scc:PR0448377",
+    "county": "santa_clara",
+    "official_id": "PR0448377",
+    "name": "ONIGILLY VALLEY FAIR",
+    "address": "2855 STEVENS CREEK BL # 9240",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3250015,
+    "longitude": -121.9462225
+   },
+   {
+    "restaurant_id": "scc:PR0448378",
+    "county": "santa_clara",
+    "official_id": "PR0448378",
+    "name": "ONIGILLY VALLEY FAIR STORAGE #SB319",
+    "address": "2855 STEVENS CREEK BL # 9240",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3250015,
+    "longitude": -121.9462225
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27ONIGILLY%27%29",
+    "retrieved_at": "2026-12-20T05:08:07+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-114": {
+  "status": "not_found",
+  "county": "san_francisco",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match since 2024. Names are the business's registered DBA, which may be a company name; try the address only. Recent inspections may be missing from open data.",
+  "sources": [
+   {
+    "dataset": "san_francisco.facilities",
+    "url": "https://data.sf.gov/resource/tvy3-wexg.json?%24group=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type&%24limit=501&%24order=permit_number+ASC&%24select=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type%2Cmax%28latitude%29+as+latitude%2Cmax%28longitude%29+as+longitude%2Cmax%28inspection_date%29+as+last_inspection&%24where=permit_number+IS+NOT+NULL+AND+contains%28upper%28dba%29%2C%27KOWLOON%27%29",
+    "retrieved_at": "2026-12-20T05:08:08+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-114b": {
+  "status": "not_found",
+  "county": "san_francisco",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match since 2024. Names are the business's registered DBA, which may be a company name; try the address only. Recent inspections may be missing from open data.",
+  "sources": [
+   {
+    "dataset": "san_francisco.facilities",
+    "url": "https://data.sf.gov/resource/tvy3-wexg.json?%24group=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type&%24limit=501&%24order=permit_number+ASC&%24select=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type%2Cmax%28latitude%29+as+latitude%2Cmax%28longitude%29+as+longitude%2Cmax%28inspection_date%29+as+last_inspection&%24where=permit_number+IS+NOT+NULL+AND+contains%28upper%28street_address_clean%29%2C%27393%27%29+AND+contains%28upper%28street_address_clean%29%2C%277TH%27%29",
+    "retrieved_at": "2026-12-20T04:58:04+00:00",
+    "cache_status": "cached"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-121": {
+  "status": "ok",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0301151",
+    "county": "santa_clara",
+    "official_id": "PR0301151",
+    "name": "SEE'S CANDIES #45",
+    "address": "680 STANFORD SHOPPING CENTER D131",
+    "city": "PALO ALTO",
+    "state": "CA",
+    "postal_code": "94305",
+    "latitude": 37.445199,
+    "longitude": -122.171761
+   }
+  ],
+  "has_more": false,
+  "message": "Check the address, then pass restaurant_id to `health`.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27SEE%27%27S%27%29+AND+contains%28upper%28name%29%2C%27CANDIES%27%29+AND+upper%28city%29%3D%27PALO+ALTO%27",
+    "retrieved_at": "2026-12-20T05:08:08+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-127": {
+  "status": "not_found",
+  "county": "santa_clara",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match in the county feed. Try the registered English name, fewer words, or search by address only. Not finding it does not mean it was never inspected.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28name%29%2C%27ROLLATI%27%29",
+    "retrieved_at": "2026-12-20T05:08:09+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-127b": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0442179",
+    "county": "santa_clara",
+    "official_id": "PR0442179",
+    "name": "STARBUCKS COFFEE #68054",
+    "address": "181 E SANTA CLARA ST # 45",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95113",
+    "latitude": 37.3381893,
+    "longitude": -121.8869455
+   },
+   {
+    "restaurant_id": "scc:PR0448443",
+    "county": "santa_clara",
+    "official_id": "PR0448443",
+    "name": "STRATA",
+    "address": "181 E SANTA CLARA ST # 10",
+    "city": "SAN JOSE",
+    "state": "CA",
+    "postal_code": "95113",
+    "latitude": 37.3385853,
+    "longitude": -121.8868065
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28address%29%2C%27181%27%29+AND+contains%28upper%28address%29%2C%27SANTA%27%29+AND+upper%28city%29%3D%27SAN+JOSE%27",
+    "retrieved_at": "2026-12-20T05:08:09+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-136": {
+  "status": "not_found",
+  "county": "san_francisco",
+  "candidates": [],
+  "has_more": false,
+  "message": "No match since 2024. Names are the business's registered DBA, which may be a company name; try the address only. Recent inspections may be missing from open data.",
+  "sources": [
+   {
+    "dataset": "san_francisco.facilities",
+    "url": "https://data.sf.gov/resource/tvy3-wexg.json?%24group=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type&%24limit=501&%24order=permit_number+ASC&%24select=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type%2Cmax%28latitude%29+as+latitude%2Cmax%28longitude%29+as+longitude%2Cmax%28inspection_date%29+as+last_inspection&%24where=permit_number+IS+NOT+NULL+AND+contains%28upper%28dba%29%2C%27STARBUCKS%27%29+AND+contains%28upper%28street_address_clean%29%2C%27789%27%29+AND+contains%28upper%28street_address_clean%29%2C%27MISSION%27%29",
+    "retrieved_at": "2026-12-20T05:08:09+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-136b": {
+  "status": "ambiguous",
+  "county": "san_francisco",
+  "candidates": [
+   {
+    "restaurant_id": "sf:14621",
+    "county": "san_francisco",
+    "official_id": "14621",
+    "name": "7-11 WASH & DRY LLC",
+    "address": "3789 MISSION ST",
+    "city": "SAN FRANCISCO",
+    "state": "CA",
+    "postal_code": "",
+    "latitude": 37.736154000001,
+    "longitude": -122.424115500002,
+    "permit_type": "H46 - AUTOMATIC LAUNDRY - FACILITIES",
+    "last_inspection_date": "2024-10-04",
+    "other_names": []
+   },
+   {
+    "restaurant_id": "sf:70181",
+    "county": "san_francisco",
+    "official_id": "70181",
+    "name": "TARGET STORE T-2766",
+    "address": "789 MISSION ST",
+    "city": "SAN FRANCISCO",
+    "state": "CA",
+    "postal_code": "",
+    "latitude": 37.784646000001,
+    "longitude": -122.403775500002,
+    "permit_type": "H06 - RETAIL MKTS W/O PREP (OVER 20000)",
+    "last_inspection_date": "2024-12-18",
+    "other_names": []
+   }
+  ],
+  "has_more": false,
+  "message": "Several matches: confirm the address before fetching history.",
+  "sources": [
+   {
+    "dataset": "san_francisco.facilities",
+    "url": "https://data.sf.gov/resource/tvy3-wexg.json?%24group=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type&%24limit=501&%24order=permit_number+ASC&%24select=permit_number%2Cdba%2Cstreet_address_clean%2Cpermit_type%2Cmax%28latitude%29+as+latitude%2Cmax%28longitude%29+as+longitude%2Cmax%28inspection_date%29+as+last_inspection&%24where=permit_number+IS+NOT+NULL+AND+contains%28upper%28street_address_clean%29%2C%27789%27%29+AND+contains%28upper%28street_address_clean%29%2C%27MISSION%27%29",
+    "retrieved_at": "2026-12-20T04:58:42+00:00",
+    "cache_status": "cached"
+   }
+  ],
+  "warnings": []
+ },
+ "FP-003b": {
+  "status": "ambiguous",
+  "county": "santa_clara",
+  "candidates": [
+   {
+    "restaurant_id": "scc:PR0436053",
+    "county": "santa_clara",
+    "official_id": "PR0436053",
+    "name": "ALAMO DRAFTHOUSE CINEMA - BAR",
+    "address": "2855 STEVENS CREEK BL # 2160",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0436052",
+    "county": "santa_clara",
+    "official_id": "PR0436052",
+    "name": "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+    "address": "2855 STEVENS CREEK BL # 2160",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0456912",
+    "county": "santa_clara",
+    "official_id": "PR0456912",
+    "name": "ASIA LIVE - FLOOR 1 BAR AND SUSHI",
+    "address": "2855 STEVENS CREEK BL # 1891",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   },
+   {
+    "restaurant_id": "scc:PR0441072",
+    "county": "santa_clara",
+    "official_id": "PR0441072",
+    "name": "ASIA LIVE - FLOOR 2 BAR",
+    "address": "2855 STEVENS CREEK BL # 1891",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   },
+   {
+    "restaurant_id": "scc:PR0441071",
+    "county": "santa_clara",
+    "official_id": "PR0441071",
+    "name": "ASIA LIVE - FLOOR 2 KITCHEN",
+    "address": "2855 STEVENS CREEK BL # 1891",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   },
+   {
+    "restaurant_id": "scc:PR0366104",
+    "county": "santa_clara",
+    "official_id": "PR0366104",
+    "name": "AUNTIE ANNE'S PRETZELS",
+    "address": "2855 STEVENS CREEK BL B325",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253709,
+    "longitude": -121.947436
+   },
+   {
+    "restaurant_id": "scc:PR0448451",
+    "county": "santa_clara",
+    "official_id": "PR0448451",
+    "name": "BAEKJEONG SAN JOSE",
+    "address": "2855 STEVENS CREEK BL # 1808",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3250015,
+    "longitude": -121.9462225
+   },
+   {
+    "restaurant_id": "scc:PR0453790",
+    "county": "santa_clara",
+    "official_id": "PR0453790",
+    "name": "BLUE BOTTLE COFFEE",
+    "address": "2855 STEVENS CREEK BL # 9225",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3267237,
+    "longitude": -121.9433972
+   },
+   {
+    "restaurant_id": "scc:PR0453791",
+    "county": "santa_clara",
+    "official_id": "PR0453791",
+    "name": "BLUE BOTTLE COFFEE - REMOTE STORAGE",
+    "address": "2855 STEVENS CREEK BL # 9225",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3267237,
+    "longitude": -121.9433972
+   },
+   {
+    "restaurant_id": "scc:PR0370071",
+    "county": "santa_clara",
+    "official_id": "PR0370071",
+    "name": "CALIFORNIA PIZZA KITCHEN",
+    "address": "2855 STEVENS CREEK BL 1273",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253709,
+    "longitude": -121.947436
+   },
+   {
+    "restaurant_id": "scc:PR0440554",
+    "county": "santa_clara",
+    "official_id": "PR0440554",
+    "name": "CAPITAL ONE WESTFIELD VALLEY FAIR - CAPITAL ONE CAFE",
+    "address": "2855 STEVENS CREEK BL # 1155",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   },
+   {
+    "restaurant_id": "scc:PR0437276",
+    "county": "santa_clara",
+    "official_id": "PR0437276",
+    "name": "COCO FRESH TEA & JUICE",
+    "address": "2855 STEVENS CREEK BL # 2178",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0437462",
+    "county": "santa_clara",
+    "official_id": "PR0437462",
+    "name": "COLD STONE CREAMERY",
+    "address": "2855 STEVENS CREEK BL # A165",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0423653",
+    "county": "santa_clara",
+    "official_id": "PR0423653",
+    "name": "DIN TAI FUNG",
+    "address": "2855 STEVENS CREEK BL STE #1259",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253266,
+    "longitude": -121.9453800999
+   },
+   {
+    "restaurant_id": "scc:PR0370122",
+    "county": "santa_clara",
+    "official_id": "PR0370122",
+    "name": "FRANK & FURTER'S",
+    "address": "2855 STEVENS CREEK BL # 2453",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253709,
+    "longitude": -121.947436
+   },
+   {
+    "restaurant_id": "scc:PR0376561",
+    "county": "santa_clara",
+    "official_id": "PR0376561",
+    "name": "HUI LAU SHAN VALLEY FAIR",
+    "address": "2855 STEVENS CREEK BL # 2462",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253709,
+    "longitude": -121.947436
+   },
+   {
+    "restaurant_id": "scc:PR0443085",
+    "county": "santa_clara",
+    "official_id": "PR0443085",
+    "name": "HUI LAU SHAN VALLEY FAIR - STORAGE #SA68",
+    "address": "2855 STEVENS CREEK BL # 2462",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253709,
+    "longitude": -121.947436
+   },
+   {
+    "restaurant_id": "scc:PR0370325",
+    "county": "santa_clara",
+    "official_id": "PR0370325",
+    "name": "IJ SUSHI BURRITO",
+    "address": "2855 STEVENS CREEK BL # 2473",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   },
+   {
+    "restaurant_id": "scc:PR0399954",
+    "county": "santa_clara",
+    "official_id": "PR0399954",
+    "name": "IT'S SUGAR",
+    "address": "2855 STEVENS CREEK B-231",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.323368,
+    "longitude": -121.948244
+   },
+   {
+    "restaurant_id": "scc:PR0439407",
+    "county": "santa_clara",
+    "official_id": "PR0439407",
+    "name": "KAJIKEN",
+    "address": "2855 STEVENS CREEK BL # B331",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450002
+   },
+   {
+    "restaurant_id": "scc:PR0422365",
+    "county": "santa_clara",
+    "official_id": "PR0422365",
+    "name": "KOJA KITCHEN",
+    "address": "2855 STEVENS CREEK BL STE 2461",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253266,
+    "longitude": -121.9453800999
+   },
+   {
+    "restaurant_id": "scc:PR0422366",
+    "county": "santa_clara",
+    "official_id": "PR0422366",
+    "name": "KOJA KITCHEN - STORAGE #SB472",
+    "address": "2855 STEVENS CREEK BL STE 2461",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253266,
+    "longitude": -121.9453800999
+   },
+   {
+    "restaurant_id": "scc:PR0303415",
+    "county": "santa_clara",
+    "official_id": "PR0303415",
+    "name": "LADERACH VALLEY FAIR CA LLC",
+    "address": "2855 STEVENS CREEK # 2215",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.323413,
+    "longitude": -121.945895
+   },
+   {
+    "restaurant_id": "scc:PR0449434",
+    "county": "santa_clara",
+    "official_id": "PR0449434",
+    "name": "LADERACH VALLEY FAIR CA LLC - REMOTE STORAGE 3RD FLOOR",
+    "address": "2855 STEVENS CREEK # 2215",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.323413,
+    "longitude": -121.945895
+   },
+   {
+    "restaurant_id": "scc:PR0439822",
+    "county": "santa_clara",
+    "official_id": "PR0439822",
+    "name": "LADY M VALLEY FAIR",
+    "address": "2855 STEVENS CREEK BL # 1616",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3240349999,
+    "longitude": -121.9464667
+   },
+   {
+    "restaurant_id": "scc:PR0448381",
+    "county": "santa_clara",
+    "official_id": "PR0448381",
+    "name": "LUCKY STRIKE VALLEY FAIR",
+    "address": "2855 STEVENS CREEK BL # 1005",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3250015,
+    "longitude": -121.9462225
+   },
+   {
+    "restaurant_id": "scc:PR0436530",
+    "county": "santa_clara",
+    "official_id": "PR0436530",
+    "name": "LUCKY TEA",
+    "address": "2855 STEVENS CREEK BL # 2170",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0372285",
+    "county": "santa_clara",
+    "official_id": "PR0372285",
+    "name": "MAISON DE PATISERRIE",
+    "address": "2855 STEVENS CREEK BL 1075",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253709,
+    "longitude": -121.947436
+   },
+   {
+    "restaurant_id": "scc:PR0446784",
+    "county": "santa_clara",
+    "official_id": "PR0446784",
+    "name": "MARUGAME UDON",
+    "address": "2855 STEVENS CREEK BL # 2172",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3230072,
+    "longitude": -121.9612044
+   },
+   {
+    "restaurant_id": "scc:PR0445569",
+    "county": "santa_clara",
+    "official_id": "PR0445569",
+    "name": "MASTRO'S STEAKHOUSE",
+    "address": "2855 STEVENS CREEK BL # 1860",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3244194,
+    "longitude": -121.9465798
+   },
+   {
+    "restaurant_id": "scc:PR0446186",
+    "county": "santa_clara",
+    "official_id": "PR0446186",
+    "name": "MATCHA CAFE MAIKO - KIOSK",
+    "address": "2855 STEVENS CREEK BL # 9254",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3227757,
+    "longitude": -121.9453897
+   },
+   {
+    "restaurant_id": "scc:PR0450674",
+    "county": "santa_clara",
+    "official_id": "PR0450674",
+    "name": "MATCHA CAFE MAIKO - STORAGE SFC-16",
+    "address": "2855 STEVENS CREEK BL # 9254",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3227757,
+    "longitude": -121.9453897
+   },
+   {
+    "restaurant_id": "scc:PR0445638",
+    "county": "santa_clara",
+    "official_id": "PR0445638",
+    "name": "MINISO",
+    "address": "2855 STEVENS CREEK BL A261 1269",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3244194,
+    "longitude": -121.9465798
+   },
+   {
+    "restaurant_id": "scc:PR0414376",
+    "county": "santa_clara",
+    "official_id": "PR0414376",
+    "name": "MONG Q",
+    "address": "2855 STEVENS CREEK BL # 2459",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3235984,
+    "longitude": -121.9457196999
+   },
+   {
+    "restaurant_id": "scc:PR0303419",
+    "county": "santa_clara",
+    "official_id": "PR0303419",
+    "name": "MRS FIELDS",
+    "address": "2855 STEVENS CREEK BL # 1096",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0414395",
+    "county": "santa_clara",
+    "official_id": "PR0414395",
+    "name": "MUG & MUNCH",
+    "address": "2855 STEVENS CREEK BL STE 2454",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3235984,
+    "longitude": -121.9457196999
+   },
+   {
+    "restaurant_id": "scc:PR0450343",
+    "county": "santa_clara",
+    "official_id": "PR0450343",
+    "name": "MUG & MUNCH - STORAGE SB470",
+    "address": "2855 STEVENS CREEK BL STE 2454",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3235984,
+    "longitude": -121.9457196999
+   },
+   {
+    "restaurant_id": "scc:PR0419952",
+    "county": "santa_clara",
+    "official_id": "PR0419952",
+    "name": "MUG & MUNCH - STORAGE# SB471",
+    "address": "2855 STEVENS CREEK BL STE 2454",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3235984,
+    "longitude": -121.9457196999
+   },
+   {
+    "restaurant_id": "scc:PR0454084",
+    "county": "santa_clara",
+    "official_id": "PR0454084",
+    "name": "NESPRESSO WESTFIELD VALLEY FAIR",
+    "address": "2855 STEVENS CREEK BL # 1115",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3267237,
+    "longitude": -121.9433972
+   },
+   {
+    "restaurant_id": "scc:PR0414290",
+    "county": "santa_clara",
+    "official_id": "PR0414290",
+    "name": "NICK THE GREEK",
+    "address": "2855 STEVENS CREEK BL STE 2465",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3248483,
+    "longitude": -121.9438489
+   },
+   {
+    "restaurant_id": "scc:PR0448377",
+    "county": "santa_clara",
+    "official_id": "PR0448377",
+    "name": "ONIGILLY VALLEY FAIR",
+    "address": "2855 STEVENS CREEK BL # 9240",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3250015,
+    "longitude": -121.9462225
+   },
+   {
+    "restaurant_id": "scc:PR0448378",
+    "county": "santa_clara",
+    "official_id": "PR0448378",
+    "name": "ONIGILLY VALLEY FAIR STORAGE #SB319",
+    "address": "2855 STEVENS CREEK BL # 9240",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3250015,
+    "longitude": -121.9462225
+   },
+   {
+    "restaurant_id": "scc:PR0414375",
+    "county": "santa_clara",
+    "official_id": "PR0414375",
+    "name": "OX9 NOODLES",
+    "address": "2855 STEVENS CREEK BL # 2467",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3256,
+    "longitude": -121.945022
+   },
+   {
+    "restaurant_id": "scc:PR0432357",
+    "county": "santa_clara",
+    "official_id": "PR0432357",
+    "name": "OX9 NOODLES – STORAGE SFC9",
+    "address": "2855 STEVENS CREEK BL # 2467",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3256,
+    "longitude": -121.945022
+   },
+   {
+    "restaurant_id": "scc:PR0370356",
+    "county": "santa_clara",
+    "official_id": "PR0370356",
+    "name": "PANDA EXPRESS",
+    "address": "2855 STEVENS CREEK BL 2463",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3253709,
+    "longitude": -121.947436
+   },
+   {
+    "restaurant_id": "scc:PR0437757",
+    "county": "santa_clara",
+    "official_id": "PR0437757",
+    "name": "PINKBERRY",
+    "address": "2855 STEVENS CREEK BL # 9246",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0445762",
+    "county": "santa_clara",
+    "official_id": "PR0445762",
+    "name": "PINKBERRY - STORAGE #SA325",
+    "address": "2855 STEVENS CREEK BL # 9246",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3255657,
+    "longitude": -121.9450001999
+   },
+   {
+    "restaurant_id": "scc:PR0444129",
+    "county": "santa_clara",
+    "official_id": "PR0444129",
+    "name": "PINK PINK TEA SHOPPE",
+    "address": "2855 STEVENS CREEK BL # 2229",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.3244194,
+    "longitude": -121.9465798
+   },
+   {
+    "restaurant_id": "scc:PR0383013",
+    "county": "santa_clara",
+    "official_id": "PR0383013",
+    "name": "PIZZA MY HEART",
+    "address": "2855 STEVENS CREEK BL STE FC3",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95051",
+    "latitude": 37.325845,
+    "longitude": -121.9456152
+   },
+   {
+    "restaurant_id": "scc:PR0370468",
+    "county": "santa_clara",
+    "official_id": "PR0370468",
+    "name": "PLANET SMOOTHIE",
+    "address": "2855 STEVENS CREEK BL # 2460",
+    "city": "SANTA CLARA",
+    "state": "CA",
+    "postal_code": "95050",
+    "latitude": 37.323596,
+    "longitude": -121.945882
+   }
+  ],
+  "has_more": true,
+  "message": "Several matches: confirm the full address before fetching history.",
+  "sources": [
+   {
+    "dataset": "santa_clara.businesses",
+    "url": "https://data.sccgov.org/resource/vuw7-jmjk.json?%24limit=51&%24order=name+ASC%2Ccity+ASC%2Caddress+ASC%2Cbusiness_id+ASC&%24select=business_id%2Cname%2Caddress%2Ccity%2Cstate%2Cpostal_code%2Clatitude%2Clongitude&%24where=contains%28upper%28address%29%2C%27855%27%29+AND+contains%28upper%28address%29%2C%27STEVENS%27%29+AND+upper%28city%29%3D%27SANTA+CLARA%27",
+    "retrieved_at": "2026-12-20T05:08:10+00:00",
+    "cache_status": "live"
+   }
+  ],
+  "warnings": []
+ }
+}

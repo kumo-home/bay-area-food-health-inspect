@@ -1,0 +1,3988 @@
+{
+  "run_name": "offline-address_only",
+  "raw": {
+    "total": 136,
+    "pos": 124,
+    "top1": 91,
+    "recall": 115,
+    "wrong": 32,
+    "unsup": 2,
+    "unsup_ok": 2,
+    "neg": 10,
+    "neg_ok": 3
+  },
+  "matcher": {
+    "total": 136,
+    "pos": 124,
+    "top1": 113,
+    "recall": 117,
+    "wrong": 3,
+    "unsup": 2,
+    "unsup_ok": 2,
+    "neg": 10,
+    "neg_ok": 8
+  },
+  "details": [
+    {
+      "case_id": "FP-001",
+      "name": "McDonald's",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0300096",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0300096",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0300096",
+      "matcher_top3": [
+        [
+          "scc:PR0300096",
+          "MCDONALD'S RESTAURANT-898",
+          1.15
+        ],
+        [
+          "scc:PR0301094",
+          "MCDONALD'S",
+          1.0
+        ],
+        [
+          "scc:PR0307301",
+          "MCDONALD'S",
+          1.0
+        ]
+      ],
+      "union_candidate_count": 16,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-002",
+      "name": "Pineapple King Bakery - Fremont",
+      "city": "Fremont",
+      "expected_county": "alameda",
+      "expected_official_id": "ala:FA0304685",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "alameda",
+      "raw_top1": "ala:FA0304685",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "ala:FA0304685",
+      "matcher_top3": [
+        [
+          "ala:FA0304685",
+          "PINEAPPLE KING BAKERY",
+          1.5
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-003",
+      "name": "Mrs. Fields Valley Fair",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303419",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0436053",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0436053",
+          "ALAMO DRAFTHOUSE CINEMA - BAR",
+          0.333
+        ],
+        [
+          "scc:PR0436052",
+          "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+          0.333
+        ],
+        [
+          "scc:PR0437276",
+          "COCO FRESH TEA & JUICE",
+          0.308
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "miss",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-004",
+      "name": "Subway",
+      "city": "Livermore",
+      "expected_county": "alameda",
+      "expected_official_id": "ala:FA0330083",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "alameda",
+      "raw_top1": "ala:FA0330083",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "ala:FA0330083",
+      "matcher_top3": [
+        [
+          "ala:FA0330083",
+          "SUBWAY #69104",
+          1.15
+        ],
+        [
+          "ala:FA0308232",
+          "SUBWAY",
+          1.0
+        ],
+        [
+          "ala:FA0309791",
+          "SUBWAY #43027",
+          0.9
+        ]
+      ],
+      "union_candidate_count": 3,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-005",
+      "name": "Wei's Fish",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0301104",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0301104",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0301104",
+      "matcher_top3": [
+        [
+          "scc:PR0301104",
+          "WEI'S FISH",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-006",
+      "name": "Zulianos Restaurant",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0300680",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0300680",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0300680",
+      "matcher_top3": [
+        [
+          "scc:PR0300680",
+          "ZULIANOS",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-007",
+      "name": "Mad Yolks",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0432138",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0447925",
+      "raw_candidate_count": 5,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0432138",
+      "matcher_top3": [
+        [
+          "scc:PR0432138",
+          "MAD YOLKS",
+          1.5
+        ],
+        [
+          "scc:PR0455232",
+          "LA ROSCA MEAT MARKET",
+          0.49
+        ],
+        [
+          "scc:PR0451720",
+          "WEST COAST SOURDOUGH",
+          0.481
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-008",
+      "name": "Ramen Takumi",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0434441",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0437121",
+      "raw_candidate_count": 3,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0434441",
+      "matcher_top3": [
+        [
+          "scc:PR0434441",
+          "RAMEN TAKUMI",
+          1.5
+        ],
+        [
+          "scc:PR0433405",
+          "NICK THE GREEK",
+          0.55
+        ],
+        [
+          "scc:PR0437121",
+          "NANDO'S MARISQUEROS DE CORAZON",
+          0.412
+        ]
+      ],
+      "union_candidate_count": 3,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-009",
+      "name": "Nick the Greek",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0414610",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0414610",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0414610",
+      "matcher_top3": [
+        [
+          "scc:PR0414610",
+          "NICK THE GREEK",
+          1.25
+        ],
+        [
+          "scc:PR0423729",
+          "NICK THE GREEK",
+          1.0
+        ],
+        [
+          "scc:PR0375497",
+          "NICK THE GREEK",
+          1.0
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-010",
+      "name": "Andersen Bakery",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0360684",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0443840",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0360684",
+      "matcher_top3": [
+        [
+          "scc:PR0360684",
+          "ANDERSEN BAKERY",
+          1.25
+        ],
+        [
+          "scc:PR0374013",
+          "CHEESECAKE FACTORY",
+          0.766
+        ],
+        [
+          "scc:PR0443840",
+          "99 RANCH MARKET #702 - BAKERY",
+          0.75
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-011",
+      "name": "Black Sheep Brasserie",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0422041",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0422041",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0422041",
+      "matcher_top3": [
+        [
+          "scc:PR0422041",
+          "BLACK SHEEP BRASSERIE & STACKS",
+          1.4
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-012",
+      "name": "Apple Green Bistro",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0360005",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0360005",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0360005",
+      "matcher_top3": [
+        [
+          "scc:PR0360005",
+          "APPLE GREEN BISTRO",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-013",
+      "name": "Dunkin'",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0441196",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0441196",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0441196",
+      "matcher_top3": [
+        [
+          "scc:PR0441196",
+          "DUNKIN DONUTS",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-014",
+      "name": "Ume Chinese Food",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0305089",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "",
+      "raw_candidate_count": 0,
+      "raw_outcome": "miss",
+      "matcher_answer": "scc:PR0305089",
+      "matcher_top3": [
+        [
+          "scc:PR0305089",
+          "UME CHINESE  FOOD INC",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-015",
+      "name": "Boiling Point",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0425311",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0425311",
+      "raw_candidate_count": 8,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0425311",
+      "matcher_top3": [
+        [
+          "scc:PR0425311",
+          "BOILING POINT RESTAURANT",
+          1.25
+        ],
+        [
+          "scc:PR0306705",
+          "WORLD GINSENG & HEALTH PRODUCTS",
+          0.671
+        ],
+        [
+          "scc:PR0372540",
+          "TEASPOON",
+          0.55
+        ]
+      ],
+      "union_candidate_count": 8,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-016",
+      "name": "Kumako Den",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303526",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0303526",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0303526",
+      "matcher_top3": [
+        [
+          "scc:PR0303526",
+          "KUMAKO RAMEN DEN",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-017",
+      "name": "10 Butchers Korean BBQ",
+      "city": "Sunnyvale",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303399",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0303399",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0303399",
+      "matcher_top3": [
+        [
+          "scc:PR0303399",
+          "10BUTCHERS KOREAN BBQ",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-018",
+      "name": "Shake Shack Campbell",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0308010",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0308010",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0308010",
+      "matcher_top3": [
+        [
+          "scc:PR0308010",
+          "SHAKE SHACK #1531 CAMPBELL",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-019",
+      "name": "Starbucks (in Target)",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0419591",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0437122",
+      "raw_candidate_count": 11,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0419591",
+      "matcher_top3": [
+        [
+          "scc:PR0419591",
+          "STARBUCKS @ TARGET",
+          1.25
+        ],
+        [
+          "scc:PR0456587",
+          "T & T SUPERMARKET - KITCHEN",
+          0.679
+        ],
+        [
+          "scc:PR0402295",
+          "TARGET STORES T-1427",
+          0.625
+        ]
+      ],
+      "union_candidate_count": 11,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-020",
+      "name": "Boon Fly Café",
+      "city": "Napa",
+      "expected_county": "unsupported",
+      "expected_official_id": "NONE",
+      "expected_status": "unsupported_county",
+      "difficulty": "unsupported",
+      "routed_status": "unknown_city",
+      "routed_county": "",
+      "raw_top1": "",
+      "raw_candidate_count": 0,
+      "raw_outcome": "unsup_ok",
+      "matcher_answer": "",
+      "matcher_top3": [],
+      "union_candidate_count": 0,
+      "matcher_outcome": "unsup_ok",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-022",
+      "name": "Jack in the Box",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0301985",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0301985",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0301985",
+      "matcher_top3": [
+        [
+          "scc:PR0301985",
+          "JACK IN THE BOX #490",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-023",
+      "name": "Bazille at Nordstrom",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303477",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0303477",
+      "raw_candidate_count": 3,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0303477",
+      "matcher_top3": [
+        [
+          "scc:PR0303477",
+          "BAZILLE @ NORDSTROM #425",
+          1.164
+        ],
+        [
+          "scc:PR0303913",
+          "NORDSTROM EBAR",
+          0.871
+        ],
+        [
+          "scc:PR0305323",
+          "GIFT GALLERY TRUFFLE CASE@ NORDSTRM",
+          0.772
+        ]
+      ],
+      "union_candidate_count": 3,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-024",
+      "name": "First Wok",
+      "city": "Sunnyvale",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0375555",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0375555",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0375555",
+      "matcher_top3": [
+        [
+          "scc:PR0375555",
+          "FIRST WOK",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-025",
+      "name": "Sharetea",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0447316",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0426952",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match",
+      "matcher_answer": "scc:PR0418184",
+      "matcher_top3": [
+        [
+          "scc:PR0418184",
+          "SHARETEA",
+          1.0
+        ],
+        [
+          "scc:PR0370075",
+          "HEYTEA",
+          0.964
+        ],
+        [
+          "scc:PR0444394",
+          "EATALY - MARKET PLACE & SAFO (LVL3)",
+          0.614
+        ]
+      ],
+      "union_candidate_count": 16,
+      "matcher_outcome": "wrong_match",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-026",
+      "name": "Duc Huong Sandwiches",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0306812",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0306812",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0306812",
+      "matcher_top3": [
+        [
+          "scc:PR0306812",
+          "DUC HUONG SANDWICHES / BAKERY",
+          1.15
+        ],
+        [
+          "scc:PR0306813",
+          "TACOS AUTLENSE",
+          0.637
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-027",
+      "name": "Icicles",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0395625",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0395625",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0395625",
+      "matcher_top3": [
+        [
+          "scc:PR0395625",
+          "ICICLES",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-028",
+      "name": "Lotus Lake",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0423420",
+      "raw_candidate_count": 5,
+      "raw_outcome": "false_positive",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0301609",
+          "SAFEWAY #767 BAKERY",
+          0.57
+        ],
+        [
+          "scc:PR0300176",
+          "SAFEWAY #767",
+          0.566
+        ],
+        [
+          "scc:PR0423420",
+          "AFC SUSHI @ SAFEWAY #767",
+          0.546
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "true_negative",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-029",
+      "name": "The Table",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0410323",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0410323",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0410323",
+      "matcher_top3": [
+        [
+          "scc:PR0410323",
+          "THE TABLE RESTAURANT",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-030",
+      "name": "四姐 Special Noodle",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0374640",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0374640",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0374640",
+      "matcher_top3": [
+        [
+          "scc:PR0374640",
+          "SPECIAL NOODLE SAN JOSE",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-031",
+      "name": "Starbucks Coffee Company",
+      "city": "Capitola",
+      "expected_county": "unsupported",
+      "expected_official_id": "NONE",
+      "expected_status": "unsupported_county",
+      "difficulty": "unsupported",
+      "routed_status": "unknown_city",
+      "routed_county": "",
+      "raw_top1": "",
+      "raw_candidate_count": 0,
+      "raw_outcome": "unsup_ok",
+      "matcher_answer": "",
+      "matcher_top3": [],
+      "union_candidate_count": 0,
+      "matcher_outcome": "unsup_ok",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-032",
+      "name": "Coffee & Water Lab - West San Jose",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0441635",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0441635",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0441635",
+      "matcher_top3": [
+        [
+          "scc:PR0441635",
+          "COFFEE AND WATER LAB",
+          1.4
+        ],
+        [
+          "scc:PR0442264",
+          "VONS SARATOGA",
+          0.517
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-033",
+      "name": "Huckleberry's Breakfast & Lunch",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0340369",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0340369",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0340369",
+      "matcher_top3": [
+        [
+          "scc:PR0340369",
+          "HUCKLEBERRY'S",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-034",
+      "name": "Floodcraft Taproom",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0424701",
+      "raw_candidate_count": 3,
+      "raw_outcome": "false_positive",
+      "matcher_answer": "scc:PR0424699",
+      "matcher_top3": [
+        [
+          "scc:PR0424699",
+          "WHOLE FOODS MARKET - GROCERY",
+          0.9
+        ],
+        [
+          "scc:PR0424701",
+          "WHOLE FOODS MARKET - BAKERY",
+          0.859
+        ],
+        [
+          "scc:PR0424700",
+          "WHOLE FOODS MARKET - DELI",
+          0.824
+        ]
+      ],
+      "union_candidate_count": 3,
+      "matcher_outcome": "false_positive",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-035",
+      "name": "UMe | Tea & Snacks",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0442391",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0442391",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0442391",
+      "matcher_top3": [
+        [
+          "scc:PR0442391",
+          "UME TEA",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-036",
+      "name": "Dindigul Thalappakatti Restaurant",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0428103",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0428103",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0428103",
+      "matcher_top3": [
+        [
+          "scc:PR0428103",
+          "THALAPAKATTI RESTAURANT",
+          0.977
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-037",
+      "name": "The Mynt",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0300947",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0300947",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0300947",
+      "matcher_top3": [
+        [
+          "scc:PR0300947",
+          "THE MYNT",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-038",
+      "name": "Bafang Dumpling",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0424673",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0424673",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0424673",
+      "matcher_top3": [
+        [
+          "scc:PR0424673",
+          "BAFANG DUMPLING",
+          1.5
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-039",
+      "name": "Taishoken Milpitas",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0330577",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0330577",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0330577",
+      "matcher_top3": [
+        [
+          "scc:PR0330577",
+          "TAISHOKEN",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-040",
+      "name": "川海砂锅自选菜米线 ChuanHI Casserole selected dishes rice noodles",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0305052",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0425311",
+      "raw_candidate_count": 8,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0305052",
+      "matcher_top3": [
+        [
+          "scc:PR0305052",
+          "CHUAN HAI SELF SELECTED DISH CASSEROLE RICE NOODLES",
+          1.05
+        ],
+        [
+          "scc:PR0425060",
+          "VONS CHICKEN SJ",
+          0.509
+        ],
+        [
+          "scc:PR0306705",
+          "WORLD GINSENG & HEALTH PRODUCTS",
+          0.489
+        ]
+      ],
+      "union_candidate_count": 8,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-041",
+      "name": "Pho Spot",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0304290",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0304290",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0304290",
+      "matcher_top3": [
+        [
+          "scc:PR0304290",
+          "PHO SPOT",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-042",
+      "name": "Tuk Tuk - Thai Chicken & Rice",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0381238",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0381238",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0381238",
+      "matcher_top3": [
+        [
+          "scc:PR0381238",
+          "TUKTUK CHICKEN & RICE",
+          1.145
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-043",
+      "name": "Starbucks Coffee Company",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0379517",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0379516",
+      "raw_candidate_count": 2,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0379516",
+          "TARGET STORE #T-2088",
+          0.558
+        ],
+        [
+          "scc:PR0379517",
+          "TARGET #T-2088 - FOOD ALLEY",
+          0.536
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "abstained_but_in_candidates",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-044",
+      "name": "John's of Willow Glen restaurant",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0300675",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0300675",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0300675",
+      "matcher_top3": [
+        [
+          "scc:PR0300675",
+          "JOHN'S OF WILLOW GLEN",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-045",
+      "name": "Whole Foods Market",
+      "city": "Campbell",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0302983",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0364434",
+      "raw_candidate_count": 4,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0302983",
+      "matcher_top3": [
+        [
+          "scc:PR0302983",
+          "WHOLE FOODS MARKET #47",
+          1.191
+        ],
+        [
+          "scc:PR0414558",
+          "WHOLE FOODS MARKET-#47-BAKERY",
+          1.15
+        ],
+        [
+          "scc:PR0303470",
+          "WHOLE FOODS MARKET-#47-DELI",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 4,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-046",
+      "name": "Rich Table",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "sf:69680",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:69680",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "sf:69680",
+      "matcher_top3": [
+        [
+          "sf:69680",
+          "RICH TABLE",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-047",
+      "name": "Limón Restaurant",
+      "city": "Mountain View",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0368127",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0369559",
+      "raw_candidate_count": 2,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0368127",
+      "matcher_top3": [
+        [
+          "scc:PR0368127",
+          "LIMON RESTAURANTE",
+          1.25
+        ],
+        [
+          "scc:PR0369559",
+          "DANA MARKET",
+          0.383
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-048",
+      "name": "Mala Mala",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0340339",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0340339",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0340339",
+      "matcher_top3": [
+        [
+          "scc:PR0340339",
+          "MALA MALA",
+          1.25
+        ],
+        [
+          "scc:PR0371933",
+          "YGF MALATANG",
+          0.526
+        ],
+        [
+          "scc:PR0307237",
+          "GOLDEN MALATANG",
+          0.455
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-049",
+      "name": "Home Eat汉家宴 - San Jose",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0384702",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0384702",
+      "raw_candidate_count": 4,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0384702",
+      "matcher_top3": [
+        [
+          "scc:PR0384702",
+          "HOME EAT",
+          1.5
+        ],
+        [
+          "scc:PR0412514",
+          "HOME EAT BANQUET",
+          1.4
+        ],
+        [
+          "scc:PR0373192",
+          "SCOTT'S BALLROOM AND BAR",
+          0.44
+        ]
+      ],
+      "union_candidate_count": 4,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-050",
+      "name": "Boudin SF",
+      "city": "Sunnyvale",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0302780",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0302780",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0302780",
+      "matcher_top3": [
+        [
+          "scc:PR0302780",
+          "BOUDIN  I  SF BAKERY",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-051",
+      "name": "Orange Square",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0305971",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0305971",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0305971",
+      "matcher_top3": [
+        [
+          "scc:PR0305971",
+          "ORANGE SQUARE",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-052",
+      "name": "HL Peninsula Restaurant - Milpitas",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0383436",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0383436",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0383436",
+      "matcher_top3": [
+        [
+          "scc:PR0383436",
+          "HL PENINSULA RESTAURANT",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-053",
+      "name": "Rangoon Ruby Burmese Cuisine",
+      "city": "Palo Alto",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0306898",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0306898",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0306898",
+      "matcher_top3": [
+        [
+          "scc:PR0306898",
+          "RANGOON RUBY BURMESE CUISINE",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-054",
+      "name": "Peet's Coffee",
+      "city": "Sunnyvale",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0381217",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0381217",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0381217",
+      "matcher_top3": [
+        [
+          "scc:PR0381217",
+          "PEET'S COFFEE & TEA",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-055",
+      "name": "Mahalo Hawaii BBQ & Chinese Food",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0305791",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0304330",
+      "raw_candidate_count": 6,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0305791",
+      "matcher_top3": [
+        [
+          "scc:PR0305791",
+          "MAHALO HAWAII BBQ",
+          1.15
+        ],
+        [
+          "scc:PR0303992",
+          "TEASPOON",
+          0.485
+        ],
+        [
+          "scc:PR0420592",
+          "POKI SALAD BOWL",
+          0.455
+        ]
+      ],
+      "union_candidate_count": 6,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-056",
+      "name": "Gourmet House",
+      "city": "Fremont",
+      "expected_county": "alameda",
+      "expected_official_id": "ala:FA0308686",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "alameda",
+      "raw_top1": "ala:FA0308686",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "ala:FA0308686",
+      "matcher_top3": [
+        [
+          "ala:FA0308686",
+          "GOURMET HOUSE",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-057",
+      "name": "Burger King",
+      "city": "Fremont",
+      "expected_county": "alameda",
+      "expected_official_id": "ala:FA0002932",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "alameda",
+      "raw_top1": "ala:FA0002932",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "ala:FA0002932",
+      "matcher_top3": [
+        [
+          "ala:FA0002932",
+          "BURGER KING, #3901",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-058",
+      "name": "3catea",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0415914",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0415914",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0415914",
+      "matcher_top3": [
+        [
+          "scc:PR0415914",
+          "3CATEA",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-059",
+      "name": "McDonald's",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0301969",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0301969",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0301969",
+      "matcher_top3": [
+        [
+          "scc:PR0301969",
+          "MCDONALD'S",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-060",
+      "name": "Starbucks Coffee Company",
+      "city": "Mountain View",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0417151",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0421531",
+      "raw_candidate_count": 3,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0417151",
+      "matcher_top3": [
+        [
+          "scc:PR0417151",
+          "STARBUCKS COFFEE #20234",
+          1.15
+        ],
+        [
+          "scc:PR0439409",
+          "PHO ANH",
+          0.345
+        ],
+        [
+          "scc:PR0421531",
+          "1758 SHORELINE BLVD, 1ST FLOOR MICRO KITCHEN",
+          0.222
+        ]
+      ],
+      "union_candidate_count": 3,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-061",
+      "name": "Popeyes Louisiana Kitchen",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0374043",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0443840",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match",
+      "matcher_answer": "scc:PR0429855",
+      "matcher_top3": [
+        [
+          "scc:PR0429855",
+          "POPEYES LOUISIANA KITCHEN",
+          1.0
+        ],
+        [
+          "scc:PR0421945",
+          "POPEYES LOUISIANA KITCHEN",
+          1.0
+        ],
+        [
+          "scc:PR0374033",
+          "BJ'S RESTAURANT & BREWHOUSE",
+          0.536
+        ]
+      ],
+      "union_candidate_count": 17,
+      "matcher_outcome": "wrong_match",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-062",
+      "name": "Gardenia",
+      "city": "Los Gatos",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0302007",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0302007",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0302007",
+      "matcher_top3": [
+        [
+          "scc:PR0302007",
+          "GARDENIA LOS GATOS",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-063",
+      "name": "Henry's House of Coffee",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "sf:114742",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:114742",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "sf:114742",
+      "matcher_top3": [
+        [
+          "sf:114742",
+          "HENRY'S HOUSE OF COFFEE",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-064",
+      "name": "Roam Artisan Burgers",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "sf:06744552|sf:69576",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:69576",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "sf:69576",
+      "matcher_top3": [
+        [
+          "sf:69576",
+          "ROAM ARTISAN BURGERS",
+          1.25
+        ],
+        [
+          "sf:06744552",
+          "ROAM ARTISAN BURGERS",
+          1.25
+        ],
+        [
+          "sf:63047",
+          "ROAM ARTISAN BURGERS",
+          1.0
+        ]
+      ],
+      "union_candidate_count": 3,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-065",
+      "name": "Nami Revolving Sushi",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "sf:06762413",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:108001",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "sf:06762413",
+      "matcher_top3": [
+        [
+          "sf:06762413",
+          "NAMI REVOLVING SUSHI",
+          1.25
+        ],
+        [
+          "sf:97322",
+          "IZUMI KAITEN SUSHI",
+          0.779
+        ],
+        [
+          "sf:06733487",
+          "Maruwu Seicha",
+          0.583
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-066",
+      "name": "Home Coffee Roasters",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "sf:75429",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:75429",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "sf:75429",
+      "matcher_top3": [
+        [
+          "sf:75429",
+          "HOME CAFE",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-067",
+      "name": "越南河粉",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0427891",
+      "raw_candidate_count": 5,
+      "raw_outcome": "false_positive",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0427891",
+          "MOC DELIGHTS",
+          0.25
+        ],
+        [
+          "scc:PR0422570",
+          "PHO HA NOI",
+          0.25
+        ],
+        [
+          "scc:PR0432910",
+          "PHO HA NOI SAN JOSE",
+          0.25
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "true_negative",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-068",
+      "name": "McDonald's",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0307473",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0307473",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0307473",
+      "matcher_top3": [
+        [
+          "scc:PR0307473",
+          "MCDONALD'S RESTAURANT #14679",
+          1.15
+        ],
+        [
+          "scc:PR0301094",
+          "MCDONALD'S",
+          1.0
+        ],
+        [
+          "scc:PR0307301",
+          "MCDONALD'S",
+          1.0
+        ]
+      ],
+      "union_candidate_count": 16,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-069",
+      "name": "Il Fornaio Santa Clara",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0425329",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0425329",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0425329",
+      "matcher_top3": [
+        [
+          "scc:PR0425329",
+          "IL FORNAIO CUCINA ITALIA",
+          1.15
+        ],
+        [
+          "scc:PR0431392",
+          "PUESTO",
+          0.383
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-070",
+      "name": "L&L Hawaiian Barbecue",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0380557",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0380557",
+      "raw_candidate_count": 4,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0380557",
+      "matcher_top3": [
+        [
+          "scc:PR0380557",
+          "L & L HAWAIIAN BBQ",
+          1.274
+        ],
+        [
+          "scc:PR0383489",
+          "PASTA MARKET, THE",
+          0.595
+        ],
+        [
+          "scc:PR0381016",
+          "SAJJ MEDITERRANEAN",
+          0.536
+        ]
+      ],
+      "union_candidate_count": 4,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-071",
+      "name": "Sushi Arashi",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0300673",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0300673",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0300673",
+      "matcher_top3": [
+        [
+          "scc:PR0300673",
+          "SUSHI ARASHI",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-072",
+      "name": "Safeway",
+      "city": "Fremont",
+      "expected_county": "alameda",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "alameda",
+      "raw_top1": "",
+      "raw_candidate_count": 0,
+      "raw_outcome": "true_negative",
+      "matcher_answer": "ala:FA0314729",
+      "matcher_top3": [
+        [
+          "ala:FA0314729",
+          "AFC SUSHI @ SAFEWAY #309",
+          0.9
+        ],
+        [
+          "ala:FA0307552",
+          "AFC SUSHI @ SAFEWAY #993",
+          0.9
+        ],
+        [
+          "ala:FA0006963",
+          "SAFEWAY #309",
+          0.9
+        ]
+      ],
+      "union_candidate_count": 4,
+      "matcher_outcome": "false_positive",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-073",
+      "name": "Taiwan Porridge - Cupertino",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0307684",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0393866",
+      "raw_candidate_count": 5,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0307684",
+      "matcher_top3": [
+        [
+          "scc:PR0307684",
+          "TAIWAN PORRIDGE KINGDOM RESTAURANT",
+          1.4
+        ],
+        [
+          "scc:PR0303604",
+          "SIAM STATION",
+          0.57
+        ],
+        [
+          "scc:PR0384317",
+          "SHANG YU LIN",
+          0.5
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-074",
+      "name": "85°C Bakery Cafe - San Jose",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0415266",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0415266",
+      "raw_candidate_count": 4,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0415266",
+      "matcher_top3": [
+        [
+          "scc:PR0415266",
+          "85°C BAKERY CAFE",
+          1.25
+        ],
+        [
+          "scc:PR0416342",
+          "TASTY POT",
+          0.485
+        ],
+        [
+          "scc:PR0415011",
+          "GO FISH POKE BAR",
+          0.461
+        ]
+      ],
+      "union_candidate_count": 4,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-075",
+      "name": "Shihlin Taiwan Street Snacks",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0439161",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0439793",
+      "raw_candidate_count": 5,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0439161",
+      "matcher_top3": [
+        [
+          "scc:PR0439161",
+          "SHIHLIN STREET SNACKS",
+          1.4
+        ],
+        [
+          "scc:PR0439793",
+          "CHICKEN MEETS RICE",
+          0.64
+        ],
+        [
+          "scc:PR0448896",
+          "DAINTY CUISINE",
+          0.566
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-076",
+      "name": "Mantra India",
+      "city": "Mountain View",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0306086",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0306086",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0306086",
+      "matcher_top3": [
+        [
+          "scc:PR0306086",
+          "MANTRA INDIA",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-077",
+      "name": "Eureka! Santa Clara",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0441172",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0441172",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0441172",
+      "matcher_top3": [
+        [
+          "scc:PR0441172",
+          "EUREKA!",
+          1.5
+        ],
+        [
+          "scc:PR0428102",
+          "FLEMING'S PRIME STEAKHOUSE + WINE BAR",
+          0.432
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-078",
+      "name": "Mala Town 自选麻辣烫 Hot Pot BYO Malatang",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0330421",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0330421",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0330421",
+      "matcher_top3": [
+        [
+          "scc:PR0330421",
+          "MALA TOWN",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-079",
+      "name": "Harumi Sushi",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0302268",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0302268",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0302268",
+      "matcher_top3": [
+        [
+          "scc:PR0302268",
+          "HARUMI SUSHI",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-080",
+      "name": "Matcha Toko",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0436053",
+      "raw_candidate_count": 15,
+      "raw_outcome": "false_positive",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0440554",
+          "CAPITAL ONE WESTFIELD VALLEY FAIR - CAPITAL ONE CAFE",
+          0.65
+        ],
+        [
+          "scc:PR0441072",
+          "ASIA LIVE - FLOOR 2 BAR",
+          0.583
+        ],
+        [
+          "scc:PR0441071",
+          "ASIA LIVE - FLOOR 2 KITCHEN",
+          0.583
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "true_negative",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-081",
+      "name": "West Park Plaza",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "",
+      "raw_candidate_count": 0,
+      "raw_outcome": "true_negative",
+      "matcher_answer": "",
+      "matcher_top3": [],
+      "union_candidate_count": 0,
+      "matcher_outcome": "true_negative",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-082",
+      "name": "Läderach",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303415",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0436053",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0436053",
+          "ALAMO DRAFTHOUSE CINEMA - BAR",
+          0.664
+        ],
+        [
+          "scc:PR0436052",
+          "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+          0.664
+        ],
+        [
+          "scc:PR0437462",
+          "COLD STONE CREAMERY",
+          0.57
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "miss",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-083",
+      "name": "Sugarfina",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0448303",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0373562",
+      "raw_candidate_count": 6,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0448303",
+      "matcher_top3": [
+        [
+          "scc:PR0448303",
+          "SUGARFINA SANTANA ROW",
+          1.4
+        ],
+        [
+          "scc:PR0372880",
+          "EMC SEAFOOD AND RAW BAR",
+          0.614
+        ],
+        [
+          "scc:PR0373094",
+          "DUMPLING TIME",
+          0.536
+        ]
+      ],
+      "union_candidate_count": 6,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-084",
+      "name": "Hey Chicken Cupertino",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0443799",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0443799",
+      "raw_candidate_count": 5,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0443799",
+      "matcher_top3": [
+        [
+          "scc:PR0443799",
+          "HEY CHICKEN CUPERTINO",
+          1.5
+        ],
+        [
+          "scc:PR0433957",
+          "SUL & BEANS",
+          0.472
+        ],
+        [
+          "scc:PR0433958",
+          "SOMISOMI",
+          0.361
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-085",
+      "name": "HEYTEA (Cupertino)",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0425306",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0425306",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0425306",
+      "matcher_top3": [
+        [
+          "scc:PR0425306",
+          "HEYTEA",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-086",
+      "name": "Tomatina",
+      "city": "Union City",
+      "expected_county": "alameda",
+      "expected_official_id": "ala:FA0304011",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "alameda",
+      "raw_top1": "ala:FA0304011",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "ala:FA0304011",
+      "matcher_top3": [
+        [
+          "ala:FA0304011",
+          "TOMATINA",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-087",
+      "name": "AappaKadai Indian Chettinad",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0305812",
+      "raw_candidate_count": 5,
+      "raw_outcome": "false_positive",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0303849",
+          "IRON POT STEW",
+          0.611
+        ],
+        [
+          "scc:PR0394763",
+          "MAGPIE & TIGER",
+          0.583
+        ],
+        [
+          "scc:PR0303617",
+          "SIZZLING POT HOUSE",
+          0.472
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "true_negative",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-088",
+      "name": "Pints of Joy",
+      "city": "Sunnyvale",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303080",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0303080",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0303080",
+      "matcher_top3": [
+        [
+          "scc:PR0303080",
+          "PINTS OF JOY",
+          1.5
+        ],
+        [
+          "scc:PR0457111",
+          "ULAVACHARU INDIAN BAZAAR",
+          0.383
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-089",
+      "name": "Voyager Craft Coffee",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0380298",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0380298",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0380298",
+      "matcher_top3": [
+        [
+          "scc:PR0380298",
+          "VOYAGER CRAFT COFFEE",
+          1.25
+        ],
+        [
+          "scc:PR0305492",
+          "VOYAGER CRAFT COFFEE",
+          1.0
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-090",
+      "name": "Hello Kitty Cafe",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0453859",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0436053",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match",
+      "matcher_answer": "scc:PR0453859",
+      "matcher_top3": [
+        [
+          "scc:PR0453859",
+          "HELLO KITTY GRAND CAFE",
+          0.9
+        ],
+        [
+          "scc:PR0453790",
+          "BLUE BOTTLE COFFEE",
+          0.558
+        ],
+        [
+          "scc:PR0456912",
+          "ASIA LIVE - FLOOR 1 BAR AND SUSHI",
+          0.526
+        ]
+      ],
+      "union_candidate_count": 16,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-091",
+      "name": "Happy Family Gourmet Inc",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "sf:85295",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:85295",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "sf:85295",
+      "matcher_top3": [
+        [
+          "sf:85295",
+          "HAPPY FAMILY GOURMET INC",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-092",
+      "name": "SoHoMei",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:101838",
+      "raw_candidate_count": 1,
+      "raw_outcome": "false_positive",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "sf:101838",
+          "PHOSURE",
+          0.679
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "true_negative",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-093",
+      "name": "Dunkin'",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0445934",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0446107",
+      "raw_candidate_count": 6,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0445934",
+      "matcher_top3": [
+        [
+          "scc:PR0445934",
+          "DUNKIN",
+          1.25
+        ],
+        [
+          "scc:PR0446107",
+          "COCO FRESH TEA & JUICE",
+          0.424
+        ],
+        [
+          "scc:PR0450827",
+          "SAM & CURRY",
+          0.393
+        ]
+      ],
+      "union_candidate_count": 6,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-094",
+      "name": "Safeway",
+      "city": "Los Gatos",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0302006",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0414890",
+      "raw_candidate_count": 5,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0414890",
+      "matcher_top3": [
+        [
+          "scc:PR0414890",
+          "AFC SUSHI @ SAFEWAY #2815",
+          1.15
+        ],
+        [
+          "scc:PR0302006",
+          "SAFEWAY STORE #2815",
+          1.15
+        ],
+        [
+          "scc:PR0400983",
+          "SAFEWAY STORE#2815- CHEESE ISLAND",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 11,
+      "matcher_outcome": "wrong_match_but_in_candidates",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-095",
+      "name": "ROYCE' Chocolate at Westfield Valley Fair",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0439708",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0436053",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0437276",
+          "COCO FRESH TEA & JUICE",
+          0.637
+        ],
+        [
+          "scc:PR0453790",
+          "BLUE BOTTLE COFFEE",
+          0.583
+        ],
+        [
+          "scc:PR0437462",
+          "COLD STONE CREAMERY",
+          0.573
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "miss",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-096",
+      "name": "Gen Korean BBQ House",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0420961",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0420961",
+      "raw_candidate_count": 4,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0420961",
+      "matcher_top3": [
+        [
+          "scc:PR0420961",
+          "GEN KOREAN BBQ HOUSE",
+          1.25
+        ],
+        [
+          "scc:PR0377119",
+          "HEYTEA",
+          0.583
+        ],
+        [
+          "scc:PR0429756",
+          "TAK YAN HERBAL LLC",
+          0.583
+        ]
+      ],
+      "union_candidate_count": 4,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-097",
+      "name": "Duc Huong Sandwiches",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0360442",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0360442",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0360442",
+      "matcher_top3": [
+        [
+          "scc:PR0360442",
+          "DUC HUONG",
+          1.15
+        ],
+        [
+          "scc:PR0306812",
+          "DUC HUONG SANDWICHES / BAKERY",
+          0.9
+        ],
+        [
+          "scc:PR0372881",
+          "JRS URBAN EATS INC",
+          0.583
+        ]
+      ],
+      "union_candidate_count": 3,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-098",
+      "name": "ICICLES",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0380725",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0380725",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0380725",
+      "matcher_top3": [
+        [
+          "scc:PR0380725",
+          "ICICLES",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-099",
+      "name": "Curry Hyuga",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0423140",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0423140",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0423140",
+      "matcher_top3": [
+        [
+          "scc:PR0423140",
+          "CURRY HYUGA",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-100",
+      "name": "Jack in the Box",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0301296",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0301296",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0301296",
+      "matcher_top3": [
+        [
+          "scc:PR0301296",
+          "JACK IN THE BOX #440",
+          1.15
+        ],
+        [
+          "scc:PR0300050",
+          "JACK IN THE BOX",
+          1.0
+        ],
+        [
+          "scc:PR0307302",
+          "JACK IN THE BOX #3430",
+          0.9
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-101",
+      "name": "SUPREME CRAB AYCE",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0383303",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0383303",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0383303",
+      "matcher_top3": [
+        [
+          "scc:PR0383303",
+          "SUPREME CRAB SAN JOSE",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-102",
+      "name": "The Pasta Market",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0383489",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0380557",
+      "raw_candidate_count": 4,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0383489",
+      "matcher_top3": [
+        [
+          "scc:PR0383489",
+          "PASTA MARKET, THE",
+          1.25
+        ],
+        [
+          "scc:PR0379995",
+          "SMASHBURGER",
+          0.614
+        ],
+        [
+          "scc:PR0381016",
+          "SAJJ MEDITERRANEAN",
+          0.536
+        ]
+      ],
+      "union_candidate_count": 4,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-103",
+      "name": "San Pedro Square Market",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0400417",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0401119",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0400417",
+      "matcher_top3": [
+        [
+          "scc:PR0400417",
+          "SAN PEDRO SQUARE MARKET BAR",
+          1.25
+        ],
+        [
+          "scc:PR0303076",
+          "SAN CARLOS LIQUOR & MARKET",
+          0.686
+        ],
+        [
+          "scc:PR0430469",
+          "SAN PEDRO SQUARE KIOSK - GARDEN MARKETPLACE",
+          0.68
+        ]
+      ],
+      "union_candidate_count": 16,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-104",
+      "name": "Popeyes Louisiana Kitchen",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0421945",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0421945",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0421945",
+      "matcher_top3": [
+        [
+          "scc:PR0421945",
+          "POPEYES LOUISIANA KITCHEN",
+          1.25
+        ],
+        [
+          "scc:PR0429855",
+          "POPEYES LOUISIANA KITCHEN",
+          1.0
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-105",
+      "name": "DH Noodles & Grill 敦煌兰州牛肉拉面",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0419473",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0388951",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0415266",
+          "85°C BAKERY CAFE",
+          0.361
+        ],
+        [
+          "scc:PR0300035",
+          "6 TO LATE #6",
+          0.353
+        ],
+        [
+          "scc:PR0388951",
+          "24 HOUR FITNESS #810",
+          0.32
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "miss",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-106",
+      "name": "Applebee's Grill + Bar",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0301075",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0301075",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0301075",
+      "matcher_top3": [
+        [
+          "scc:PR0301075",
+          "APPLEBEE'S",
+          1.25
+        ],
+        [
+          "scc:PR0302963",
+          "MRS ROBBIES FOODSTORE #45",
+          0.2
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-107",
+      "name": "茶百道 TeaByDo DeAnza",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0430018",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0430018",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0430018",
+      "matcher_top3": [
+        [
+          "scc:PR0430018",
+          "TEABYDO",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-108",
+      "name": "Yin Ji Chang Fen - Milpitas",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0305115",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0305115",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0305115",
+      "matcher_top3": [
+        [
+          "scc:PR0305115",
+          "YIN JI CHANG FEN",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-109",
+      "name": "Maison Alyzée",
+      "city": "Mountain View",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0369029",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0369029",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0369029",
+      "matcher_top3": [
+        [
+          "scc:PR0369029",
+          "MAISON ALYZEE",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-110",
+      "name": "The Bento Box",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0379302",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0379302",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0379302",
+      "matcher_top3": [
+        [
+          "scc:PR0379302",
+          "THE BENTO BOX",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-111",
+      "name": "Mingkee Deli",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0423726",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0393866",
+      "raw_candidate_count": 5,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0423726",
+      "matcher_top3": [
+        [
+          "scc:PR0423726",
+          "MINGKEE DELI",
+          1.25
+        ],
+        [
+          "scc:PR0303604",
+          "SIAM STATION",
+          0.523
+        ],
+        [
+          "scc:PR0307684",
+          "TAIWAN PORRIDGE KINGDOM RESTAURANT",
+          0.5
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-112",
+      "name": "Onigilly Japanese Kitchen - Valley Fair",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0448377",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0436053",
+      "raw_candidate_count": 15,
+      "raw_outcome": "wrong_match",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0366104",
+          "AUNTIE ANNE'S PRETZELS",
+          0.65
+        ],
+        [
+          "scc:PR0440554",
+          "CAPITAL ONE WESTFIELD VALLEY FAIR - CAPITAL ONE CAFE",
+          0.639
+        ],
+        [
+          "scc:PR0370071",
+          "CALIFORNIA PIZZA KITCHEN",
+          0.637
+        ]
+      ],
+      "union_candidate_count": 15,
+      "matcher_outcome": "miss",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-113",
+      "name": "Sheng Kee Bakery #6 - Milpitas",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0330548",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0330548",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0330548",
+          "SHENG KEE OF CALIFORNIA, INC",
+          0.856
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "abstained_but_in_candidates",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-114",
+      "name": "Kowloon Tong Dessert Cafe",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "",
+      "raw_candidate_count": 0,
+      "raw_outcome": "true_negative",
+      "matcher_answer": "",
+      "matcher_top3": [],
+      "union_candidate_count": 0,
+      "matcher_outcome": "true_negative",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-115",
+      "name": "Beard Papa's",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0383094",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0383094",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0383094",
+      "matcher_top3": [
+        [
+          "scc:PR0383094",
+          "BEARD PAPAS",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-116",
+      "name": "Bernal Bagel & Donut",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0330310",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0330310",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0330310",
+      "matcher_top3": [
+        [
+          "scc:PR0330310",
+          "BERNAL BAGELS & DONUTS",
+          1.191
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-117",
+      "name": "Lẩu Hải Sản",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0305703",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0305703",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0305703",
+      "matcher_top3": [
+        [
+          "scc:PR0305703",
+          "LAU HAI SAN",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-118",
+      "name": "Pho Kim Long",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0302968",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0302968",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0302968",
+      "matcher_top3": [
+        [
+          "scc:PR0302968",
+          "PHO KIM LONG RESTAURANT",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-119",
+      "name": "The Old Spaghetti Factory",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0301513",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0370780",
+      "raw_candidate_count": 5,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0301513",
+      "matcher_top3": [
+        [
+          "scc:PR0301513",
+          "THE OLD SPAGHETTI FACTORY",
+          1.25
+        ],
+        [
+          "scc:PR0378001",
+          "ST LEO THE GREAT CAFETERIA",
+          0.316
+        ],
+        [
+          "scc:PR0301695",
+          "QUIK STOP MARKET #551094",
+          0.256
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-120",
+      "name": "Safeway Bakery",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303370",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0381587",
+      "raw_candidate_count": 5,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0303370",
+      "matcher_top3": [
+        [
+          "scc:PR0303370",
+          "SAFEWAY #700 BAKERY",
+          1.15
+        ],
+        [
+          "scc:PR0372982",
+          "SAFEWAY BAKERY",
+          1.0
+        ],
+        [
+          "scc:PR0383910",
+          "SAFEWAY-BAKERY",
+          1.0
+        ]
+      ],
+      "union_candidate_count": 7,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-121",
+      "name": "See's Candies",
+      "city": "Palo Alto",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0301151",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0301151",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0301151",
+      "matcher_top3": [
+        [
+          "scc:PR0301151",
+          "SEE'S CANDIES #45",
+          0.917
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-122",
+      "name": "Yoshinoya",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0306658",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0306658",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0306658",
+      "matcher_top3": [
+        [
+          "scc:PR0306658",
+          "YOSHINOYA RESTAURANT #2125",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-123",
+      "name": "One Pot Shabu Shabu",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0395384",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0395384",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0395384",
+      "matcher_top3": [
+        [
+          "scc:PR0395384",
+          "ONE POT SHABU SHABU",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-124",
+      "name": "Starbucks Coffee Company",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0416964",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0419171",
+      "raw_candidate_count": 3,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0416964",
+      "matcher_top3": [
+        [
+          "scc:PR0416964",
+          "STARBUCKS COFFEE #20170",
+          1.15
+        ],
+        [
+          "scc:PR0419171",
+          "MODAK KOREAN CHICKEN INC",
+          0.553
+        ],
+        [
+          "scc:PR0417288",
+          "NEW TANDOORI CAFE",
+          0.481
+        ]
+      ],
+      "union_candidate_count": 3,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-125",
+      "name": "Home Eat汉家宴 - Santa Clara",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0365586",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0365586",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0365586",
+      "matcher_top3": [
+        [
+          "scc:PR0365586",
+          "HOME EAT",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-126",
+      "name": "Curry Pizza House Milpitas",
+      "city": "Milpitas",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0427797",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0427797",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0427797",
+      "matcher_top3": [
+        [
+          "scc:PR0427797",
+          "CURRY PIZZA HOUSE",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-127",
+      "name": "Rollati Ristorante",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "NONE",
+      "expected_status": "not_found",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0442179",
+      "raw_candidate_count": 2,
+      "raw_outcome": "false_positive",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "scc:PR0448443",
+          "STRATA",
+          0.598
+        ],
+        [
+          "scc:PR0442179",
+          "STARBUCKS COFFEE #68054",
+          0.466
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "true_negative",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-128",
+      "name": "Seapot Hot Pot & Bar",
+      "city": "Sunnyvale",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0302293",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0302293",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0302293",
+      "matcher_top3": [
+        [
+          "scc:PR0302293",
+          "SEAPOT",
+          1.15
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-129",
+      "name": "Saigon Seafood Harbor",
+      "city": "Sunnyvale",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303996",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0303996",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0303996",
+      "matcher_top3": [
+        [
+          "scc:PR0303996",
+          "SUNNYVALE SAIGON SEAFOOD HARBOR RESTAURANT",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-130",
+      "name": "In-N-Out Burger",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0392294",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0392294",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0392294",
+      "matcher_top3": [
+        [
+          "scc:PR0392294",
+          "IN-N-OUT BURGER #240",
+          1.15
+        ],
+        [
+          "scc:PR0371070",
+          "IN-N-OUTBURGER",
+          1.0
+        ],
+        [
+          "scc:PR0435046",
+          "IN-N-OUT BURGERS",
+          0.952
+        ]
+      ],
+      "union_candidate_count": 4,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-131",
+      "name": "Cocola",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0372711",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0372711",
+      "raw_candidate_count": 2,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0372711",
+      "matcher_top3": [
+        [
+          "scc:PR0372711",
+          "COCOLA",
+          1.5
+        ],
+        [
+          "scc:PR0372977",
+          "STRAITS RESTAURANT",
+          0.404
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-132",
+      "name": "Siam Station Cupertino",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0303604",
+      "expected_status": "ok",
+      "difficulty": "shared_address",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0393866",
+      "raw_candidate_count": 5,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "scc:PR0303604",
+      "matcher_top3": [
+        [
+          "scc:PR0303604",
+          "SIAM STATION",
+          1.5
+        ],
+        [
+          "scc:PR0307684",
+          "TAIWAN PORRIDGE KINGDOM RESTAURANT",
+          0.562
+        ],
+        [
+          "scc:PR0384317",
+          "SHANG YU LIN",
+          0.536
+        ]
+      ],
+      "union_candidate_count": 5,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-133",
+      "name": "Jin Gege & YaoYao",
+      "city": "Cupertino",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0382008",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0382008",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0382008",
+      "matcher_top3": [
+        [
+          "scc:PR0382008",
+          "JINGEGE & YAO YAO",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-134",
+      "name": "The Cheesecake Factory",
+      "city": "Santa Clara",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0304276",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0304276",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0304276",
+      "matcher_top3": [
+        [
+          "scc:PR0304276",
+          "CHEESECAKE FACTORY",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-135",
+      "name": "Wienerschnitzel",
+      "city": "San Jose",
+      "expected_county": "santa_clara",
+      "expected_official_id": "scc:PR0302137",
+      "expected_status": "ok",
+      "difficulty": "easy",
+      "routed_status": "ok",
+      "routed_county": "santa_clara",
+      "raw_top1": "scc:PR0302137",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "scc:PR0302137",
+      "matcher_top3": [
+        [
+          "scc:PR0302137",
+          "WIENERSCHNITZEL",
+          1.25
+        ],
+        [
+          "scc:PR0302350",
+          "WIENERSCHNITZEL",
+          1.0
+        ],
+        [
+          "scc:PR0300501",
+          "WIENERSCHNITZEL #122",
+          0.909
+        ]
+      ],
+      "union_candidate_count": 6,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-136",
+      "name": "Starbucks Coffee Company",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "sf:70181",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:14621",
+      "raw_candidate_count": 2,
+      "raw_outcome": "wrong_match_but_in_candidates",
+      "matcher_answer": "",
+      "matcher_top3": [
+        [
+          "sf:70181",
+          "TARGET STORE T-2766",
+          0.558
+        ],
+        [
+          "sf:14621",
+          "7-11 WASH & DRY LLC",
+          0.16
+        ]
+      ],
+      "union_candidate_count": 2,
+      "matcher_outcome": "abstained_but_in_candidates",
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "FP-137",
+      "name": "New Ming's",
+      "city": "San Francisco",
+      "expected_county": "san_francisco",
+      "expected_official_id": "sf:51115",
+      "expected_status": "ok",
+      "difficulty": "name_mismatch",
+      "routed_status": "ok",
+      "routed_county": "san_francisco",
+      "raw_top1": "sf:51115",
+      "raw_candidate_count": 1,
+      "raw_outcome": "top1_hit",
+      "matcher_answer": "sf:51115",
+      "matcher_top3": [
+        [
+          "sf:51115",
+          "NEW MINGS RESTAURANT",
+          1.25
+        ]
+      ],
+      "union_candidate_count": 1,
+      "matcher_outcome": "top1_hit",
+      "latency_ms": 0.0
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+# Interpreting results (all counties)
+
+## Unified output shapes
+
+Every adapter returns the same JSON shapes, so explanations don't depend on the county.
+
+`search` → `candidates[]`:
+`restaurant_id` (`<prefix>:<official id>`), `county`, `official_id`, `name`, `address`,
+`city`, `state`, `postal_code`, `latitude`, `longitude`; plus `has_more`.
+
+`health` → `restaurant` (as above) and `inspections[]`, newest first:
+
+| field | meaning |
+|---|---|
+| `date` | day of inspection (no time of day) |
+| `type` | e.g. ROUTINE INSPECTION, REINSPECTION, COMPLAINT |
+| `placard_code` / `result` | county code and its unified meaning: `pass` 🟢, `conditional_pass` 🟡, `closure` 🔴, `unknown` (keep the raw code) |
+| `score` | 0–100 or `null` (some counties have no score) |
+| `comment` | inspector's overall note |
+| `violations` | list of `{code, description, critical, comment}`; `null` = unavailable, `[]` = none in the feed |
+| `critical_violation_count` | `null` when unknown |
+| `report_url` | official inspection report (PDF), when the county publishes one; link it in the answer |
+| `violations[].form_item` | SF, San Mateo, Marin, Contra Costa (matched from the category title): `{item, title, category}` — the item on California's standard inspection form that the cited CalCode section belongs to (`scripts/bayarea_health/calcode.py`). Items 1–23 are `risk_factor` (food-borne illness risks: temperatures, hand washing, contamination, pests); 24–49 `good_retail_practice` (cleanliness, equipment, storage). A lookup aid, not the inspector's words |
+| `source_links` | facility level, added by `lookup`/`health`: `[{date, kind, url}]`, kind = `official_pdf` (one per inspection), `facility_page` (San Mateo), `portal_search` or `portal`; cite these in the answer |
+
+`health` and `coverage` also return `capabilities`, the county's data limits:
+
+| capability | if false / set, tell the user |
+|---|---|
+| `has_score` | "this county doesn't publish a score" (not "score missing") |
+| `has_critical_flag` | major/minor isn't marked; don't count major violations |
+| `lists_clean_inspections` | inspections with no violations don't appear; the list is not the full history |
+| `has_inspection_type` / `has_inspector_comments` | don't claim routine vs. follow-up; no comments to quote |
+| `violation_text_truncated` | descriptions are cut short; don't over-interpret |
+| `has_inspection_major_flag` | (Marin) inspection-level `major_violation_found`; per-violation `critical` only when marked |
+| `has_official_report_pdf` | (Contra Costa) every inspection has `report_url`; `report cc:…` downloads it |
+| `has_measurements` | (San Mateo) each inspection has `measurements` — readings taken that visit |
+| `history_window`, `update_frequency` | how far back and how fresh the data is |
+
+Every response also has `sources[]` (`url`, `retrieved_at`, `cache_status` live/cached/stale)
+and `warnings[]`.
+
+## Rules for explaining
+
+- **Placard ≠ score.** Placard color depends on major violations; the score is a separate
+  deduction total. A green placard with 80 is very different from green with 100.
+- **Each placard is for that inspection only.** A past closure does not mean it is closed now;
+  a past green doesn't guarantee today. Say what happened and when.
+- **Follow-ups:** after a yellow or red, look for a later inspection (often REINSPECTION within
+  days). If the newest is a closure and nothing follows, say the public feed shows no
+  reinspection yet and point to the portal.
+- **Dates:** `date` = when inspected; `feed_date` = when the county last published;
+  `retrieved_at` = when we fetched. Don't mix them up.
+- **Same-day inspections** have unknown order — don't claim which came first.
+- **Missing data:** `null` means unknown, not zero. `partial` means violation details are
+  incomplete; don't count majors from it.
+- Quote the inspector's comment for major violations briefly and neutrally (it's the most
+  useful detail), translated if the user writes in another language.
+- Avoid verdicts like "safe" / "dirty". Summaries such as "最近两年 4 次检查都是绿牌，最近一次 96 分，
+  无严重违规" are fine.

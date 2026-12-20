@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "bay-area-food-health-inspect": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/bay-area-food-health-inspect-mcp",
+        "bay-area-food-health-inspect-mcp"
+      ],
+      "env": {
+        "FOOD_HEALTH_INSPECT_CACHE_PATH": "/absolute/path/to/bay-area-food-health-inspect-mcp/.cache/cache.sqlite3"
+      }
+    }
+  }
+}

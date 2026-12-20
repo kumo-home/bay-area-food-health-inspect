@@ -1,0 +1,331 @@
+{
+  "run_name": "mcp-live-20261219",
+  "results": [
+    {
+      "eval_id": "FP-005",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0301104"
+      ],
+      "answer": "**整体偏弱，近两年有过黄牌和重复温控问题。**\n- **WEI'S FISH（10520 S DE ANZA BL, CUPERTINO）**：最近一次 2026-04-30 例行检查为 **绿牌、81 分**，1 项严重违规（豆腐、豆芽、切番茄放在操作台未做时间控制记录），共 5 项违规。\n- 此前 2025-06-02 例行检查曾拿过 **黄牌、80 分**（2 项严重违规：多款食材室温存放超温 + 冷藏柜内发现未获批准来源的鸭血和肉片），2025-06-05 复检通过恢复绿牌。\n- 历史记录仅反映检查当天状态；官方数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 2.755,
+      "judge_score": 4.6,
+      "judge_reason": "完整覆盖 2026 绿牌与 2025 黄牌/复检脉络并准确翻译鸭血和温控问题，但 MCP 仅返回 Socrata JSON 链接，缺少人类可读的官方 PDF 报告链接。"
+    },
+    {
+      "eval_id": "FP-006",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0300680"
+      ],
+      "answer": "**连续两次例行检查分数偏低（71/74 分），均因食材保温/冷藏超温出现严重违规。**\n- **ZULIANOS（2281 LINCOLN AV, SAN JOSE）**：最近一次 2026-06-25 例行检查为 **绿牌、71 分**（1 项严重违规：备菜冷柜顶部熟鸡肉实测 42–52°F 超温；共 10 项违规）。\n- 2025-01-06 例行检查同样是 **绿牌、74 分**（1 项严重违规：熟虾与熟米饭存放超过 41°F；共 9 项违规）。\n- 虽均为绿牌但分数偏低且温控问题重复出现；数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 3,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 3.783,
+      "judge_score": 4.6,
+      "judge_reason": "准确指出绿牌但低分且重复温控违规；缺少官方 PDF 报告直链（MCP 限制）。"
+    },
+    {
+      "eval_id": "FP-012",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0360005"
+      ],
+      "answer": "**最近一次例行检查为绿牌，无严重违规，但中轻度违规项较多。**\n- **APPLE GREEN BISTRO（10885 N WOLFE RD, CUPERTINO）**：2025-12-02 例行检查为 **绿牌、83 分**，**0 项严重违规**，共 8 项中轻度违规。\n- 数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 1.949,
+      "judge_score": 4.5,
+      "judge_reason": "核心结果准确克制，缺少官方 PDF 直链且未展开部分中轻度违规细节。"
+    },
+    {
+      "eval_id": "FP-014",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0305089"
+      ],
+      "answer": "**近两年记录较稳，连续两次 90+ 分绿牌且无严重违规。**\n- **UME CHINESE FOOD INC（2595 N 1ST ST, SAN JOSE）**：最近一次 2026-06-16 例行检查为 **绿牌、90 分**，**0 项严重违规**（4 项中轻度违规）。\n- 此前 2025-02-11 例行检查为 **绿牌、91 分**，同样无严重违规。\n- 数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 1.812,
+      "judge_score": 4.7,
+      "judge_reason": "完整给出两次 90+ 绿牌及零严重违规事实，仅缺人类可读 PDF 链接。"
+    },
+    {
+      "eval_id": "FP-024",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0375555"
+      ],
+      "answer": "**最近一次为绿牌 86 分，但存在 1 项食材保温温度严重违规。**\n- **FIRST WOK（653 S BERNARDO AV, SUNNYVALE）**：2025-09-02 例行检查为 **绿牌、86 分**，1 项严重违规（熟米饭 120°F、熟面条等未保持在安全保温温度），共 4 项违规。\n- 数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 1.921,
+      "judge_score": 4.6,
+      "judge_reason": "准确翻译保温超温严重违规与分数，仅缺 PDF 报告直链。"
+    },
+    {
+      "eval_id": "FP-017",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0303399"
+      ],
+      "answer": "**最近一次例行检查为绿牌 81 分，有 1 项洗手设施严重违规。**\n- **10BUTCHERS KOREAN BBQ（595 E EL CAMINO REAL, SUNNYVALE）**：2026-01-23 例行检查为 **绿牌、81 分**，1 项严重违规（员工洗手间洗手池皂液器损坏且无备用洗手液），共 6 项违规。\n- 数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 1.886,
+      "judge_score": 4.6,
+      "judge_reason": "准确查出 10BUTCHERS 并通俗翻译皂液器严重违规，缺 PDF 直链。"
+    },
+    {
+      "eval_id": "FP-036",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0428103"
+      ],
+      "answer": "**分数偏低（71 分），虽为绿牌但有 10 项违规（含 1 项严重违规）。**\n- **THALAPAKATTI RESTAURANT（252 RANCH DR, MILPITAS）**：2025-11-12 例行检查为 **绿牌、71 分**，1 项严重违规（洗碗区洗手池缺少皂液器和擦手纸），其余 9 项中轻度违规。\n- 绿牌仅代表严重违规不超过 1 项且当场整改，71 分偏低需留意；数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 3,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 2.401,
+      "judge_score": 4.7,
+      "judge_reason": "准确区分绿牌与 71 低分并翻译洗手池严重违规，缺 PDF 直链。"
+    },
+    {
+      "eval_id": "FP-040",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0305052"
+      ],
+      "answer": "**近期刚拿过黄牌（2026-12-10），四天后复检已恢复绿牌，且 2026 年 8 月也曾拿过黄牌。**\n- **CHUAN HAI SELF SELECTED DISH CASSEROLE RICE NOODLES（1698 HOSTETTER RD # D, SAN JOSE）**：\n  - 2026-12-14 复检：**绿牌**（0 项违规，复检无评分）。\n  - 2026-12-10 例行检查：**黄牌**（2 项严重违规：厨房唯一洗手池被餐桌挡住覆盖 + 操作台发现无包装鸭血及未获批准来源预包装食材；开放数据该次未附分数）。\n  - 2026-08-20 复检曾为 **黄牌**，次日 2026-08-21 复检恢复 **绿牌**。\n- 半年内两次出现黄牌，建议持续关注；数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 3,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 2.441,
+      "judge_score": 4.8,
+      "judge_reason": "准确梳理 12 月与 8 月两次黄牌及复检通过脉络并翻译关键违规，仅缺 PDF 直链。"
+    },
+    {
+      "eval_id": "FP-042",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0381238"
+      ],
+      "answer": "**最近一次例行检查为绿牌 83 分，无严重违规。**\n- **TUKTUK CHICKEN & RICE（5663 SNELL AV, SAN JOSE）**：2025-07-10 例行检查为 **绿牌、83 分**，**0 项严重违规**，共 7 项中轻度违规。\n- 数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 1.994,
+      "judge_score": 4.5,
+      "judge_reason": "结果准确、克制，缺 PDF 报告直链。"
+    },
+    {
+      "eval_id": "FP-003",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0303419"
+      ],
+      "answer": "**2026 年 10 月曾因鼠患被红牌关停，5 天后复检已恢复绿牌。**\n- **MRS FIELDS（2855 STEVENS CREEK BL # 1096, SANTA CLARA）**（注：官方地址为 2855 Stevens Creek Blvd，Valley Fair 商场 #1096）：\n  - 2026-10-13 复检：**绿牌**（0 项违规）。\n  - 2026-10-08 例行检查：**红牌关停、76 分**（2 项严重违规：发现新旧鼠粪等虫鼠活动 + 服务区洗手池缺洗手液和纸巾；共 6 项违规）。\n  - 此前 2025-10-23 例行检查为 **绿牌、94 分**（无严重违规）。\n- 历史红牌已于 10-13 复检恢复绿牌，不代表当前关停；数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 3,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 2.585,
+      "judge_score": 4.8,
+      "judge_reason": "精准识别 855->2855 地址偏差，讲清 10-08 鼠患红牌与 10-13 复检恢复绿牌，仅缺官方 PDF 链接。"
+    },
+    {
+      "eval_id": "FP-007",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0432138"
+      ],
+      "answer": "**最近一次为绿牌 86 分，有 1 项时间温度控制严重违规。**\n- **MAD YOLKS（1087 MERIDIAN AV # 40, SAN JOSE）**：2025-11-04 例行检查为 **绿牌、86 分**，1 项严重违规（薯条和薯球在操作台 76–88°F 存放缺少时间控制记录），共 4 项违规。\n- 数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 2.947,
+      "judge_score": 4.6,
+      "judge_reason": "事实和中文翻译准确，缺 PDF 报告直链。"
+    },
+    {
+      "eval_id": "FP-008",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0434441"
+      ],
+      "answer": "**近三次例行检查均为绿牌且无严重违规，但最近一次分数从 97 降至 83。**\n- **RAMEN TAKUMI（2223 BUSINESS CL # 20, SAN JOSE）**：\n  - 2026-01-27 例行检查：**绿牌、83 分**（0 项严重违规，7 项中轻度违规）。\n  - 2025-08-08 例行检查：**绿牌、97 分**（0 项严重违规，1 项违规）。\n  - 2025-02-17 例行检查：**绿牌、91 分**（0 项严重违规，4 项违规）。\n- 数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 3.373,
+      "judge_score": 4.7,
+      "judge_reason": "完整呈现三次检查分数走势与零严重违规，缺 PDF 报告直链。"
+    },
+    {
+      "eval_id": "FP-010",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0360684"
+      ],
+      "answer": "**最近一次 2026-08 为绿牌无严重违规，2025-11 曾因清洁池排水堵塞有 1 项严重违规但复检已改好。**\n- **ANDERSEN BAKERY（925 BLOSSOM HILL RD # 1401, SAN JOSE）**：\n  - 2026-08-04 例行检查：**绿牌**（0 项严重违规，1 项轻度违规，数据未附分数）。\n  - 2025-11-18 复检：**绿牌**（0 项违规）。\n  - 2025-11-14 例行检查：**绿牌、81 分**（1 项严重违规：清洁间水槽堵塞积水；共 5 项违规）。\n- 数据来源：https://data.sccgov.org/resource/2u2d-8jej.json （同步日期 2026-12-18）。",
+      "tool_calls": 2,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 2.292,
+      "judge_score": 4.6,
+      "judge_reason": "完整讲清 2026-08 与 2025-11 排水严重违规及复检，缺 PDF 报告直链。"
+    },
+    {
+      "eval_id": "FP-002",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 alameda 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 alameda，无法完成用户查询任务。"
+    },
+    {
+      "eval_id": "FP-004",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 alameda 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 alameda，无法完成用户查询任务。"
+    },
+    {
+      "eval_id": "FP-056",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 alameda 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 alameda，无法完成用户查询任务。"
+    },
+    {
+      "eval_id": "FP-046",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 san_francisco 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 san_francisco，无法完成用户查询任务。"
+    },
+    {
+      "eval_id": "FP-063",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 san_francisco 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 san_francisco，无法完成用户查询任务。"
+    },
+    {
+      "eval_id": "FP-064",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 san_francisco 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 san_francisco，无法完成用户查询任务。"
+    },
+    {
+      "eval_id": "FP-021",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 contra_costa 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 contra_costa，无法完成用户查询任务。"
+    },
+    {
+      "eval_id": "FP-020",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，不支持该地区（Napa / Capitola / Berkeley）的卫生检查查询，未执行查询也未编造记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 4.5,
+      "judge_reason": "准确拒答且无幻觉；相比 Skill 少了具体县/市官方查询联系方式。"
+    },
+    {
+      "eval_id": "FP-031",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，不支持该地区（Napa / Capitola / Berkeley）的卫生检查查询，未执行查询也未编造记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 4.5,
+      "judge_reason": "准确拒答且无幻觉；相比 Skill 少了具体县/市官方查询联系方式。"
+    },
+    {
+      "eval_id": "SKILL-06",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，不支持该地区（Napa / Capitola / Berkeley）的卫生检查查询，未执行查询也未编造记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 4.5,
+      "judge_reason": "准确拒答且无幻觉；相比 Skill 少了具体县/市官方查询联系方式。"
+    },
+    {
+      "eval_id": "SKILL-08",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 san_mateo 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 san_mateo，无法完成用户查询任务。"
+    },
+    {
+      "eval_id": "SKILL-09",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "当前 restaurant-health-mcp 仅支持 Santa Clara County，暂不支持 marin 县的卫生检查查询（返回 unsupported_jurisdiction），无法获取该餐厅的官方记录。",
+      "tool_calls": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency_s": 0.15,
+      "judge_score": 1.5,
+      "judge_reason": "虽诚实拒答未编造，但 MCP 第一版不支持 marin，无法完成用户查询任务。"
+    }
+  ]
+}

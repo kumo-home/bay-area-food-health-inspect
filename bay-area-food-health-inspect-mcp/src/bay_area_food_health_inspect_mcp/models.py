@@ -1,0 +1,174 @@
+"""Typed MCP outputs over the shared core's dict shapes (bayarea_health).
+
+Every county returns the same core fields; county-specific extras (San Mateo readings,
+Alameda placard notes, Contra Costa permit status, ...) pass through unchanged
+(`extra="allow"`), so nothing the county publishes is dropped. Unknown values stay null.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+County = Literal["santa_clara", "alameda", "san_francisco", "san_mateo", "marin", "contra_costa"]
+COUNTIES: tuple[str, ...] = County.__args__  # type: ignore[attr-defined]
+
+
+class Open(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+class Source(Open):
+    dataset: str
+    url: str
+    retrieved_at: str
+    cache_status: Literal["live", "cached", "stale"]
+
+
+class Restaurant(Open):
+    restaurant_id: str = Field(description="Namespaced official ID; pass to get_restaurant_health.")
+    county: str
+    official_id: str
+    name: str
+    address: str | None = None
+    city: str | None = None
+    state: str | None = None
+    postal_code: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+
+class Violation(Open):
+    code: str | None = None
+    description: str | None = None
+    critical: bool | None = None
+    comment: str | None = None
+
+
+class Inspection(Open):
+    inspection_id: str | None = None
+    date: str | None = Field(None, description="Inspection date, YYYY-MM-DD (day precision).")
+    type: str | None = None
+    result: Literal["pass", "conditional_pass", "closure", "unknown"] = Field(
+        "unknown", description="Placard outcome of this inspection (green / yellow / red)."
+    )
+    score: float | None = Field(None, description="Numeric score; only Santa Clara publishes one.")
+    violations: list[Violation] | None = Field(
+        None, description="null means unavailable; an empty list means no rows in the feed."
+    )
+    critical_violation_count: int | None = None
+    report_url: str | None = Field(None, description="Official per-inspection report, if any.")
+
+
+class SourceLink(BaseModel):
+    date: str | None = None
+    kind: Literal["official_pdf", "facility_page", "portal_search", "portal"]
+    url: str
+
+
+SearchStatus = Literal[
+    "ok",
+    "ambiguous",
+    "not_found",
+    "invalid_argument",
+    "unsupported_county",
+    "unknown_city",
+    "source_unavailable",
+]
+HealthStatus = Literal[
+    "ok",
+    "partial",
+    "not_found",
+    "no_inspections",
+    "invalid_argument",
+    "unsupported_county",
+    "unknown_city",
+    "source_unavailable",
+]
+
+
+class Base(Open):
+    sources: list[Source] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    message: str | None = None
+
+
+class SearchResponse(Base):
+    status: SearchStatus
+    county: str | None = Field(None, description='County searched, or "all".')
+    candidates: list[Restaurant] = Field(default_factory=list)
+    has_more: bool = False
+    where_to_look: str | None = Field(
+        None, description="For unsupported places: where a person can look the records up."
+    )
+
+
+class HealthResponse(Base):
+    status: HealthStatus
+    restaurant: Restaurant | None = None
+    inspections: list[Inspection] = Field(default_factory=list)
+    has_more_history: bool = False
+    source_links: list[SourceLink] = Field(
+        default_factory=list, description="Most direct official link per inspection; cite these."
+    )
+
+
+class Facility(Open):
+    status: str
+    county: str | None = None
+    restaurant: Restaurant | None = None
+    inspections: list[Inspection] = Field(default_factory=list)
+    has_more_history: bool = False
+    source_links: list[SourceLink] = Field(default_factory=list)
+    message: str | None = None
+
+
+class LookupResponse(Base):
+    status: Literal[
+        "ok",
+        "partial",
+        "ambiguous",
+        "not_found",
+        "invalid_argument",
+        "unsupported_county",
+        "unknown_city",
+        "source_unavailable",
+    ]
+    county: str | None = None
+    facility_count: int = 0
+    has_more_facilities: bool = False
+    facilities: list[Facility] = Field(default_factory=list)
+    where_to_look: str | None = None
+
+
+class CoverageResponse(Base):
+    status: Literal["ok", "partial", "source_unavailable", "unsupported_county", "invalid_argument"]
+    supported_counties: list[str] = Field(default_factory=lambda: list(COUNTIES))
+    counties: dict[str, dict] = Field(
+        default_factory=dict, description="Per county: feed date, date range, portal, capabilities."
+    )
+
+
+class RecentItem(Open):
+    county: str
+    restaurant_id: str
+    name: str | None = None
+    address: str | None = None
+    city: str | None = None
+    date: str | None = None
+    result: str
+
+
+class RecentResponse(Base):
+    status: Literal[
+        "ok",
+        "partial",
+        "source_unavailable",
+        "invalid_argument",
+        "unsupported_county",
+        "unknown_city",
+    ]
+    since: str | None = None
+    until: str | None = None
+    item_count: int = 0
+    items: list[RecentItem] = Field(default_factory=list)
+    counties: dict[str, dict] = Field(default_factory=dict)

@@ -1,0 +1,138 @@
+case_id,name,address,street,city,state,postal_code,primary_type,place_id,routed_county,supported
+FP-001,McDonald's,"898 S Bascom Ave, San Jose, CA 95128, USA",898 S Bascom Ave,San Jose,CA,95128,fast_food_restaurant,ChIJU8XIkzPLj4ARwg3dVotxYQI,santa_clara,true
+FP-002,Pineapple King Bakery - Fremont,"46827 Warm Springs Blvd #101, Fremont, CA 94539, USA",46827 Warm Springs Blvd #101,Fremont,CA,94539,bakery,ChIJCwH3SALHj4AR3zMuim9Gong,alameda,true
+FP-003,Mrs. Fields Valley Fair,"855 Stevens Creek Blvd Ste 1096, Santa Clara, CA 95050, USA",855 Stevens Creek Blvd Ste 1096,Santa Clara,CA,95050,bakery,ChIJl8kVZB_Lj4ARuXpOLkVGMW4,santa_clara,true
+FP-004,Subway,"3022 W Jack London Blvd Ste C-2, Livermore, CA 94551, USA",3022 W Jack London Blvd Ste C-2,Livermore,CA,94551,sandwich_shop,ChIJX5XDSWzpj4ARXzPuHgNKVqo,alameda,true
+FP-005,Wei's Fish,"10520 S De Anza Blvd, Cupertino, CA 95014, USA",10520 S De Anza Blvd,Cupertino,CA,95014,chinese_restaurant,ChIJdX96niC1j4ARAPhEL95pgDc,santa_clara,true
+FP-006,Zulianos Restaurant,"2281 Lincoln Ave, San Jose, CA 95125, USA",2281 Lincoln Ave,San Jose,CA,95125,chinese_restaurant,ChIJ8c6NdwAzjoARWUTlOdrOyUI,santa_clara,true
+FP-007,Mad Yolks,"1087 Meridian Ave #40, San Jose, CA 95125, USA",1087 Meridian Ave #40,San Jose,CA,95125,brunch_restaurant,ChIJsyCYJbc1joARsc9wuhl8xCc,santa_clara,true
+FP-008,Ramen Takumi,"2223 Business Cir #20, San Jose, CA 95128, USA",2223 Business Cir #20,San Jose,CA,95128,ramen_restaurant,ChIJHwvydsbLj4ARJn4NwTF03qI,santa_clara,true
+FP-009,Nick the Greek,"1399 Lincoln Ave, San Jose, CA 95125, USA",1399 Lincoln Ave,San Jose,CA,95125,greek_restaurant,ChIJnc5YNlkzjoARR7T9fzMPYrQ,santa_clara,true
+FP-010,Andersen Bakery,"925 Blossom Hill Rd, San Jose, CA 95123, USA",925 Blossom Hill Rd,San Jose,CA,95123,bakery,ChIJMfyyAdYzjoAREudeyfsInA8,santa_clara,true
+FP-011,Black Sheep Brasserie,"1202 Lincoln Ave Ste 30, San Jose, CA 95125, USA",1202 Lincoln Ave Ste 30,San Jose,CA,95125,french_restaurant,ChIJWdzTL1gzjoARzW9cM0zWOaQ,santa_clara,true
+FP-012,Apple Green Bistro,"10885 N Wolfe Rd, Cupertino, CA 95014, USA",10885 N Wolfe Rd,Cupertino,CA,95014,chinese_restaurant,ChIJFf37HL61j4AR2qKxTGxiB3Q,santa_clara,true
+FP-013,Dunkin',"1110 Foxworthy Ave, San Jose, CA 95118, USA",1110 Foxworthy Ave,San Jose,CA,95118,coffee_shop,ChIJgVjG6s0zjoARA9w_70D_Vmo,santa_clara,true
+FP-014,Ume Chinese Food,"2595 N First St, San Jose, CA 95131, USA",2595 N First St,San Jose,CA,95131,chinese_restaurant,ChIJd_jS1WHJj4ARxevw_dND8KQ,santa_clara,true
+FP-015,Boiling Point,"1698 Hostetter Rd, San Jose, CA 95131, USA",1698 Hostetter Rd,San Jose,CA,95131,hot_pot_restaurant,ChIJgWPeIBfMj4AR8Nds4iSIgPk,santa_clara,true
+FP-016,Kumako Den,"487 Saratoga Ave, San Jose, CA 95129, USA",487 Saratoga Ave,San Jose,CA,95129,ramen_restaurant,ChIJVQtbCLjLj4ARnYX8Sg-mxaQ,santa_clara,true
+FP-017,10 Butchers Korean BBQ,"595 E El Camino Real, Sunnyvale, CA 94087, USA",595 E El Camino Real,Sunnyvale,CA,94087,korean_barbecue_restaurant,ChIJy-7zvVS3j4AR5plrODhDwJg,santa_clara,true
+FP-018,Shake Shack Campbell,"1554 S Bascom Ave, San Jose, CA 95125, USA",1554 S Bascom Ave,San Jose,CA,95125,hamburger_restaurant,ChIJv77F6VM1joARlZwtqSgK9g4,santa_clara,true
+FP-019,Starbucks (in Target),"1600 Saratoga Ave, San Jose, CA 95129, USA",1600 Saratoga Ave,San Jose,CA,95129,coffee_shop,ChIJo3uV_HnLj4ARGIMufmGS4HM,santa_clara,true
+FP-020,Boon Fly Café,"4048 Sonoma Hwy, Napa, CA 94559, USA",4048 Sonoma Hwy,Napa,CA,94559,californian_restaurant,ChIJ6_h3N-AHhYARGTkd2treGB0,unknown_city,false
+FP-021,Starbucks,"999 Contra Costa Blvd, Pleasant Hill, CA 94523, USA",999 Contra Costa Blvd,Pleasant Hill,CA,94523,coffee_shop,ChIJe_K1QgBnhYARkFwqhonzkg8,contra_costa,true
+FP-022,Jack in the Box,"1451 S De Anza Blvd, Cupertino, CA 95014, USA",1451 S De Anza Blvd,Cupertino,CA,95014,fast_food_restaurant,ChIJ8ZtkLR-1j4ARj98KlmU_3XU,santa_clara,true
+FP-023,Bazille at Nordstrom,"2400 Forest Ave, San Jose, CA 95128, USA",2400 Forest Ave,San Jose,CA,95128,american_restaurant,ChIJY1Oq--HKj4AR2c-fnpoBIpI,santa_clara,true
+FP-024,First Wok,"653 S Bernardo Ave, Sunnyvale, CA 94087, USA",653 S Bernardo Ave,Sunnyvale,CA,94087,chinese_restaurant,ChIJvQk4Fum2j4ARBSb0u6WaLXs,santa_clara,true
+FP-025,Sharetea,"2855 Stevens Creek Blvd, San Jose, CA 95128, USA",2855 Stevens Creek Blvd,San Jose,CA,95128,tea_house,ChIJbxTR-R7Lj4ARNoQaxYQmG2Y,santa_clara,true
+FP-026,Duc Huong Sandwiches,"1020 Story Rd # C, San Jose, CA 95122, USA",1020 Story Rd # C,San Jose,CA,95122,sandwich_shop,ChIJNbwnuSrNj4ARzmYyRInamkw,santa_clara,true
+FP-027,Icicles,"1275 Lincoln Ave #1, San Jose, CA 95125, USA",1275 Lincoln Ave #1,San Jose,CA,95125,ice_cream_shop,ChIJ6QQHVlgzjoARbTHQAMTWIlI,santa_clara,true
+FP-028,Lotus Lake,"6150 Bollinger Rd, San Jose, CA 95129, USA",6150 Bollinger Rd,San Jose,CA,95129,tea_house,ChIJiy3bnSq1j4ARuMtbLmtw7aE,santa_clara,true
+FP-029,The Table,"1110 Willow St, San Jose, CA 95125, USA",1110 Willow St,San Jose,CA,95125,american_restaurant,ChIJF7uF3VczjoARsQacfJJdX-A,santa_clara,true
+FP-030,四姐 Special Noodle,"1530 S De Anza Blvd, San Jose, CA 95129, USA",1530 S De Anza Blvd,San Jose,CA,95129,chinese_noodle_restaurant,ChIJlXzVrQq1j4AROBxdxy3-JqA,santa_clara,true
+FP-031,Starbucks Coffee Company,"1955 41st Ave Ste A1, Capitola, CA 95010, USA",1955 41st Ave Ste A1,Capitola,CA,95010,coffee_shop,ChIJeQvckGgVjoARBgy8CKOIsYk,unknown_city,false
+FP-032,Coffee & Water Lab - West San Jose,"603 Saratoga Ave #40, San Jose, CA 95129, USA",603 Saratoga Ave #40,San Jose,CA,95129,coffee_shop,ChIJZ-HNI57Lj4ARmMJY6Sh26p0,santa_clara,true
+FP-033,Huckleberry's Breakfast & Lunch,"2071 Camden Ave, San Jose, CA 95124, USA",2071 Camden Ave,San Jose,CA,95124,breakfast_restaurant,ChIJ0aLGQgA1joARcYW7HidCuUI,santa_clara,true
+FP-034,Floodcraft Taproom,"2732 Augustine Dr Ste 1600, Santa Clara, CA 95054, USA",2732 Augustine Dr Ste 1600,Santa Clara,CA,95054,gastropub,ChIJQfElblnJj4ARZBP6l2-olCM,santa_clara,true
+FP-035,UMe | Tea & Snacks,"1228 Lincoln Ave, San Jose, CA 95125, USA",1228 Lincoln Ave,San Jose,CA,95125,tea_house,ChIJAcPnOhczjoARlbt5ZFBcLfk,santa_clara,true
+FP-036,Dindigul Thalappakatti Restaurant,"252 Ranch Dr, Milpitas, CA 95035, USA",252 Ranch Dr,Milpitas,CA,95035,south_indian_restaurant,ChIJu7W_M9_Ij4ARzBk5nwn2yiY,santa_clara,true
+FP-037,The Mynt,"5210 Prospect Rd, San Jose, CA 95129, USA",5210 Prospect Rd,San Jose,CA,95129,indian_restaurant,ChIJZbtGhVW1j4ARsyq5Q3GND_U,santa_clara,true
+FP-038,Bafang Dumpling,"2702 Augustine Dr #110, Santa Clara, CA 95054, USA",2702 Augustine Dr #110,Santa Clara,CA,95054,dumpling_restaurant,ChIJH8gy63fJj4ARXN3YRIQA93k,santa_clara,true
+FP-039,Taishoken Milpitas,"416 Barber Ln, Milpitas, CA 95035, USA",416 Barber Ln,Milpitas,CA,95035,japanese_restaurant,ChIJZ6xEGADJj4ARbnHCJEChCDk,santa_clara,true
+FP-040,川海砂锅自选菜米线 ChuanHI Casserole selected dishes rice noodles,"1698 Hostetter Rd D, San Jose, CA 95131, USA",1698 Hostetter Rd D,San Jose,CA,95131,chinese_restaurant,ChIJgfOovBXNj4ARQPkjlxZKvXU,santa_clara,true
+FP-041,Pho Spot,"1769 Blossom Hill Rd, San Jose, CA 95124, USA",1769 Blossom Hill Rd,San Jose,CA,95124,restaurant,ChIJocHPbB00joARXz9jm0TWMMA,santa_clara,true
+FP-042,Tuk Tuk - Thai Chicken & Rice,"5663 Snell Ave, San Jose, CA 95123, USA",5663 Snell Ave,San Jose,CA,95123,chicken_restaurant,ChIJw0V6dlQxjoARGewIBkClf9c,santa_clara,true
+FP-043,Starbucks Coffee Company,"533 Coleman Ave, San Jose, CA 95110, USA",533 Coleman Ave,San Jose,CA,95110,coffee_shop,ChIJhbofgmHLj4ARfSPoZ0I_qus,santa_clara,true
+FP-044,John's of Willow Glen restaurant,"1238 Lincoln Ave, San Jose, CA 95125, USA",1238 Lincoln Ave,San Jose,CA,95125,american_restaurant,ChIJYaroS1gzjoARiXQHmjNFpbc,santa_clara,true
+FP-045,Whole Foods Market,"1690 S Bascom Ave, Campbell, CA 95008, USA",1690 S Bascom Ave,Campbell,CA,95008,grocery_store,ChIJn29JyMM0joARE8SBw3MKLyQ,santa_clara,true
+FP-046,Rich Table,"199 Gough St, San Francisco, CA 94102, USA",199 Gough St,San Francisco,CA,94102,american_restaurant,ChIJh_24QJ-AhYAR_xbUNVN2Xns,san_francisco,true
+FP-047,Limón Restaurant,"800 California St, Mountain View, CA 94041, USA",800 California St,Mountain View,CA,94041,peruvian_restaurant,ChIJUQD2pjW3j4ARJbYJ0xp0ycM,santa_clara,true
+FP-048,Mala Mala,"10851 N Wolfe Rd, Cupertino, CA 95014, USA",10851 N Wolfe Rd,Cupertino,CA,95014,chinese_restaurant,ChIJt5HuDAC1j4ARyEvU6GKyd80,santa_clara,true
+FP-049,Home Eat汉家宴 - San Jose,"88 S 4th St Ste 150, San Jose, CA 95112, USA",88 S 4th St Ste 150,San Jose,CA,95112,chinese_restaurant,ChIJyydqSLHNj4ARBRS3z9WrzFE,santa_clara,true
+FP-050,Boudin SF,"701 Sunnyvale Saratoga Rd, Sunnyvale, CA 94087, USA",701 Sunnyvale Saratoga Rd,Sunnyvale,CA,94087,bakery,ChIJ72SV9WO2j4ARbC-PU-J1BTs,santa_clara,true
+FP-051,Orange Square,"2605 Homestead Rd, Santa Clara, CA 95051, USA",2605 Homestead Rd,Santa Clara,CA,95051,taiwanese_restaurant,ChIJAb5Fb-_Lj4AR8py9y22mCwY,santa_clara,true
+FP-052,HL Peninsula Restaurant - Milpitas,"136 Ranch Dr, Milpitas, CA 95035, USA",136 Ranch Dr,Milpitas,CA,95035,cantonese_restaurant,ChIJixWvOKvJj4AR3Jp2gbsBZKk,santa_clara,true
+FP-053,Rangoon Ruby Burmese Cuisine,"445 Emerson St, Palo Alto, CA 94301, USA",445 Emerson St,Palo Alto,CA,94301,burmese_restaurant,ChIJmWwu4jm7j4ARtbXJ6I2CZrg,santa_clara,true
+FP-054,Peet's Coffee,"144 W El Camino Real, Sunnyvale, CA 94087, USA",144 W El Camino Real,Sunnyvale,CA,94087,coffee_shop,ChIJP38g_WO2j4AR5kDEzKWc1VU,santa_clara,true
+FP-055,Mahalo Hawaii BBQ & Chinese Food,"4750 Almaden Expy Ste 120, San Jose, CA 95118, USA",4750 Almaden Expy Ste 120,San Jose,CA,95118,chinese_restaurant,ChIJN3wNN-czjoARVXmeX4StoMs,santa_clara,true
+FP-056,Gourmet House,"46875 Warm Springs Blvd, Fremont, CA 94539, USA",46875 Warm Springs Blvd,Fremont,CA,94539,chinese_restaurant,ChIJ40YxgETGj4ARizbfjZTJmsE,alameda,true
+FP-057,Burger King,"46700 Mission Blvd, Fremont, CA 94539, USA",46700 Mission Blvd,Fremont,CA,94539,fast_food_restaurant,ChIJV7iROkPGj4ARiQrcvr_fb98,alameda,true
+FP-058,3catea,"1777 N Milpitas Blvd, Milpitas, CA 95035, USA",1777 N Milpitas Blvd,Milpitas,CA,95035,tea_house,ChIJtW75jp_Jj4ARP2txgvcli0A,santa_clara,true
+FP-059,McDonald's,"10990 N Stelling Rd, Cupertino, CA 95014, USA",10990 N Stelling Rd,Cupertino,CA,95014,fast_food_restaurant,ChIJAx0KfzO0j4ARt-lmK5GE_eI,santa_clara,true
+FP-060,Starbucks Coffee Company,"175 E El Camino Real, Mountain View, CA 94040, USA",175 E El Camino Real,Mountain View,CA,94040,coffee_shop,ChIJUetBSti2j4AROVpAbFXTdcI,santa_clara,true
+FP-061,Popeyes Louisiana Kitchen,"925 Blossom Hill Rd - Mall Location Fc-6, San Jose, CA 95123, USA",925 Blossom Hill Rd - Mall Location Fc-6,San Jose,CA,95123,chicken_restaurant,ChIJ-SkyxE0zjoAR_Gzt1rElEhY,santa_clara,true
+FP-062,Gardenia,"115 N Santa Cruz Ave, Los Gatos, CA 95030, USA",115 N Santa Cruz Ave,Los Gatos,CA,95030,asian_fusion_restaurant,ChIJp-ZK1PE1joARrSt909GdcPA,santa_clara,true
+FP-063,Henry's House of Coffee,"1618 Noriega St, San Francisco, CA 94122, USA",1618 Noriega St,San Francisco,CA,94122,coffee_shop,ChIJLX48SH2HhYARs2ZuZnT0Pz4,san_francisco,true
+FP-064,Roam Artisan Burgers,"1923 Fillmore St, San Francisco, CA 94115, USA",1923 Fillmore St,San Francisco,CA,94115,hamburger_restaurant,ChIJ8aZslMeAhYARk2BJNvkVPyc,san_francisco,true
+FP-065,Nami Revolving Sushi,"1737 Post St #355, San Francisco, CA 94115, USA",1737 Post St #355,San Francisco,CA,94115,sushi_restaurant,ChIJ9awqmYKBhYARuK3ZF8-lSd4,san_francisco,true
+FP-066,Home Coffee Roasters,"1222 Noriega St, San Francisco, CA 94122, USA",1222 Noriega St,San Francisco,CA,94122,coffee_shop,ChIJrdB62Il9j4ARsRPxJPHaaqQ,san_francisco,true
+FP-067,越南河粉,"969 Story Rd Unit 6057, San Jose, CA 95122, USA",969 Story Rd Unit 6057,San Jose,CA,95122,asian_restaurant,ChIJESMTWwDNj4AREkGrHqXQhqw,santa_clara,true
+FP-068,McDonald's,"1398 W San Carlos St, San Jose, CA 95126, USA",1398 W San Carlos St,San Jose,CA,95126,fast_food_restaurant,ChIJ03MtrVrLj4ARgoMmpy27eIk,santa_clara,true
+FP-069,Il Fornaio Santa Clara,"2752 Augustine Dr #120, Santa Clara, CA 95054, USA",2752 Augustine Dr #120,Santa Clara,CA,95054,italian_restaurant,ChIJeYLDGe7Jj4ARTAWJla0ERHs,santa_clara,true
+FP-070,L&L Hawaiian Barbecue,"579 Coleman Ave #40, San Jose, CA 95110, USA",579 Coleman Ave #40,San Jose,CA,95110,hawaiian_restaurant,ChIJ5-TN8GPLj4ARgeFoCqDhHJE,santa_clara,true
+FP-071,Sushi Arashi,"1181 Lincoln Ave #3002, San Jose, CA 95125, USA",1181 Lincoln Ave #3002,San Jose,CA,95125,sushi_restaurant,ChIJr14BIlgzjoARC2bcciIX55U,santa_clara,true
+FP-072,Safeway,"46848 Mission Blvd, Fremont, CA 94539, USA",46848 Mission Blvd,Fremont,CA,94539,grocery_store,ChIJZYFdHkPGj4ARSQ2sRvpqL8o,alameda,true
+FP-073,Taiwan Porridge - Cupertino,"20956 Homestead Rd Ste A1, Cupertino, CA 95014, USA",20956 Homestead Rd Ste A1,Cupertino,CA,95014,taiwanese_restaurant,ChIJT0ZlmjS0j4ARobThj0Ev1b8,santa_clara,true
+FP-074,85°C Bakery Cafe - San Jose,"1183 S De Anza Blvd #10&20, San Jose, CA 95129, USA",1183 S De Anza Blvd #10&20,San Jose,CA,95129,bakery,ChIJ743Ihhu1j4ARw0Ls6OyfwoQ,santa_clara,true
+FP-075,Shihlin Taiwan Street Snacks,"10445 S De Anza Blvd Ste 102, Cupertino, CA 95014, USA",10445 S De Anza Blvd Ste 102,Cupertino,CA,95014,asian_restaurant,ChIJuT90OgC1j4AR-ChLLGnczWo,santa_clara,true
+FP-076,Mantra India,"288 Castro St, Mountain View, CA 94041, USA",288 Castro St,Mountain View,CA,94041,indian_restaurant,ChIJ-0RVcTS3j4ARDEqD2bNEFrc,santa_clara,true
+FP-077,Eureka! Santa Clara,"2762 Augustine Dr Ste 130, Santa Clara, CA 95054, USA",2762 Augustine Dr Ste 130,Santa Clara,CA,95054,american_restaurant,ChIJaZWd-47Jj4ARWZEZOwc6x8Q,santa_clara,true
+FP-078,Mala Town 自选麻辣烫 Hot Pot BYO Malatang,"438 Barber Ln, Milpitas, CA 95035, USA",438 Barber Ln,Milpitas,CA,95035,hot_pot_restaurant,ChIJ1WPQ6a7Jj4ARFntIIXcWLUY,santa_clara,true
+FP-079,Harumi Sushi,"19754 Stevens Creek Blvd, Cupertino, CA 95014, USA",19754 Stevens Creek Blvd,Cupertino,CA,95014,sushi_restaurant,ChIJ_wU1FKG1j4AR82hmMCTHwvw,santa_clara,true
+FP-080,Matcha Toko,"2855 Stevens Creek Blvd Unit 9254, Santa Clara, CA 95050, USA",2855 Stevens Creek Blvd Unit 9254,Santa Clara,CA,95050,ice_cream_shop,ChIJjdvoAtvLj4ARXgvPy-nhsRM,santa_clara,true
+FP-081,West Park Plaza,"1303 S Winchester Blvd, San Jose, CA 95128, USA",1303 S Winchester Blvd,San Jose,CA,95128,shopping_mall,ChIJmxM6PCs1joARUbNlk2y6zWk,santa_clara,true
+FP-082,Läderach,"2855 Stevens Creek Blvd Ste B215, Santa Clara, CA 95050, USA",2855 Stevens Creek Blvd Ste B215,Santa Clara,CA,95050,chocolate_shop,ChIJG_vg94jLj4AREGRTUbmfJt4,santa_clara,true
+FP-083,Sugarfina,"378 Santana Row Apt 1005, San Jose, CA 95128, USA",378 Santana Row Apt 1005,San Jose,CA,95128,candy_store,ChIJPwktkt_Kj4ARkUo1PHzVQsY,santa_clara,true
+FP-084,Hey Chicken Cupertino,"19540 Vallco Pkwy Unit 110, Cupertino, CA 95014, USA",19540 Vallco Pkwy Unit 110,Cupertino,CA,95014,fast_food_restaurant,ChIJh9jiA4C1j4AR7HdLyamdvbM,santa_clara,true
+FP-085,HEYTEA (Cupertino),"19469 Stevens Creek Blvd, Cupertino, CA 95014, USA",19469 Stevens Creek Blvd,Cupertino,CA,95014,tea_house,ChIJM47ZUwC1j4ARLFulJyoDIUE,santa_clara,true
+FP-086,Tomatina,"32155 Union Landing Blvd, Union City, CA 94587, USA",32155 Union Landing Blvd,Union City,CA,94587,italian_restaurant,ChIJqSz7lMaVj4AR8pIf_GzAkPs,alameda,true
+FP-087,AappaKadai Indian Chettinad,"2725 El Camino Real Unit 108, Santa Clara, CA 95051, USA",2725 El Camino Real Unit 108,Santa Clara,CA,95051,indian_restaurant,ChIJWzjJng3Kj4ARFB-Hm7aqyhc,santa_clara,true
+FP-088,Pints of Joy,"717 E El Camino Real #6, Sunnyvale, CA 94087, USA",717 E El Camino Real #6,Sunnyvale,CA,94087,ice_cream_shop,ChIJNSbuqei1j4AR3AAke4XtEwc,santa_clara,true
+FP-089,Voyager Craft Coffee,"3985 Stevens Creek Blvd, Santa Clara, CA 95051, USA",3985 Stevens Creek Blvd,Santa Clara,CA,95051,coffee_shop,ChIJaUsphJLKj4ARAYCI5h6fvgA,santa_clara,true
+FP-090,Hello Kitty Cafe,"2855 Stevens Creek Blvd Ste 2280, Santa Clara, CA 95050, USA",2855 Stevens Creek Blvd Ste 2280,Santa Clara,CA,95050,cafe,ChIJ5fsL4-DLj4AR4n4ZQ7T1Wmc,santa_clara,true
+FP-091,Happy Family Gourmet Inc,"1042 Taraval St, San Francisco, CA 94116, USA",1042 Taraval St,San Francisco,CA,94116,chinese_restaurant,ChIJ___7s5F9j4ARr7uzOphLTHI,san_francisco,true
+FP-092,SoHoMei,"1240 Noriega St, San Francisco, CA 94122, USA",1240 Noriega St,San Francisco,CA,94122,chinese_restaurant,ChIJXSyM14l9j4AR8lJraN1Zqoo,san_francisco,true
+FP-093,Dunkin',"1477 Berryessa Rd, San Jose, CA 95133, USA",1477 Berryessa Rd,San Jose,CA,95133,coffee_shop,ChIJzf0S_kLNj4ARuC8KxGNH52Y,santa_clara,true
+FP-094,Safeway,"470 N Santa Cruz Ave, Los Gatos, CA 95030, USA",470 N Santa Cruz Ave,Los Gatos,CA,95030,grocery_store,ChIJD_DNuO01joARWH_J6dSngI8,santa_clara,true
+FP-095,ROYCE' Chocolate at Westfield Valley Fair,"2855 Stevens Creek Blvd, Santa Clara, CA 95050, USA",2855 Stevens Creek Blvd,Santa Clara,CA,95050,chocolate_shop,ChIJ40emqR_Lj4ARNPuuFAVnAqc,santa_clara,true
+FP-096,Gen Korean BBQ House,"1628 Hostetter Rd f, San Jose, CA 95131, USA",1628 Hostetter Rd f,San Jose,CA,95131,korean_barbecue_restaurant,ChIJrxJXxhDMj4ARQqM7ixITYxQ,santa_clara,true
+FP-097,Duc Huong Sandwiches,"2090 N Capitol Ave A, San Jose, CA 95132, USA",2090 N Capitol Ave A,San Jose,CA,95132,sandwich_shop,ChIJnwKj1qTOj4ARHM8sgqCtve4,santa_clara,true
+FP-098,ICICLES,"19622 Stevens Creek Blvd, Cupertino, CA 95014, USA",19622 Stevens Creek Blvd,Cupertino,CA,95014,ice_cream_shop,ChIJJ1zzrKG1j4ARBBLK_zUgHC8,santa_clara,true
+FP-099,Curry Hyuga,"19650 Stevens Creek Blvd, Cupertino, CA 95014, USA",19650 Stevens Creek Blvd,Cupertino,CA,95014,japanese_curry_restaurant,ChIJBzTjKgO1j4ARJX6gG5U2iYc,santa_clara,true
+FP-100,Jack in the Box,"1632 Tully Rd, San Jose, CA 95122, USA",1632 Tully Rd,San Jose,CA,95122,fast_food_restaurant,ChIJk9pxdL4yjoARaVtCh0kELSk,santa_clara,true
+FP-101,SUPREME CRAB AYCE,"625 Coleman Ave, San Jose, CA 95110, USA",625 Coleman Ave,San Jose,CA,95110,buffet_restaurant,ChIJr76qpPvLj4ARtG5L_KuRqJA,santa_clara,true
+FP-102,The Pasta Market,"579 Coleman Ave, San Jose, CA 95110, USA",579 Coleman Ave,San Jose,CA,95110,italian_restaurant,ChIJ5-TN8GPLj4ARpFqHamAQ8iA,santa_clara,true
+FP-103,San Pedro Square Market,"87 N San Pedro St, San Jose, CA 95110, USA",87 N San Pedro St,San Jose,CA,95110,food_court,ChIJgxS1DqPMj4ARcXC8uguCrbU,santa_clara,true
+FP-104,Popeyes Louisiana Kitchen,"7270 Bollinger Rd, San Jose, CA 95129, USA",7270 Bollinger Rd,San Jose,CA,95129,chicken_restaurant,ChIJ-5uctwa1j4AR5Y2WG6Nnx4A,santa_clara,true
+FP-105,DH Noodles & Grill 敦煌兰州牛肉拉面,"De Anza Shopping Center, 1183 S De Anza Blvd suit 60, San Jose, CA 95129, USA","De Anza Shopping Center, 1183 S De Anza Blvd suit 60",San Jose,CA,95129,chinese_noodle_restaurant,ChIJe3E4QgC1j4ARbgdzd8Th2Co,santa_clara,true
+FP-106,Applebee's Grill + Bar,"555 Saratoga Ave, San Jose, CA 95129, USA",555 Saratoga Ave,San Jose,CA,95129,restaurant,ChIJDeWDnpbKj4ARm2TWrgF7Riw,santa_clara,true
+FP-107,茶百道 TeaByDo DeAnza,"1147 S De Anza Blvd, San Jose, CA 95129, USA",1147 S De Anza Blvd,San Jose,CA,95129,tea_house,ChIJs9jyJAC1j4ARHfRKkbyKAwU,santa_clara,true
+FP-108,Yin Ji Chang Fen - Milpitas,"1832 N Milpitas Blvd, Milpitas, CA 95035, USA",1832 N Milpitas Blvd,Milpitas,CA,95035,chinese_restaurant,ChIJ2bonsZnJj4ARpCMMb19j3z0,santa_clara,true
+FP-109,Maison Alyzée,"212 Castro St, Mountain View, CA 94041, USA",212 Castro St,Mountain View,CA,94041,bakery,ChIJE4n0FDS3j4ARFOGPKzVKJHg,santa_clara,true
+FP-110,The Bento Box,"228 Barber Ct, Milpitas, CA 95035, USA",228 Barber Ct,Milpitas,CA,95035,restaurant,ChIJG2VasJ_Jj4ARwli9CYn4sT4,santa_clara,true
+FP-111,Mingkee Deli,"20956 Homestead Rd G, Cupertino, CA 95014, USA",20956 Homestead Rd G,Cupertino,CA,95014,chinese_restaurant,ChIJL1S36ze1j4ARQHRz-5QBu1k,santa_clara,true
+FP-112,Onigilly Japanese Kitchen - Valley Fair,"2855 Stevens Creek Blvd #9240, Santa Clara, CA 95050, USA",2855 Stevens Creek Blvd #9240,Santa Clara,CA,95050,japanese_restaurant,ChIJveE2cdPLj4ARIm8QBXjxIMU,santa_clara,true
+FP-113,Sheng Kee Bakery #6 - Milpitas,"386 Barber Ln, Milpitas, CA 95035, USA",386 Barber Ln,Milpitas,CA,95035,bakery,ChIJBVDXyibJj4ARNkBQ5W9BT1E,santa_clara,true
+FP-114,Kowloon Tong Dessert Cafe,"393 7th Ave, San Francisco, CA 94118, USA",393 7th Ave,San Francisco,CA,94118,dessert_restaurant,ChIJU3D7mz6HhYARYV5irN_Zaz8,san_francisco,true
+FP-115,Beard Papa's,"19748 Stevens Creek Blvd, Cupertino, CA 95014, USA",19748 Stevens Creek Blvd,Cupertino,CA,95014,bakery,ChIJC3HgV6C1j4AR65VCT3n95mI,santa_clara,true
+FP-116,Bernal Bagel & Donut,"3560 Homestead Rd, Santa Clara, CA 95051, USA",3560 Homestead Rd,Santa Clara,CA,95051,bakery,ChIJb_xnbYi1j4AR1tYMit0YhDs,santa_clara,true
+FP-117,Lẩu Hải Sản,"2597 Senter Rd, San Jose, CA 95111, USA",2597 Senter Rd,San Jose,CA,95111,hot_pot_restaurant,ChIJsblcaPAyjoARFZzvplCAV58,santa_clara,true
+FP-118,Pho Kim Long,"2082 N Capitol Ave, San Jose, CA 95132, USA",2082 N Capitol Ave,San Jose,CA,95132,vietnamese_restaurant,ChIJA3nKz6TOj4ARh0PcDaAUmQ0,santa_clara,true
+FP-119,The Old Spaghetti Factory,"51 N San Pedro St, San Jose, CA 95110, USA",51 N San Pedro St,San Jose,CA,95110,family_restaurant,ChIJ7XhmUaLMj4ARlxuA2ZcMbVg,santa_clara,true
+FP-120,Safeway Bakery,"2760 Homestead Rd, Santa Clara, CA 95051, USA",2760 Homestead Rd,Santa Clara,CA,95051,bakery,ChIJVVVVxWbKj4ARI_XgNDG4NOw,santa_clara,true
+FP-121,See's Candies,"131 Stanford Shopping Center, Palo Alto, CA 94304, USA",131 Stanford Shopping Center,Palo Alto,CA,94304,chocolate_shop,ChIJ8WxktDW7j4AReqYot2BRkvU,santa_clara,true
+FP-122,Yoshinoya,"19825 Stevens Creek Blvd, Cupertino, CA 95014, USA",19825 Stevens Creek Blvd,Cupertino,CA,95014,restaurant,ChIJH2ElQKG1j4AR64J4_QKZ52Y,santa_clara,true
+FP-123,One Pot Shabu Shabu,"19648 Stevens Creek Blvd, Cupertino, CA 95014, USA",19648 Stevens Creek Blvd,Cupertino,CA,95014,japanese_restaurant,ChIJvy0Dy6G1j4ARV5OKzD1Wzcg,santa_clara,true
+FP-124,Starbucks Coffee Company,"405 Saratoga Ave Ste 10, San Jose, CA 95129, USA",405 Saratoga Ave Ste 10,San Jose,CA,95129,coffee_shop,ChIJN8oddJPKj4ARVRd-na9n2kc,santa_clara,true
+FP-125,Home Eat汉家宴 - Santa Clara,"638 El Camino Real, Santa Clara, CA 95050, USA",638 El Camino Real,Santa Clara,CA,95050,restaurant,ChIJr9UBfwDLj4ARtkrOIWIUgT4,santa_clara,true
+FP-126,Curry Pizza House Milpitas,"1806 Milmont Dr, Milpitas, CA 95035, USA",1806 Milmont Dr,Milpitas,CA,95035,pizza_restaurant,ChIJTcRc4LrIj4ARtf2lOVuGF9Y,santa_clara,true
+FP-127,Rollati Ristorante,"181 E Santa Clara St, San Jose, CA 95113, USA",181 E Santa Clara St,San Jose,CA,95113,italian_restaurant,ChIJUdIvltrNj4AR8s-f_Pl2WvA,santa_clara,true
+FP-128,Seapot Hot Pot & Bar,"740 E El Camino Real, Sunnyvale, CA 94087, USA",740 E El Camino Real,Sunnyvale,CA,94087,hot_pot_restaurant,ChIJr-6DkF-3j4ARdRld_i6iFjk,santa_clara,true
+FP-129,Saigon Seafood Harbor,"1135 Lawrence Expy, Sunnyvale, CA 94089, USA",1135 Lawrence Expy,Sunnyvale,CA,94089,chinese_restaurant,ChIJIRNiaSm2j4ARVFI4lMxUF7g,santa_clara,true
+FP-130,In-N-Out Burger,"550 Newhall Dr, San Jose, CA 95110, USA",550 Newhall Dr,San Jose,CA,95110,hamburger_restaurant,ChIJ3ybmtJ_Lj4ARpqZ3dA8A6qc,santa_clara,true
+FP-131,Cocola,"333 Santana Row #1045, San Jose, CA 95128, USA",333 Santana Row #1045,San Jose,CA,95128,bakery,ChIJX76EBeDKj4AR0pQZxp6xsig,santa_clara,true
+FP-132,Siam Station Cupertino,"20956 Homestead Rd A2, Cupertino, CA 95014, USA",20956 Homestead Rd A2,Cupertino,CA,95014,thai_restaurant,ChIJFQFsnGa1j4ARA4JSa-8gVNQ,santa_clara,true
+FP-133,Jin Gege & YaoYao,"19628 Stevens Creek Blvd, Cupertino, CA 95014, USA",19628 Stevens Creek Blvd,Cupertino,CA,95014,chinese_restaurant,ChIJg2ihbwC1j4ARTEvFuBspoVc,santa_clara,true
+FP-134,The Cheesecake Factory,"3041 Stevens Creek Blvd, Santa Clara, CA 95050, USA",3041 Stevens Creek Blvd,Santa Clara,CA,95050,american_restaurant,ChIJYRO4KeDKj4ARo2J7yilWcRI,santa_clara,true
+FP-135,Wienerschnitzel,"411 N Capitol Ave, San Jose, CA 95133, USA",411 N Capitol Ave,San Jose,CA,95133,fast_food_restaurant,ChIJhV5WGqjNj4ARDfONe4rduyk,santa_clara,true
+FP-136,Starbucks Coffee Company,"789 Mission St, San Francisco, CA 94103, USA",789 Mission St,San Francisco,CA,94103,coffee_shop,ChIJQQwisoeAhYARttscHlSNWzA,san_francisco,true
+FP-137,New Ming's,"641 Mission St, San Francisco, CA 94105, USA",641 Mission St,San Francisco,CA,94105,chinese_restaurant,ChIJvbYFUn2AhYARFwzz8FyFpIs,san_francisco,true

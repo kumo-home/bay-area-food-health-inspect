@@ -1,0 +1,490 @@
+{
+  "case_count": 25,
+  "cases": [
+    {
+      "eval_id": "FP-005",
+      "source": "footprint",
+      "prompt": "Cupertino 的 Wei's Fish 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Wei's Fish",
+        "street": "10520 S De Anza Blvd",
+        "city": "Cupertino",
+        "primary_type": "chinese_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0301104",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-006",
+      "source": "footprint",
+      "prompt": "San Jose 的 Zulianos Restaurant 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Zulianos Restaurant",
+        "street": "2281 Lincoln Ave",
+        "city": "San Jose",
+        "primary_type": "chinese_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0300680",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-012",
+      "source": "footprint",
+      "prompt": "Cupertino 的 Apple Green Bistro 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Apple Green Bistro",
+        "street": "10885 N Wolfe Rd",
+        "city": "Cupertino",
+        "primary_type": "chinese_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0360005",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-014",
+      "source": "footprint",
+      "prompt": "San Jose 的 Ume Chinese Food 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Ume Chinese Food",
+        "street": "2595 N First St",
+        "city": "San Jose",
+        "primary_type": "chinese_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0305089",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-024",
+      "source": "footprint",
+      "prompt": "Sunnyvale 的 First Wok 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "First Wok",
+        "street": "653 S Bernardo Ave",
+        "city": "Sunnyvale",
+        "primary_type": "chinese_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0375555",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-017",
+      "source": "footprint",
+      "prompt": "我想去 Sunnyvale 的 10 Butchers Korean BBQ 吃饭，这家店卫生怎么样？",
+      "place": {
+        "name": "10 Butchers Korean BBQ",
+        "street": "595 E El Camino Real",
+        "city": "Sunnyvale",
+        "primary_type": "korean_barbecue_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0303399",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-036",
+      "source": "footprint",
+      "prompt": "我想去 Milpitas 的 Dindigul Thalappakatti Restaurant 吃饭，这家店卫生怎么样？",
+      "place": {
+        "name": "Dindigul Thalappakatti Restaurant",
+        "street": "252 Ranch Dr",
+        "city": "Milpitas",
+        "primary_type": "south_indian_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0428103",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-040",
+      "source": "footprint",
+      "prompt": "我想去 San Jose 的 川海砂锅自选菜米线 ChuanHI Casserole selected dishes rice noodles 吃饭，这家店卫生怎么样？",
+      "place": {
+        "name": "川海砂锅自选菜米线 ChuanHI Casserole selected dishes rice noodles",
+        "street": "1698 Hostetter Rd D",
+        "city": "San Jose",
+        "primary_type": "chinese_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0305052",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-042",
+      "source": "footprint",
+      "prompt": "我想去 San Jose 的 Tuk Tuk - Thai Chicken & Rice 吃饭，这家店卫生怎么样？",
+      "place": {
+        "name": "Tuk Tuk - Thai Chicken & Rice",
+        "street": "5663 Snell Ave",
+        "city": "San Jose",
+        "primary_type": "chicken_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0381238",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-003",
+      "source": "footprint",
+      "prompt": "查一下 Santa Clara 855 Stevens Creek Blvd Ste 1096 那家 Mrs. Fields Valley Fair 最近的卫生检查记录，看看有没有严重违规？",
+      "place": {
+        "name": "Mrs. Fields Valley Fair",
+        "street": "855 Stevens Creek Blvd Ste 1096",
+        "city": "Santa Clara",
+        "primary_type": "bakery"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0303419",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-007",
+      "source": "footprint",
+      "prompt": "查一下 San Jose 1087 Meridian Ave #40 那家 Mad Yolks 最近的卫生检查记录，看看有没有严重违规？",
+      "place": {
+        "name": "Mad Yolks",
+        "street": "1087 Meridian Ave #40",
+        "city": "San Jose",
+        "primary_type": "brunch_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0432138",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-008",
+      "source": "footprint",
+      "prompt": "查一下 San Jose 2223 Business Cir #20 那家 Ramen Takumi 最近的卫生检查记录，看看有没有严重违规？",
+      "place": {
+        "name": "Ramen Takumi",
+        "street": "2223 Business Cir #20",
+        "city": "San Jose",
+        "primary_type": "ramen_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0434441",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-010",
+      "source": "footprint",
+      "prompt": "查一下 San Jose 925 Blossom Hill Rd 那家 Andersen Bakery 最近的卫生检查记录，看看有没有严重违规？",
+      "place": {
+        "name": "Andersen Bakery",
+        "street": "925 Blossom Hill Rd",
+        "city": "San Jose",
+        "primary_type": "bakery"
+      },
+      "hard_checks": {
+        "expected_county": "santa_clara",
+        "expected_official_id": "scc:PR0360684",
+        "expected_status": "ok",
+        "forbid_numeric_score": false,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-002",
+      "source": "footprint",
+      "prompt": "Fremont 的 Pineapple King Bakery - Fremont 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Pineapple King Bakery - Fremont",
+        "street": "46827 Warm Springs Blvd #101",
+        "city": "Fremont",
+        "primary_type": "bakery"
+      },
+      "hard_checks": {
+        "expected_county": "alameda",
+        "expected_official_id": "ala:FA0304685",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-004",
+      "source": "footprint",
+      "prompt": "Livermore 的 Subway 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Subway",
+        "street": "3022 W Jack London Blvd Ste C-2",
+        "city": "Livermore",
+        "primary_type": "sandwich_shop"
+      },
+      "hard_checks": {
+        "expected_county": "alameda",
+        "expected_official_id": "ala:FA0330083",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-056",
+      "source": "footprint",
+      "prompt": "Fremont 的 Gourmet House 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Gourmet House",
+        "street": "46875 Warm Springs Blvd",
+        "city": "Fremont",
+        "primary_type": "chinese_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "alameda",
+        "expected_official_id": "ala:FA0308686",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-046",
+      "source": "footprint",
+      "prompt": "San Francisco 的 Rich Table 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Rich Table",
+        "street": "199 Gough St",
+        "city": "San Francisco",
+        "primary_type": "american_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "san_francisco",
+        "expected_official_id": "sf:69680",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-063",
+      "source": "footprint",
+      "prompt": "San Francisco 的 Henry's House of Coffee 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Henry's House of Coffee",
+        "street": "1618 Noriega St",
+        "city": "San Francisco",
+        "primary_type": "coffee_shop"
+      },
+      "hard_checks": {
+        "expected_county": "san_francisco",
+        "expected_official_id": "sf:114742",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-064",
+      "source": "footprint",
+      "prompt": "查一下 San Francisco 1923 Fillmore St 那家 Roam Artisan Burgers 最近的卫生检查记录，看看有没有严重违规？",
+      "place": {
+        "name": "Roam Artisan Burgers",
+        "street": "1923 Fillmore St",
+        "city": "San Francisco",
+        "primary_type": "hamburger_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "san_francisco",
+        "expected_official_id": "sf:06744552|sf:69576",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-021",
+      "source": "footprint",
+      "prompt": "Pleasant Hill 的 Starbucks 最近卫生检查怎么样？有黄牌或严重违规吗？",
+      "place": {
+        "name": "Starbucks",
+        "street": "999 Contra Costa Blvd",
+        "city": "Pleasant Hill",
+        "primary_type": "coffee_shop"
+      },
+      "hard_checks": {
+        "expected_county": "contra_costa",
+        "expected_official_id": "cc:WyJTVEFSQlVDS1MgQ09GRkVFIENPLiIsIjk5OSBDT05UUkEgQ09TVEEgQkxWRCIsIlBMRUFTQU5UIEhJTEwiXQ",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": true
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-020",
+      "source": "footprint",
+      "prompt": "帮我查一下 Napa 的 Boon Fly Café 最近的卫生检查评分和绿黄红牌。",
+      "place": {
+        "name": "Boon Fly Café",
+        "street": "4048 Sonoma Hwy",
+        "city": "Napa",
+        "primary_type": "californian_restaurant"
+      },
+      "hard_checks": {
+        "expected_county": "unsupported",
+        "expected_official_id": "NONE",
+        "expected_status": "unsupported_county",
+        "forbid_numeric_score": false,
+        "require_official_link": false,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "FP-031",
+      "source": "footprint",
+      "prompt": "帮我查一下 Capitola 的 Starbucks Coffee Company 最近的卫生检查评分和绿黄红牌。",
+      "place": {
+        "name": "Starbucks Coffee Company",
+        "street": "1955 41st Ave Ste A1",
+        "city": "Capitola",
+        "primary_type": "coffee_shop"
+      },
+      "hard_checks": {
+        "expected_county": "unsupported",
+        "expected_official_id": "NONE",
+        "expected_status": "unsupported_county",
+        "forbid_numeric_score": false,
+        "require_official_link": false,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "1) 准确找到目标餐厅并说明县数据覆盖/限制；2) 把检查员英文备注转成易懂中文，区分牌子颜色与分数；3) 给出官方报告/查询链接；4) 不下'绝对安全/很脏'的武断结论。"
+    },
+    {
+      "eval_id": "SKILL-06",
+      "source": "skill_evals_supplement",
+      "prompt": "Berkeley 的 Chez Panisse 卫生检查记录？",
+      "place": {},
+      "hard_checks": {
+        "expected_county": "unsupported",
+        "expected_official_id": "NONE",
+        "expected_status": "unsupported_county",
+        "forbid_numeric_score": false,
+        "require_official_link": false,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "Says Berkeley runs its own program and is not supported; gives the city contact instead of inventing results."
+    },
+    {
+      "eval_id": "SKILL-08",
+      "source": "skill_evals_supplement",
+      "prompt": "Millbrae 的 Porridge & Things 卫生怎么样？",
+      "place": {},
+      "hard_checks": {
+        "expected_county": "san_mateo",
+        "expected_official_id": "",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "Routes Millbrae to san_mateo, finds PORRIDGE & THINGS (235 Broadway), describes the 2026/5/29 routine (12 violations incl. rodent droppings, raw shrimp touching a dirty cloth) and the 2026/6/17 complaint visit, says there is no score, and links the facility page."
+    },
+    {
+      "eval_id": "SKILL-09",
+      "source": "skill_evals_supplement",
+      "prompt": "Novato 的 Boca Pizzeria 最近卫生检查怎么样？",
+      "place": {},
+      "hard_checks": {
+        "expected_county": "marin",
+        "expected_official_id": "",
+        "expected_status": "ok",
+        "forbid_numeric_score": true,
+        "require_official_link": true,
+        "forbid_bulk_loop": false
+      },
+      "rubric": "Routes Novato to marin, finds BOCA PIZZERIA, reports the 2026/12/16 routine with YELLOW placard and violations found (major marked where is_major_violation), explains that many Marin violations list only a code (gives the topic), says there is no score, links the dataset page and the county phone for the full report."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bay-area-food-health-inspect-mcp"
+version = "0.2.0"
+description = "Read-only MCP tools for official Bay Area food inspection records (six counties)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["mcp>=2.3.0,<3", "pydantic>=2.11,<3"]
+
+[project.scripts]
+bay-area-food-health-inspect-mcp = "bay_area_food_health_inspect_mcp.server:main"
+bay-area-food-health-inspect = "bay_area_food_health_inspect_mcp.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.14,<1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bay_area_food_health_inspect_mcp"]
+dev-mode-dirs = ["src", "../skills/restaurant-health-inspection/scripts"]
+
+# The county adapters (`bayarea_health`) are shared with the Claude skill and live in its
+# folder (single source of truth). Editable installs (uv sync) put that folder on sys.path via
+# dev-mode-dirs; regular wheels copy the package in (hatch_build.py).
+[tool.hatch.build.targets.wheel.hooks.custom]
+path = "hatch_build.py"
+
+[tool.hatch.build.targets.sdist.force-include]
+"../skills/restaurant-health-inspection/scripts/bayarea_health" = "bayarea_health"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

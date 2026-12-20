@@ -1,0 +1,71 @@
+{
+  "skill_name": "restaurant-health-inspection",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "查一下 San Jose 898 S Bascom Ave 那家麦当劳最近的卫生检查",
+      "expected_output": "Routes to santa_clara, finds MCDONALD'S RESTAURANT-898 (scc:PR0300096) by address, lists the latest inspections with placard, score and violations, and links SCCDineOut.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Din Tai Fung in Santa Clara — any health violations recently?",
+      "expected_output": "Searches by name with city, handles multiple branches by address, reports latest placard + score + major violations, no 'it is safe' verdict.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Fremont 的 Pineapple King Bakery 卫生怎么样？",
+      "expected_output": "Routes Fremont to alameda, finds PINEAPPLE KING BAKERY (ala:FA0304685), lists grouped inspections with placard and violations, says Alameda publishes no score, that clean inspections are not listed, and the newest date in the data.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "这家店之前被红牌关过，现在还关着吗？（给出一个 Santa Clara 的店名）",
+      "expected_output": "Explains the closure date, whether a later reinspection exists, that the feed can lag, and points to the portal; does not claim current status from history.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Santa Clara 县的卫生数据最新更新到哪天？",
+      "expected_output": "Runs coverage and reports feed_date and the inspection date range, distinguishing feed date from inspection dates.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Berkeley 的 Chez Panisse 卫生检查记录？",
+      "expected_output": "Says Berkeley runs its own program and is not supported; gives the city contact instead of inventing results.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "旧金山 3199 Clement St 那家餐厅卫生怎么样？",
+      "expected_output": "Routes to san_francisco, searches by address, reports Pass/Conditional Pass/Closure with dates and split violations, says SF has no score since 2024 and that open data misses many inspections since July 2025, links the SF portal.",
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "Millbrae 的 Porridge & Things 卫生怎么样？",
+      "expected_output": "Routes Millbrae to san_mateo, finds PORRIDGE & THINGS (235 Broadway), describes the 2026/5/29 routine (12 violations incl. rodent droppings, raw shrimp touching a dirty cloth) and the 2026/6/17 complaint visit, says there is no score, and links the facility page.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "Novato 的 Boca Pizzeria 最近卫生检查怎么样？",
+      "expected_output": "Routes Novato to marin, finds BOCA PIZZERIA, reports the 2026/12/16 routine with YELLOW placard and violations found (major marked where is_major_violation), explains that many Marin violations list only a code (gives the topic), says there is no score, links the dataset page and the county phone for the full report.",
+      "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "San Ramon 的 Pho Hoa Noodle Soup 卫生记录怎么样？",
+      "expected_output": "Routes San Ramon to contra_costa, finds PHO HOA NOODLE SOUP & JAZEN TEA at 3205 Crow Canyon Pl, reports the current Green placard from the 2026/11/19 routine (4 minor), the 2026/3/30 major (food contact surfaces), and the 2022-2024 pattern of hot/cold holding majors with re-inspections; no score; links each inspection's official PDF; does not loop over other places.",
+      "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "最近一周湾区有哪些餐厅被黄牌或者红牌了？",
+      "expected_output": "Runs `recent` (default counties, 7 days, problems only), lists items newest first grouped by county with name, city, date, placard (score for Santa Clara) and links; notes San Mateo is by latest-result list, Alameda frozen at July, Contra Costa not covered; does not call lookup on every item.",
+      "files": []
+    }
+  ]
+}

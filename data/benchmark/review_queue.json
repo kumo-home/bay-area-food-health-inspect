@@ -1,0 +1,2339 @@
+[
+  {
+    "case_id": "FP-003",
+    "google_place": {
+      "name": "Mrs. Fields Valley Fair",
+      "address": "855 Stevens Creek Blvd Ste 1096, Santa Clara, CA 95050, USA",
+      "street": "855 Stevens Creek Blvd Ste 1096",
+      "city": "Santa Clara",
+      "primary_type": "bakery"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0440554",
+        "name": "CAPITAL ONE WESTFIELD VALLEY FAIR - CAPITAL ONE CAFE",
+        "address": "2855 STEVENS CREEK BL # 1155",
+        "city": "SANTA CLARA",
+        "same_street_number": false,
+        "name_jaccard": 0.286,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436053",
+        "name": "ALAMO DRAFTHOUSE CINEMA - BAR",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436052",
+        "name": "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0456912",
+        "name": "ASIA LIVE - FLOOR 1 BAR AND SUSHI",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441072",
+        "name": "ASIA LIVE - FLOOR 2 BAR",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441071",
+        "name": "ASIA LIVE - FLOOR 2 KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0366104",
+        "name": "AUNTIE ANNE'S PRETZELS",
+        "address": "2855 STEVENS CREEK BL B325",
+        "city": "SANTA CLARA",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0448451",
+        "name": "BAEKJEONG SAN JOSE",
+        "address": "2855 STEVENS CREEK BL # 1808",
+        "city": "SANTA CLARA",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-017",
+    "google_place": {
+      "name": "10 Butchers Korean BBQ",
+      "address": "595 E El Camino Real, Sunnyvale, CA 94087, USA",
+      "street": "595 E El Camino Real",
+      "city": "Sunnyvale",
+      "primary_type": "korean_barbecue_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0303399",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0303399",
+        "name": "10BUTCHERS KOREAN BBQ",
+        "address": "595 E EL CAMINO REAL",
+        "city": "SUNNYVALE",
+        "same_street_number": true,
+        "name_jaccard": 0.4,
+        "token_subset": false,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-025",
+    "google_place": {
+      "name": "Sharetea",
+      "address": "2855 Stevens Creek Blvd, San Jose, CA 95128, USA",
+      "street": "2855 Stevens Creek Blvd",
+      "city": "San Jose",
+      "primary_type": "tea_house"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0426952",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0426952",
+        "name": "CINNABON",
+        "address": "2855 STEVENS CREEK BL # A-315",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0444413",
+        "name": "EATALY - BAKERY (LVL 3)",
+        "address": "2855 STEVENS CREEK BL # 1732",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0444409",
+        "name": "EATALY - BUTCHER & FISH (LVL3)",
+        "address": "2855 STEVENS CREEK BL # 1732",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0444392",
+        "name": "EATALY - EMPLOYEE BREAKROOM (LVL 3)",
+        "address": "2855 STEVENS CREEK BL # 1732",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0444546",
+        "name": "EATALY - GELATO (LVL 1)",
+        "address": "2855 STEVENS CREEK BL # 1732",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0444394",
+        "name": "EATALY - MARKET PLACE & SAFO (LVL3)",
+        "address": "2855 STEVENS CREEK BL # 1732",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0444427",
+        "name": "EATALY - MOZZARELLA LAB, FRESH PASTA, COLD PREP",
+        "address": "2855 STEVENS CREEK BL # 1732",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0444543",
+        "name": "EATALY - PASTRY COFFEE PIZZA (LVL 1)",
+        "address": "2855 STEVENS CREEK BL # 1732",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-028",
+    "google_place": {
+      "name": "Lotus Lake",
+      "address": "6150 Bollinger Rd, San Jose, CA 95129, USA",
+      "street": "6150 Bollinger Rd",
+      "city": "San Jose",
+      "primary_type": "tea_house"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0423420",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0423420",
+        "name": "AFC SUSHI @ SAFEWAY #767",
+        "address": "6150 BOLLINGER RD",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0300176",
+        "name": "SAFEWAY #767",
+        "address": "6150 BOLLINGER RD",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0301609",
+        "name": "SAFEWAY #767 BAKERY",
+        "address": "6150 BOLLINGER RD",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0303850",
+        "name": "SAFEWAY #767 DELI",
+        "address": "6150 BOLLINGER RD",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0383192",
+        "name": "SAFEWAY #767 - STARBUCKS",
+        "address": "6150 BOLLINGER RD",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-034",
+    "google_place": {
+      "name": "Floodcraft Taproom",
+      "address": "2732 Augustine Dr Ste 1600, Santa Clara, CA 95054, USA",
+      "street": "2732 Augustine Dr Ste 1600",
+      "city": "Santa Clara",
+      "primary_type": "gastropub"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0424701",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0424701",
+        "name": "WHOLE FOODS MARKET - BAKERY",
+        "address": "2732 AUGUSTINE DR STE 1600",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0424700",
+        "name": "WHOLE FOODS MARKET - DELI",
+        "address": "2732 AUGUSTINE DR STE 1600",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0424699",
+        "name": "WHOLE FOODS MARKET - GROCERY",
+        "address": "2732 AUGUSTINE DR STE 1600",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-036",
+    "google_place": {
+      "name": "Dindigul Thalappakatti Restaurant",
+      "address": "252 Ranch Dr, Milpitas, CA 95035, USA",
+      "street": "252 Ranch Dr",
+      "city": "Milpitas",
+      "primary_type": "south_indian_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0428103",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0428103",
+        "name": "THALAPAKATTI RESTAURANT",
+        "address": "252 RANCH DR",
+        "city": "MILPITAS",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-040",
+    "google_place": {
+      "name": "川海砂锅自选菜米线 ChuanHI Casserole selected dishes rice noodles",
+      "address": "1698 Hostetter Rd D, San Jose, CA 95131, USA",
+      "street": "1698 Hostetter Rd D",
+      "city": "San Jose",
+      "primary_type": "chinese_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0305052",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0305052",
+        "name": "CHUAN HAI SELF SELECTED DISH CASSEROLE RICE NOODLES",
+        "address": "1698 HOSTETTER RD # D",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.4,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0425311",
+        "name": "BOILING POINT RESTAURANT",
+        "address": "1698 HOSTETTER RD STE E",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0305054",
+        "name": "KIM TAR RESTAURANT",
+        "address": "1698 HOSTETTER RD J",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0305045",
+        "name": "PARIS BAGUETTE",
+        "address": "1698 HOSTETTER RD # M",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0388959",
+        "name": "POKE HOUSE",
+        "address": "1698 HOSTETTER RD STE H",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0372540",
+        "name": "TEASPOON",
+        "address": "1698 HOSTETTER RD # I",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0425060",
+        "name": "VONS CHICKEN SJ",
+        "address": "1698 HOSTETTER RD # L",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0306705",
+        "name": "WORLD GINSENG & HEALTH PRODUCTS",
+        "address": "1698 HOSTETTER RD B",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-042",
+    "google_place": {
+      "name": "Tuk Tuk - Thai Chicken & Rice",
+      "address": "5663 Snell Ave, San Jose, CA 95123, USA",
+      "street": "5663 Snell Ave",
+      "city": "San Jose",
+      "primary_type": "chicken_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0381238",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0381238",
+        "name": "TUKTUK CHICKEN & RICE",
+        "address": "5663 SNELL AV",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.4,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-043",
+    "google_place": {
+      "name": "Starbucks Coffee Company",
+      "address": "533 Coleman Ave, San Jose, CA 95110, USA",
+      "street": "533 Coleman Ave",
+      "city": "San Jose",
+      "primary_type": "coffee_shop"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0379516",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0379516",
+        "name": "TARGET STORE #T-2088",
+        "address": "533 COLEMAN AV",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0379517",
+        "name": "TARGET #T-2088 - FOOD ALLEY",
+        "address": "533 COLEMAN AV",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-045",
+    "google_place": {
+      "name": "Whole Foods Market",
+      "address": "1690 S Bascom Ave, Campbell, CA 95008, USA",
+      "street": "1690 S Bascom Ave",
+      "city": "Campbell",
+      "primary_type": "grocery_store"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0302983",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0302983",
+        "name": "WHOLE FOODS MARKET #47",
+        "address": "1690 S BASCOM AV",
+        "city": "CAMPBELL",
+        "same_street_number": true,
+        "name_jaccard": 0.75,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0414558",
+        "name": "WHOLE FOODS MARKET-#47-BAKERY",
+        "address": "1690 S BASCOM AV",
+        "city": "CAMPBELL",
+        "same_street_number": true,
+        "name_jaccard": 0.6,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0303470",
+        "name": "WHOLE FOODS MARKET-#47-DELI",
+        "address": "1690 S BASCOM AV",
+        "city": "CAMPBELL",
+        "same_street_number": true,
+        "name_jaccard": 0.6,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0364434",
+        "name": "GENJI SUSHI CBL",
+        "address": "1690 S BASCOM AV",
+        "city": "CAMPBELL",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-047",
+    "google_place": {
+      "name": "Limón Restaurant",
+      "address": "800 California St, Mountain View, CA 94041, USA",
+      "street": "800 California St",
+      "city": "Mountain View",
+      "primary_type": "peruvian_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0369559",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0369559",
+        "name": "DANA MARKET",
+        "address": "800 CALIFORNIA ST 120",
+        "city": "MOUNTAIN VIEW",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0368127",
+        "name": "LIMON RESTAURANTE",
+        "address": "800 CALIFORNIA ST # 100",
+        "city": "MOUNTAIN VIEW",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-061",
+    "google_place": {
+      "name": "Popeyes Louisiana Kitchen",
+      "address": "925 Blossom Hill Rd - Mall Location Fc-6, San Jose, CA 95123, USA",
+      "street": "925 Blossom Hill Rd - Mall Location Fc-6",
+      "city": "San Jose",
+      "primary_type": "chicken_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0374100",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0374100",
+        "name": "DUAN'S KITCHEN",
+        "address": "925 BLOSSOM HILL RD # 1605",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.25,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0443840",
+        "name": "99 RANCH MARKET #702 - BAKERY",
+        "address": "925 BLOSSOM HILL RD # 1355",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0420555",
+        "name": "99 RANCH MARKET #702 - GROCERY MARKET",
+        "address": "925 BLOSSOM HILL RD # 1355",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0443839",
+        "name": "99 RANCH MARKET #702 - HOT DELI",
+        "address": "925 BLOSSOM HILL RD # 1355",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0377675",
+        "name": "AMOR CAFE AND TEA (OAKRIDGE MALL)",
+        "address": "925 BLOSSOM HILL RD 1744",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0360684",
+        "name": "ANDERSEN BAKERY",
+        "address": "925 BLOSSOM HILL RD # 1401",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0384076",
+        "name": "AUNTIE ANNE'S",
+        "address": "925 BLOSSOM HILL RD # H2",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0374033",
+        "name": "BJ'S RESTAURANT & BREWHOUSE",
+        "address": "925 BLOSSOM HILL RD 1535",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-064",
+    "google_place": {
+      "name": "Roam Artisan Burgers",
+      "address": "1923 Fillmore St, San Francisco, CA 94115, USA",
+      "street": "1923 Fillmore St",
+      "city": "San Francisco",
+      "primary_type": "hamburger_restaurant"
+    },
+    "county": "san_francisco",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "sf:69576",
+    "candidates": [
+      {
+        "restaurant_id": "sf:69576",
+        "name": "ROAM ARTISAN BURGERS",
+        "address": "1923 FILLMORE ST",
+        "city": "SAN FRANCISCO",
+        "same_street_number": true,
+        "name_jaccard": 1.0,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "sf:06744552",
+        "name": "ROAM ARTISAN BURGERS",
+        "address": "1923 FILLMORE ST",
+        "city": "SAN FRANCISCO",
+        "same_street_number": true,
+        "name_jaccard": 1.0,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "sf:63047",
+        "name": "ROAM ARTISAN BURGERS",
+        "address": "1785 UNION ST",
+        "city": "SAN FRANCISCO",
+        "same_street_number": false,
+        "name_jaccard": 1.0,
+        "token_subset": true,
+        "matched_by": [
+          "name_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-067",
+    "google_place": {
+      "name": "越南河粉",
+      "address": "969 Story Rd Unit 6057, San Jose, CA 95122, USA",
+      "street": "969 Story Rd Unit 6057",
+      "city": "San Jose",
+      "primary_type": "asian_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0427891",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0427891",
+        "name": "MOC DELIGHTS",
+        "address": "969 STORY RD # 6033",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0422570",
+        "name": "PHO HA NOI",
+        "address": "969 STORY RD STE 6039",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0432910",
+        "name": "PHO HA NOI SAN JOSE",
+        "address": "969 STORY RD # 6090",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0450003",
+        "name": "PHO HA NOI STORAGE",
+        "address": "969 STORY RD # 6030",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0425341",
+        "name": "UJU",
+        "address": "969 STORY RD # 6081",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-069",
+    "google_place": {
+      "name": "Il Fornaio Santa Clara",
+      "address": "2752 Augustine Dr #120, Santa Clara, CA 95054, USA",
+      "street": "2752 Augustine Dr #120",
+      "city": "Santa Clara",
+      "primary_type": "italian_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0425329",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0425329",
+        "name": "IL FORNAIO CUCINA ITALIA",
+        "address": "2752 AUGUSTINE DR",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.333,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0431392",
+        "name": "PUESTO",
+        "address": "2752 AUGUSTINE DR UNIT 110",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-070",
+    "google_place": {
+      "name": "L&L Hawaiian Barbecue",
+      "address": "579 Coleman Ave #40, San Jose, CA 95110, USA",
+      "street": "579 Coleman Ave #40",
+      "city": "San Jose",
+      "primary_type": "hawaiian_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0380557",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0380557",
+        "name": "L & L HAWAIIAN BBQ",
+        "address": "579 COLEMAN AV 40",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.333,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0383489",
+        "name": "PASTA MARKET, THE",
+        "address": "579 COLEMAN AV 80",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0381016",
+        "name": "SAJJ MEDITERRANEAN",
+        "address": "579 COLEMAN AV # 60",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0379995",
+        "name": "SMASHBURGER",
+        "address": "579 COLEMAN AV 50",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-072",
+    "google_place": {
+      "name": "Safeway",
+      "address": "46848 Mission Blvd, Fremont, CA 94539, USA",
+      "street": "46848 Mission Blvd",
+      "city": "Fremont",
+      "primary_type": "grocery_store"
+    },
+    "county": "alameda",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "",
+    "candidates": [
+      {
+        "restaurant_id": "ala:FA0006963",
+        "name": "SAFEWAY #309",
+        "address": "39100 ARGONAUT WAY",
+        "city": "FREMONT",
+        "same_street_number": false,
+        "name_jaccard": 0.5,
+        "token_subset": true,
+        "matched_by": [
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "ala:FA0003772",
+        "name": "SAFEWAY #993",
+        "address": "3902 WASHINGTON BLVD",
+        "city": "FREMONT",
+        "same_street_number": false,
+        "name_jaccard": 0.5,
+        "token_subset": true,
+        "matched_by": [
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "ala:FA0314729",
+        "name": "AFC SUSHI @ SAFEWAY #309",
+        "address": "39100 ARGONAUT WAY",
+        "city": "FREMONT",
+        "same_street_number": false,
+        "name_jaccard": 0.25,
+        "token_subset": true,
+        "matched_by": [
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "ala:FA0307552",
+        "name": "AFC SUSHI @ SAFEWAY #993",
+        "address": "3902 WASHINGTON BLVD",
+        "city": "FREMONT",
+        "same_street_number": false,
+        "name_jaccard": 0.25,
+        "token_subset": true,
+        "matched_by": [
+          "name_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-080",
+    "google_place": {
+      "name": "Matcha Toko",
+      "address": "2855 Stevens Creek Blvd Unit 9254, Santa Clara, CA 95050, USA",
+      "street": "2855 Stevens Creek Blvd Unit 9254",
+      "city": "Santa Clara",
+      "primary_type": "ice_cream_shop"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0436053",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0436053",
+        "name": "ALAMO DRAFTHOUSE CINEMA - BAR",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436052",
+        "name": "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0456912",
+        "name": "ASIA LIVE - FLOOR 1 BAR AND SUSHI",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441072",
+        "name": "ASIA LIVE - FLOOR 2 BAR",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441071",
+        "name": "ASIA LIVE - FLOOR 2 KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0366104",
+        "name": "AUNTIE ANNE'S PRETZELS",
+        "address": "2855 STEVENS CREEK BL B325",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0448451",
+        "name": "BAEKJEONG SAN JOSE",
+        "address": "2855 STEVENS CREEK BL # 1808",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0453790",
+        "name": "BLUE BOTTLE COFFEE",
+        "address": "2855 STEVENS CREEK BL # 9225",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-081",
+    "google_place": {
+      "name": "West Park Plaza",
+      "address": "1303 S Winchester Blvd, San Jose, CA 95128, USA",
+      "street": "1303 S Winchester Blvd",
+      "city": "San Jose",
+      "primary_type": "shopping_mall"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "",
+    "candidates": []
+  },
+  {
+    "case_id": "FP-082",
+    "google_place": {
+      "name": "Läderach",
+      "address": "2855 Stevens Creek Blvd Ste B215, Santa Clara, CA 95050, USA",
+      "street": "2855 Stevens Creek Blvd Ste B215",
+      "city": "Santa Clara",
+      "primary_type": "chocolate_shop"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0436053",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0436053",
+        "name": "ALAMO DRAFTHOUSE CINEMA - BAR",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436052",
+        "name": "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0456912",
+        "name": "ASIA LIVE - FLOOR 1 BAR AND SUSHI",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441072",
+        "name": "ASIA LIVE - FLOOR 2 BAR",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441071",
+        "name": "ASIA LIVE - FLOOR 2 KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0366104",
+        "name": "AUNTIE ANNE'S PRETZELS",
+        "address": "2855 STEVENS CREEK BL B325",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0448451",
+        "name": "BAEKJEONG SAN JOSE",
+        "address": "2855 STEVENS CREEK BL # 1808",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0453790",
+        "name": "BLUE BOTTLE COFFEE",
+        "address": "2855 STEVENS CREEK BL # 9225",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-087",
+    "google_place": {
+      "name": "AappaKadai Indian Chettinad",
+      "address": "2725 El Camino Real Unit 108, Santa Clara, CA 95051, USA",
+      "street": "2725 El Camino Real Unit 108",
+      "city": "Santa Clara",
+      "primary_type": "indian_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0305812",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0305812",
+        "name": "BENG NYUN SON NIM",
+        "address": "2725 EL CAMINO REAL 102",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0303849",
+        "name": "IRON POT STEW",
+        "address": "2725 EL CAMINO REAL # 108",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0340311",
+        "name": "KUNG SIL RICE BAKERY",
+        "address": "2725 EL CAMINO REAL # 106",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0394763",
+        "name": "MAGPIE & TIGER",
+        "address": "2725 EL CAMINO REAL # 107",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0303617",
+        "name": "SIZZLING POT HOUSE",
+        "address": "2725 EL CAMINO REAL # 101",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-090",
+    "google_place": {
+      "name": "Hello Kitty Cafe",
+      "address": "2855 Stevens Creek Blvd Ste 2280, Santa Clara, CA 95050, USA",
+      "street": "2855 Stevens Creek Blvd Ste 2280",
+      "city": "Santa Clara",
+      "primary_type": "cafe"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0436053",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0436053",
+        "name": "ALAMO DRAFTHOUSE CINEMA - BAR",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436052",
+        "name": "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0456912",
+        "name": "ASIA LIVE - FLOOR 1 BAR AND SUSHI",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441072",
+        "name": "ASIA LIVE - FLOOR 2 BAR",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441071",
+        "name": "ASIA LIVE - FLOOR 2 KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0366104",
+        "name": "AUNTIE ANNE'S PRETZELS",
+        "address": "2855 STEVENS CREEK BL B325",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0448451",
+        "name": "BAEKJEONG SAN JOSE",
+        "address": "2855 STEVENS CREEK BL # 1808",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0453790",
+        "name": "BLUE BOTTLE COFFEE",
+        "address": "2855 STEVENS CREEK BL # 9225",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-092",
+    "google_place": {
+      "name": "SoHoMei",
+      "address": "1240 Noriega St, San Francisco, CA 94122, USA",
+      "street": "1240 Noriega St",
+      "city": "San Francisco",
+      "primary_type": "chinese_restaurant"
+    },
+    "county": "san_francisco",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "sf:101838",
+    "candidates": [
+      {
+        "restaurant_id": "sf:101838",
+        "name": "PHOSURE",
+        "address": "1240 NORIEGA ST",
+        "city": "SAN FRANCISCO",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-094",
+    "google_place": {
+      "name": "Safeway",
+      "address": "470 N Santa Cruz Ave, Los Gatos, CA 95030, USA",
+      "street": "470 N Santa Cruz Ave",
+      "city": "Los Gatos",
+      "primary_type": "grocery_store"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0302006",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0302006",
+        "name": "SAFEWAY STORE #2815",
+        "address": "470 N SANTA CRUZ AV",
+        "city": "LOS GATOS",
+        "same_street_number": true,
+        "name_jaccard": 0.333,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0414890",
+        "name": "AFC SUSHI @ SAFEWAY #2815",
+        "address": "470 N SANTA CRUZ AV",
+        "city": "LOS GATOS",
+        "same_street_number": true,
+        "name_jaccard": 0.25,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0400981",
+        "name": "SAFEWAY STORE#2815- STARBUCKS",
+        "address": "470 N SANTA CRUZ AV",
+        "city": "LOS GATOS",
+        "same_street_number": true,
+        "name_jaccard": 0.25,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0400983",
+        "name": "SAFEWAY STORE#2815- CHEESE ISLAND",
+        "address": "470 N SANTA CRUZ AV",
+        "city": "LOS GATOS",
+        "same_street_number": true,
+        "name_jaccard": 0.2,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0303540",
+        "name": "SAFEWAY STORE #2815- DELI/BAKERY",
+        "address": "470 N SANTA CRUZ AV",
+        "city": "LOS GATOS",
+        "same_street_number": true,
+        "name_jaccard": 0.2,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0305026",
+        "name": "SAFEWAY #1245",
+        "address": "15549 UNION AV",
+        "city": "LOS GATOS",
+        "same_street_number": false,
+        "name_jaccard": 0.5,
+        "token_subset": true,
+        "matched_by": [
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0300938",
+        "name": "SAFEWAY #742",
+        "address": "1500 POLLARD RD",
+        "city": "LOS GATOS",
+        "same_street_number": false,
+        "name_jaccard": 0.5,
+        "token_subset": true,
+        "matched_by": [
+          "name_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0373376",
+        "name": "SAFEWAY DELI",
+        "address": "15549 UNION AV",
+        "city": "LOS GATOS",
+        "same_street_number": false,
+        "name_jaccard": 0.5,
+        "token_subset": true,
+        "matched_by": [
+          "name_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-095",
+    "google_place": {
+      "name": "ROYCE' Chocolate at Westfield Valley Fair",
+      "address": "2855 Stevens Creek Blvd, Santa Clara, CA 95050, USA",
+      "street": "2855 Stevens Creek Blvd",
+      "city": "Santa Clara",
+      "primary_type": "chocolate_shop"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0440554",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0440554",
+        "name": "CAPITAL ONE WESTFIELD VALLEY FAIR - CAPITAL ONE CAFE",
+        "address": "2855 STEVENS CREEK BL # 1155",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.429,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436053",
+        "name": "ALAMO DRAFTHOUSE CINEMA - BAR",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436052",
+        "name": "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0456912",
+        "name": "ASIA LIVE - FLOOR 1 BAR AND SUSHI",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441072",
+        "name": "ASIA LIVE - FLOOR 2 BAR",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441071",
+        "name": "ASIA LIVE - FLOOR 2 KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0366104",
+        "name": "AUNTIE ANNE'S PRETZELS",
+        "address": "2855 STEVENS CREEK BL B325",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0448451",
+        "name": "BAEKJEONG SAN JOSE",
+        "address": "2855 STEVENS CREEK BL # 1808",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-101",
+    "google_place": {
+      "name": "SUPREME CRAB AYCE",
+      "address": "625 Coleman Ave, San Jose, CA 95110, USA",
+      "street": "625 Coleman Ave",
+      "city": "San Jose",
+      "primary_type": "buffet_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0383303",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0383303",
+        "name": "SUPREME CRAB SAN JOSE",
+        "address": "625 COLEMAN AV",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.4,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-105",
+    "google_place": {
+      "name": "DH Noodles & Grill 敦煌兰州牛肉拉面",
+      "address": "De Anza Shopping Center, 1183 S De Anza Blvd suit 60, San Jose, CA 95129, USA",
+      "street": "De Anza Shopping Center, 1183 S De Anza Blvd suit 60",
+      "city": "San Jose",
+      "primary_type": "chinese_noodle_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0388951",
+        "name": "24 HOUR FITNESS #810",
+        "address": "2306 ALMADEN RD # 140",
+        "city": "SAN JOSE",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0360598",
+        "name": "575 YUNNAN MIISHIEN",
+        "address": "840 EL PASEO DE SARATOGA STE 840",
+        "city": "SAN JOSE",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0300035",
+        "name": "6 TO LATE #6",
+        "address": "690 S ALMADEN AV",
+        "city": "SAN JOSE",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0300218",
+        "name": "7 ELEVEN #14262E",
+        "address": "5745 CAMDEN AV",
+        "city": "SAN JOSE",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0300047",
+        "name": "7-ELEVEN #14270D",
+        "address": "2440 ALMADEN EX",
+        "city": "SAN JOSE",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0300216",
+        "name": "7-ELEVEN #14278G",
+        "address": "14700 CAMDEN AV",
+        "city": "SAN JOSE",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0415266",
+        "name": "85°C BAKERY CAFE",
+        "address": "1183 S DE ANZA BL STE 10",
+        "city": "SAN JOSE",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0372889",
+        "name": "A1ONE SNACK + MORE",
+        "address": "3096 LANDESS AV",
+        "city": "SAN JOSE",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-109",
+    "google_place": {
+      "name": "Maison Alyzée",
+      "address": "212 Castro St, Mountain View, CA 94041, USA",
+      "street": "212 Castro St",
+      "city": "Mountain View",
+      "primary_type": "bakery"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0369029",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0369029",
+        "name": "MAISON ALYZEE",
+        "address": "212 CASTRO ST",
+        "city": "MOUNTAIN VIEW",
+        "same_street_number": true,
+        "name_jaccard": 0.333,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-112",
+    "google_place": {
+      "name": "Onigilly Japanese Kitchen - Valley Fair",
+      "address": "2855 Stevens Creek Blvd #9240, Santa Clara, CA 95050, USA",
+      "street": "2855 Stevens Creek Blvd #9240",
+      "city": "Santa Clara",
+      "primary_type": "japanese_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0440554",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0440554",
+        "name": "CAPITAL ONE WESTFIELD VALLEY FAIR - CAPITAL ONE CAFE",
+        "address": "2855 STEVENS CREEK BL # 1155",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.25,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0370071",
+        "name": "CALIFORNIA PIZZA KITCHEN",
+        "address": "2855 STEVENS CREEK BL 1273",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.143,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436052",
+        "name": "ALAMO DRAFTHOUSE CINEMA - KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.125,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441071",
+        "name": "ASIA LIVE - FLOOR 2 KITCHEN",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.125,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0436053",
+        "name": "ALAMO DRAFTHOUSE CINEMA - BAR",
+        "address": "2855 STEVENS CREEK BL # 2160",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0456912",
+        "name": "ASIA LIVE - FLOOR 1 BAR AND SUSHI",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0441072",
+        "name": "ASIA LIVE - FLOOR 2 BAR",
+        "address": "2855 STEVENS CREEK BL # 1891",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0366104",
+        "name": "AUNTIE ANNE'S PRETZELS",
+        "address": "2855 STEVENS CREEK BL B325",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-113",
+    "google_place": {
+      "name": "Sheng Kee Bakery #6 - Milpitas",
+      "address": "386 Barber Ln, Milpitas, CA 95035, USA",
+      "street": "386 Barber Ln",
+      "city": "Milpitas",
+      "primary_type": "bakery"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0330548",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0330548",
+        "name": "SHENG KEE OF CALIFORNIA, INC",
+        "address": "386 BARBER LN",
+        "city": "MILPITAS",
+        "same_street_number": true,
+        "name_jaccard": 0.4,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-114",
+    "google_place": {
+      "name": "Kowloon Tong Dessert Cafe",
+      "address": "393 7th Ave, San Francisco, CA 94118, USA",
+      "street": "393 7th Ave",
+      "city": "San Francisco",
+      "primary_type": "dessert_restaurant"
+    },
+    "county": "san_francisco",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "",
+    "candidates": []
+  },
+  {
+    "case_id": "FP-115",
+    "google_place": {
+      "name": "Beard Papa's",
+      "address": "19748 Stevens Creek Blvd, Cupertino, CA 95014, USA",
+      "street": "19748 Stevens Creek Blvd",
+      "city": "Cupertino",
+      "primary_type": "bakery"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0383094",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0383094",
+        "name": "BEARD PAPAS",
+        "address": "19748 STEVENS CREEK BL",
+        "city": "CUPERTINO",
+        "same_street_number": true,
+        "name_jaccard": 0.333,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-116",
+    "google_place": {
+      "name": "Bernal Bagel & Donut",
+      "address": "3560 Homestead Rd, Santa Clara, CA 95051, USA",
+      "street": "3560 Homestead Rd",
+      "city": "Santa Clara",
+      "primary_type": "bakery"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0330310",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0330310",
+        "name": "BERNAL BAGELS & DONUTS",
+        "address": "3560 HOMESTEAD RD",
+        "city": "SANTA CLARA",
+        "same_street_number": true,
+        "name_jaccard": 0.2,
+        "token_subset": false,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-117",
+    "google_place": {
+      "name": "Lẩu Hải Sản",
+      "address": "2597 Senter Rd, San Jose, CA 95111, USA",
+      "street": "2597 Senter Rd",
+      "city": "San Jose",
+      "primary_type": "hot_pot_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0305703",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0305703",
+        "name": "LAU HAI SAN",
+        "address": "2597 SENTER RD",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-121",
+    "google_place": {
+      "name": "See's Candies",
+      "address": "131 Stanford Shopping Center, Palo Alto, CA 94304, USA",
+      "street": "131 Stanford Shopping Center",
+      "city": "Palo Alto",
+      "primary_type": "chocolate_shop"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0301151",
+        "name": "SEE'S CANDIES #45",
+        "address": "680 STANFORD SHOPPING CENTER D131",
+        "city": "PALO ALTO",
+        "same_street_number": false,
+        "name_jaccard": 0.667,
+        "token_subset": true,
+        "matched_by": [
+          "name_addr",
+          "addr_only",
+          "name_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-127",
+    "google_place": {
+      "name": "Rollati Ristorante",
+      "address": "181 E Santa Clara St, San Jose, CA 95113, USA",
+      "street": "181 E Santa Clara St",
+      "city": "San Jose",
+      "primary_type": "italian_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "scc:PR0442179",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0442179",
+        "name": "STARBUCKS COFFEE #68054",
+        "address": "181 E SANTA CLARA ST # 45",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "scc:PR0448443",
+        "name": "STRATA",
+        "address": "181 E SANTA CLARA ST # 10",
+        "city": "SAN JOSE",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-133",
+    "google_place": {
+      "name": "Jin Gege & YaoYao",
+      "address": "19628 Stevens Creek Blvd, Cupertino, CA 95014, USA",
+      "street": "19628 Stevens Creek Blvd",
+      "city": "Cupertino",
+      "primary_type": "chinese_restaurant"
+    },
+    "county": "santa_clara",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "scc:PR0382008",
+    "candidates": [
+      {
+        "restaurant_id": "scc:PR0382008",
+        "name": "JINGEGE & YAO YAO",
+        "address": "19628 STEVENS CREEK BL",
+        "city": "CUPERTINO",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-136",
+    "google_place": {
+      "name": "Starbucks Coffee Company",
+      "address": "789 Mission St, San Francisco, CA 94103, USA",
+      "street": "789 Mission St",
+      "city": "San Francisco",
+      "primary_type": "coffee_shop"
+    },
+    "county": "san_francisco",
+    "bucket": "NEEDS_REVIEW_AMBIGUOUS",
+    "suggested_official_id": "sf:70181",
+    "candidates": [
+      {
+        "restaurant_id": "sf:70181",
+        "name": "TARGET STORE T-2766",
+        "address": "789 MISSION ST",
+        "city": "SAN FRANCISCO",
+        "same_street_number": true,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      },
+      {
+        "restaurant_id": "sf:14621",
+        "name": "7-11 WASH & DRY LLC",
+        "address": "3789 MISSION ST",
+        "city": "SAN FRANCISCO",
+        "same_street_number": false,
+        "name_jaccard": 0.0,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  },
+  {
+    "case_id": "FP-137",
+    "google_place": {
+      "name": "New Ming's",
+      "address": "641 Mission St, San Francisco, CA 94105, USA",
+      "street": "641 Mission St",
+      "city": "San Francisco",
+      "primary_type": "chinese_restaurant"
+    },
+    "county": "san_francisco",
+    "bucket": "NEEDS_REVIEW_MISMATCH",
+    "suggested_official_id": "sf:51115",
+    "candidates": [
+      {
+        "restaurant_id": "sf:51115",
+        "name": "NEW MINGS RESTAURANT",
+        "address": "641 MISSION ST",
+        "city": "SAN FRANCISCO",
+        "same_street_number": true,
+        "name_jaccard": 0.333,
+        "token_subset": false,
+        "matched_by": [
+          "addr_only"
+        ]
+      }
+    ]
+  }
+]
