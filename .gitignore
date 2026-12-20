@@ -1,0 +1,32 @@
+# ---- 个人数据：时间线原件，以及由它导出的一切（到访时间、坐标、Places 缓存……）----
+Timeline.json
+Timeline*.json
+location-history*.json
+Semantic Location History/
+data/*
+
+# ---- 例外：benchmark 的脱敏数据要提交 ----
+# data/benchmark/ 只有公开店名、地址、place_id、官方检查记录和评测结果，
+# 没有到访次数/时间/坐标（见 benchmark/sanitize_places.py）。新增文件前先确认这一点。
+!data/benchmark/
+# 标注过程中的临时备份不提交
+data/benchmark/**/*.before_*
+
+# ---- 密钥与本机配置 ----
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# ---- 构建产物、缓存、系统文件 ----
+__pycache__/
+*.py[cod]
+.venv/
+.cache/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.DS_Store
+_backup/
