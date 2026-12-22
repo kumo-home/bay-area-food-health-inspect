@@ -192,8 +192,9 @@ class Adapter:
         other = f"Not found in {city}; these matches are elsewhere in San Mateo County - check the address."
         if not name:
             return out + [("", "", other)] if city else out
-        words = sorted({w for w in re.findall(r"[A-Za-z0-9']+", name) if len(w) >= 3}, key=lambda w: (-len(w), w))
-        words = words[:3] if len(words) > 1 else []
+        # A single word still counts when the name has more to it ("ChinoYang 家湘菜").
+        words = {w for w in re.findall(r"[A-Za-z0-9']+", name) if len(w) >= 3 and w != name}
+        words = sorted(words, key=lambda w: (-len(w), w))[:3]
         for w in words:
             out.append((w, city or "", f"No exact name match; searched for '{w}' instead."))
         if city:

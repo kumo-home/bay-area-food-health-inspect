@@ -54,3 +54,42 @@ class RunIsolationTests(unittest.TestCase):
         out = self.root / "resume.json"
         out.write_text('{"results":[{"eval_id":"A"}]}')
         self.assertIn("Cases=2 | Done=1 | Todo=1", self.dry_run("--out", str(out)))
+
+
+class JudgeTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.cases = Path(temp.name) / "cases.json"
+        self.pred = Path(temp.name) / "pred.json"
+        ids = ["A", "B", "C"]
+        self.cases.write_text(json.dumps({"cases": [
+            {"eval_id": i, "prompt": "p", "hard_checks": {}, "rubric": "r"} for i in ids]}))
+        self.pred.write_text(json.dumps({"results": [{"eval_id": i, "answer": "x"} for i in ids]}))
+
+    def judge(self, *replies):
+        side = [r if isinstance(r, Exception) else
+                {"candidates": [{"content": {"parts": [{"text": json.dumps(r)}]}}]} for r in replies]
+        with mock.patch.object(runner, "gemini_request", side_effect=side) as call, redirect_stdout(io.StringIO()):
+            missing = runner.judge_predictions(self.pred, self.cases, "judge-x", "k", 0, batch_size=2)
+        return missing, call.call_count, json.loads(self.pred.read_text())["results"]
+
+    def test_batches_and_records_the_judge(self):
+        missing, calls, rows = self.judge(
+            [{"eval_id": "B", "judge_score": 3, "judge_reason": "b"}, {"eval_id": "A", "judge_score": 5}],
+            [{"eval_id": "C", "judge_score": 4.5}])
+        self.assertEqual((missing, calls), (0, 2))
+        self.assertEqual([r["judge_score"] for r in rows], [5, 3, 4.5])
+        self.assertEqual({r["judge_model"] for r in rows}, {"judge-x"})
+
+    def test_invalid_scores_stay_missing_and_resume(self):
+        missing, _, rows = self.judge(
+            [{"eval_id": "A", "judge_score": 9}, {"eval_id": "B", "judge_score": 2}], RuntimeError("503"))
+        self.assertEqual(missing, 2)
+        self.assertNotIn("judge_model", rows[0])
+        missing, calls, rows = self.judge([{"eval_id": "A", "judge_score": 4}], [{"eval_id": "C", "judge_score": 4}])
+        self.assertEqual((missing, calls, rows[1]["judge_score"]), (0, 2, 2))
+
+    def test_daily_quota_stops_instead_of_burning_requests(self):
+        missing, calls, _ = self.judge(runner.DailyQuotaError("quota"))
+        self.assertEqual((missing, calls), (3, 1))

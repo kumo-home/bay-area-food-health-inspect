@@ -355,6 +355,8 @@ class FakeAura:
                      "status": "Renewal Approved", "type": "BLA"},
                     {"facilityAddress": "1 MAIN ST, FOSTER CITY, CA 94404", "facilityName": "LUCKY HOT POT",
                      "name": "BLA-5", "recordId": "0f08y0000000Qi6AAE", "status": "Renewal Approved", "type": "BLA"},
+                    {"facilityAddress": "1711 EL CAMINO REAL, MILLBRAE, CA 94030", "facilityName": "CHINOYANG'S HUNAN",
+                     "name": "BLA-6", "recordId": "0f08y0000000Qi7AAE", "status": "Approved", "type": "BLA"},
                 ]
                 value = [r for r in rows if params["fN"].upper() in r["facilityName"]
                          and (not params["fC"] or ("," + params["fC"].upper() + ",") in r["facilityAddress"].replace(", ", ","))]
@@ -416,6 +418,18 @@ class SanMateoTests(unittest.TestCase):
         # "HOT" also matches LUCKY HOT POT; only names close to the query are kept.
         out = smc(FakeAura(), self.tmp.name).search("Mumu Hot", "Foster City", None, 5)
         self.assertEqual([c["name"] for c in out["candidates"]], ["MUMU HOT POT"])
+
+    def test_one_english_word_plus_chinese_retries_the_english_word(self):
+        out = smc(FakeAura(), self.tmp.name).search("ChinoYang \u5bb6\u6e58\u83dc", "Millbrae", None, 5)
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual([c["name"] for c in out["candidates"]], ["CHINOYANG'S HUNAN"])
+        self.assertIn("'ChinoYang'", out["warnings"][0])
+
+    def test_single_word_name_is_not_searched_twice(self):
+        fake = FakeAura()
+        out = smc(fake, self.tmp.name).search("Nowhere", "Millbrae", None, 5)
+        self.assertEqual(out["status"], "not_found")
+        self.assertEqual(len(fake.calls), 2)  # with the city, then county-wide
 
     def test_postal_city_differs_retries_county_wide(self):
         out = smc(FakeAura(), self.tmp.name).search("Kabul Afghan Cuisine", "Belmont", None, 5)

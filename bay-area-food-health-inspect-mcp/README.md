@@ -1,10 +1,44 @@
-# Restaurant Health MCP
+# Bay Area Food Health Inspect MCP
 
-查询湾区餐厅的官方卫生检查记录。支持 **Santa Clara、Alameda（不含 Berkeley 市）、San Francisco、San Mateo、Marin、Contra Costa** 六个县，提供本地 stdio MCP 和命令行入口。
+让 Claude、Cursor 等支持 MCP 的 AI 应用查湾区餐厅的官方卫生检查记录。支持 **Santa Clara、Alameda（不含 Berkeley 市）、San Francisco、San Mateo、Marin、Contra Costa** 六个县，在本机运行，不需要 API Key。
 
-查询逻辑和 Claude skill 共用同一份核心代码 `bayarea_health`（位于 `../skills/restaurant-health-inspection/scripts/bayarea_health/`）：各县适配器、缓存、CalCode 对照和统一查询 API 只维护一份，skill 的 `health_lookup.py` 和本 MCP 都只是外壳。本项目不依赖上级目录的 Timeline、Places 缓存、`.env` 或 Google API Key。
+## 能做什么
 
-## 安装与命令行验证
+接入后直接提问，AI 会自己选用下面的[工具](#工具)：
+
+| 你可以问 | 用到的工具 |
+|---|---|
+| Milpitas 的 Koi Palace 最近几次卫生检查怎么样？ | `lookup_restaurant` |
+| 46875 Warm Springs Blvd, Fremont 有哪些店？ | `search_restaurants` |
+| 这家店更早的检查记录呢？ | `get_restaurant_health` |
+| San Jose 最近两周哪些店被黄牌或关停？ | `list_recent_problem_inspections` |
+| Alameda 的数据更新到什么时候？ | `get_data_coverage` |
+
+所有工具都是只读的，结果附官方来源链接。它只给出 PDF 报告的链接，不下载或解读 PDF。需要逐条讲解报告时，请用 [skill 版](../skills/restaurant-health-inspection/README.md)。
+
+## 工作原理
+
+AI 应用在本机启动这个服务并调用工具，服务再去查各县的官方数据，结果会缓存一小时。
+
+### 架构图
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
+  <img alt="MCP 架构图：AI agent 通过本机 MCP 服务调用共享的查询核心，访问六个县的官方数据" src="assets/architecture-light.svg">
+</picture>
+
+### 工作流图
+
+以默认工具 `lookup_restaurant` 为例。其他工具的过程相同，只是调用的查询函数不同。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/workflow-dark.svg">
+  <img alt="MCP 工作流图：检查参数，确定县，查缓存或官网，返回结构化结果" src="assets/workflow-light.svg">
+</picture>
+
+查询逻辑和 skill 共用同一份核心代码 `bayarea_health`，位于 `../skills/restaurant-health-inspection/scripts/bayarea_health/`。本项目不依赖上级目录的 Timeline、Places 缓存、`.env` 或 Google API Key。
+
+## 安装
 
 需要 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/)。请保留完整仓库的目录结构。本文命令均在 `bay-area-food-health-inspect-mcp/` 目录运行。首次安装、目录改名或版本升级后先同步，避免旧环境找不到新包：
 
@@ -23,17 +57,25 @@ uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 s
 uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 health scc:PR0300002 --history-limit 5
 ```
 
+MCP 和 CLI 用 `truststore` 按操作系统的证书库验证 HTTPS，避免 uv 自带的 Python 在 macOS 上验证部分县网站时报 `CERTIFICATE_VERIFY_FAILED`。
+
 `uv sync` 以可编辑方式安装：共享核心通过 `dev-mode-dirs` 直接从 skill 目录加载，改核心代码不需要重装。打 wheel（`uv build`）时 `hatch_build.py` 会把核心复制进包里，所以 wheel 可以单独分发。上面的 ID 仅示范格式。
 
-## 连接 MCP 客户端
+## 接入 AI 应用
 
-服务端启动命令（由 MCP 客户端调用，手动执行会等待标准输入，不会出现交互提示）：
+这个 MCP 在本机运行，通过 stdio 通信，所以应用必须能启动本机的 MCP 服务。只能连接远程 MCP 的平台（比如 ChatGPT）目前还不能直接接入。
+
+先完成上面的 `uv sync --locked`，再按你用的应用选一种。
+
+**Claude Code**：在 `bay-area-food-health-inspect-mcp/` 目录运行：
 
 ```bash
-uv run --locked bay-area-food-health-inspect-mcp
+claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD" bay-area-food-health-inspect-mcp
 ```
 
-客户端配置示例见 [examples/mcp-config.json](examples/mcp-config.json)。将其中两处绝对路径替换成你本地的项目路径。`uv` 不在客户端的 PATH 中时，也需要使用其绝对路径。
+**Claude Desktop、Cursor 等**：把下面的配置加进应用的 MCP 设置，然后重启应用。其他能启动本机 MCP 的应用一般也用这份配置，但还没有逐个实测。
+
+将两处 `/absolute/path/to` 替换成仓库根目录的绝对路径。应用找不到 `uv` 时，把 `command` 改成 `command -v uv` 输出的路径。同样的内容也在 [examples/mcp-config.json](examples/mcp-config.json)。
 
 ```json
 {
@@ -49,6 +91,10 @@ uv run --locked bay-area-food-health-inspect-mcp
 }
 ```
 
+接入后可以这样试：“查一下 Fremont 的 Gourmet House 最近几次卫生检查，说明严重违规和后续复查，并给出官方来源。”
+
+服务由应用自动启动。手动运行启动命令时，它会一直等待输入，不显示提示，这是正常的。
+
 ## 工具
 
 | 工具 | 参数 | 返回 |
@@ -62,8 +108,6 @@ uv run --locked bay-area-food-health-inspect-mcp
 全部工具声明为只读，输入有类型校验，输出是结构化 JSON。输出字段与 skill 的 `health_lookup.py` 一致（`candidates`、`official_id`、`county`、`date`、`report_url`…），各县特有字段原样透传。
 
 > 0.1 → 0.2 的变化：`search_restaurants` 返回 `candidates`（原 `restaurants`），门店字段改为 `official_id` / `county`（原 `official_business_id` / `jurisdiction`），检查日期为 `date`（原 `inspection_date`），未支持地区状态为 `unsupported_county`（原 `unsupported_jurisdiction`）。
-
-推荐提问：“查一下 Fremont 的 Gourmet House 最近几次卫生检查，说明严重违规和后续复查，并给出官方来源。”
 
 ## 如何解释结果
 
@@ -98,7 +142,7 @@ uv run --locked ruff check . && uv run --locked ruff format --check .
 python3 -m unittest discover -s ../skills/restaurant-health-inspection/tests
 ```
 
-改了 `bayarea_health` 要两边测试都跑。默认测试全部离线，使用合成数据。
+改了 `bayarea_health` 要两边测试都跑。README 里的图由 [docs/diagrams/build.py](../docs/diagrams/build.py) 生成，要改图就改这个脚本再运行。默认测试全部离线，使用合成数据。
 
 联网验证（只读访问六个县的官方公开数据，每县查一次 Starbucks）：
 

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 962" width="960" height="962" role="img" aria-labelledby="title"><title id="title">MCP 工作流图：一次 lookup_restaurant 查询的完整过程</title><defs><marker id="l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#818b98"/></marker><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b6e63"/></marker></defs>
+<path d="M72 76V938" stroke="#d1d9e0" stroke-width="1.4"/>
+<path d="M236 76V938" stroke="#d1d9e0" stroke-width="1.4"/>
+<path d="M400 76V938" stroke="#d1d9e0" stroke-width="1.4"/>
+<path d="M564 76V938" stroke="#d1d9e0" stroke-width="1.4"/>
+<path d="M728 76V938" stroke="#d1d9e0" stroke-width="1.4"/>
+<path d="M888 76V938" stroke="#d1d9e0" stroke-width="1.4"/>
+<rect x="16" y="24" width="112" height="48" rx="24" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="72" y="53" font-size="14" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" font-weight="600" text-anchor="middle">用户</text>
+<rect x="180" y="24" width="112" height="48" rx="8" fill="#1f2328" stroke="#1f2328"/>
+<text x="236" y="53" font-size="14" fill="#ffffff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" font-weight="600" text-anchor="middle">AI agent</text>
+<rect x="344" y="24" width="112" height="48" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="400" y="53" font-size="14" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" font-weight="600" text-anchor="middle">MCP 服务</text>
+<rect x="508" y="24" width="112" height="48" rx="8" fill="#e6f5f1" stroke="#8accc0"/>
+<text x="564" y="53" font-size="14" fill="#0b6e63" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" font-weight="600" text-anchor="middle">查询核心</text>
+<rect x="672" y="24" width="112" height="48" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="728" y="53" font-size="14" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" font-weight="600" text-anchor="middle">本地缓存</text>
+<rect x="832" y="24" width="112" height="48" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="888" y="53" font-size="14" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" font-weight="600" text-anchor="middle">县官网</text>
+<path d="M74 118H231" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)"/>
+<text x="154.0" y="109" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">这家店卫生怎么样？</text>
+<path d="M238 158H395" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)"/>
+<text x="318.0" y="149" font-size="12" fill="#1f2328" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" text-anchor="middle">lookup_restaurant</text>
+<rect x="330" y="178" width="140" height="34" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="400" y="200" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">检查参数</text>
+<path d="M398 246H241" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)" stroke-dasharray="5 4"/>
+<text x="318.0" y="237" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">参数不对就返回</text>
+<text x="318.0" y="264" font-size="12" fill="#59636e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" text-anchor="middle">invalid_argument</text>
+<path d="M402 296H559" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)"/>
+<text x="482.0" y="287" font-size="12" fill="#1f2328" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" text-anchor="middle">lookup_place</text>
+<rect x="494" y="316" width="140" height="34" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="564" y="338" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">城市对应到县</text>
+<path d="M562 384H405" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)" stroke-dasharray="5 4"/>
+<text x="482.0" y="375" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">不支持就返回</text>
+<text x="482.0" y="402" font-size="12" fill="#59636e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" text-anchor="middle">unsupported_county</text>
+<text x="482.0" y="419" font-size="12" fill="#59636e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" text-anchor="middle">unknown_city</text>
+<rect x="476" y="446" width="460" height="308" rx="10" fill="#e6f5f1" stroke="#8accc0"/>
+<path d="M564 486V676" stroke="#8accc0" stroke-width="1.4"/>
+<path d="M728 486V676" stroke="#8accc0" stroke-width="1.4"/>
+<path d="M888 486V676" stroke="#8accc0" stroke-width="1.4"/>
+<text x="494" y="472" font-size="13" fill="#0b6e63" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" font-weight="600">先搜门店，再逐家取检查历史，每次取数据都这样做</text>
+<path d="M566 518H723" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)"/>
+<text x="646.0" y="509" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">查缓存</text>
+<path d="M726 556H569" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)" stroke-dasharray="5 4"/>
+<text x="646.0" y="547" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">一小时内的直接用</text>
+<path d="M566 594H883" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)"/>
+<text x="646.0" y="585" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">没有或过期就请求</text>
+<path d="M886 632H569" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)" stroke-dasharray="5 4"/>
+<text x="808.0" y="623" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">最新数据</text>
+<path d="M566 668H723" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)"/>
+<text x="646.0" y="659" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">写入缓存</text>
+<rect x="494" y="686" width="424" height="54" rx="6" fill="#ffffff" stroke="#8accc0"/>
+<text x="508" y="708" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">官网连不上：改用七天内的旧数据，并标明不是最新</text>
+<text x="508" y="728" font-size="13" fill="#59636e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">旧数据也没有：返回 source_unavailable</text>
+<path d="M562 790H405" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)" stroke-dasharray="5 4"/>
+<text x="482.0" y="781" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">门店、历史、链接</text>
+<rect x="330" y="808" width="140" height="34" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="400" y="830" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">转成固定格式</text>
+<path d="M398 876H241" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)" stroke-dasharray="5 4"/>
+<text x="318.0" y="867" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">结构化结果</text>
+<path d="M234 916H77" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#l)" stroke-dasharray="5 4"/>
+<text x="154.0" y="907" font-size="13" fill="#1f2328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">回答，附官方链接</text></svg>

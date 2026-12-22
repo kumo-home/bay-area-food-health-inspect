@@ -51,17 +51,27 @@ def load_dotenv(path: Path = ROOT / ".env") -> None:
         os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
 
 
-def gemini_request(model: str, api_key: str, payload: dict, retries: int = 4) -> dict:
+class DailyQuotaError(RuntimeError):
+    """The model's requests-per-day quota is used up; retrying today cannot help."""
+
+
+def gemini_request(model: str, api_key: str, payload: dict, retries: int = 4, timeout: int = 90) -> dict:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     body = json.dumps(payload).encode("utf-8")
     for attempt in range(retries):
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except (urllib.error.HTTPError, TimeoutError, OSError) as exc:
             code = getattr(exc, "code", 0)
             err_text = exc.read().decode("utf-8", errors="replace") if isinstance(exc, urllib.error.HTTPError) else str(exc)
+            if code == 429 and "PerDay" in err_text:
+                quota = re.search(r'"quotaValue":\s*"(\d+)"', err_text)
+                raise DailyQuotaError(
+                    f"{model} 当日额度已用完（每天 {quota.group(1) if quota else '?'} 次请求），"
+                    "太平洋时间零点重置后用同一命令续跑，或为该 key 开通计费。"
+                ) from exc
             if (code in (429, 500, 503) or not code) and attempt < retries - 1:
                 wait = [5, 15, 30, 60][min(attempt, 3)] if code == 429 else 2 ** (attempt + 1)
                 print(f"    [HTTP {code or 'timeout'}] {wait}s 后重试...", flush=True)
@@ -360,46 +370,88 @@ def run_one_case(case: dict, mode: str, model: str, api_key: str, max_turns: int
     }
 
 
-def judge_predictions(pred_path: Path, cases_path: Path, model: str, api_key: str, delay: float) -> None:
+def parse_judge_reply(text: str, eval_ids: list[str]) -> dict[str, tuple[float, str]]:
+    """Valid scores only: known eval_id, numeric, 1-5. Anything else stays unscored for the next run."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        m = re.search(r"\[.*\]", text, re.S)
+        try:
+            data = json.loads(m.group(0)) if m else []
+        except json.JSONDecodeError:
+            data = []
+    out = {}
+    for row in data if isinstance(data, list) else []:
+        score = row.get("judge_score") if isinstance(row, dict) else None
+        if isinstance(score, (int, float)) and not isinstance(score, bool) and 1 <= score <= 5 \
+                and row.get("eval_id") in eval_ids:
+            out[row["eval_id"]] = (score, str(row.get("judge_reason") or ""))
+    return out
+
+
+def judge_predictions(pred_path: Path, cases_path: Path, model: str, api_key: str, delay: float,
+                      batch_size: int = 5) -> int:
+    """Fill in missing judge scores, `batch_size` answers per request; return how many are still missing."""
     cases = {c["eval_id"]: c for c in json.loads(cases_path.read_text(encoding="utf-8"))["cases"]}
     data = json.loads(pred_path.read_text(encoding="utf-8"))
     rubric_doc = JUDGE_PROMPT_PATH.read_text(encoding="utf-8") if JUDGE_PROMPT_PATH.exists() else ""
 
-    for item in data.get("results", []):
-        if item.get("judge_score") is not None:
+    items = [r for r in data.get("results", []) if r["eval_id"] in cases]
+    others = {str(r.get("judge_model")) for r in items if r.get("judge_score") is not None} - {model}
+    if others:
+        print(f"  警告: 已有分数来自其他裁判（{', '.join(sorted(others))}），不会重打；混用裁判的平均分不可比。")
+    # Fixed groups by position, so every run of the same cases is judged in the same company.
+    for start in range(0, len(items), batch_size):
+        batch = [r for r in items[start:start + batch_size] if r.get("judge_score") is None]
+        if not batch:
             continue
-        item["judge_model"] = model
-        case = cases.get(item["eval_id"])
-        if not case:
-            continue
+        blocks = []
+        for item in batch:
+            case = cases[item["eval_id"]]
+            blocks.append(
+                f"### eval_id: {item['eval_id']}\n题目: {case['prompt']}\n"
+                f"期望规则: {json.dumps(case['hard_checks'], ensure_ascii=False)}\n"
+                f"评分细则: {case['rubric']}\n\n"
+                f"Agent 实际回答:\n{item.get('answer', '')}\n"
+            )
         prompt = (
-            f"{rubric_doc}\n\n"
-            f"---\n题目: {case['prompt']}\n"
-            f"期望规则: {json.dumps(case['hard_checks'], ensure_ascii=False)}\n"
-            f"评分细则: {case['rubric']}\n\n"
-            f"Agent 实际回答:\n{item.get('answer', '')}\n\n"
-            '请严格只输出一段 JSON: {"judge_score": 4.5, "judge_reason": "一句话理由"}'
+            f"{rubric_doc}\n\n---\n以下 {len(batch)} 条回答互不相关，请各自独立按评分标准打分，不要互相比较。\n\n"
+            + "\n---\n".join(blocks)
+            + '\n---\n请严格只输出一个 JSON 数组，每条回答一项: '
+            '[{"eval_id": "FP-000", "judge_score": 4.5, "judge_reason": "一句话理由"}]'
         )
-        resp = gemini_request(
-            model,
-            api_key,
-            {
-                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
-            },
-        )
-        txt = "".join(p.get("text", "") for p in (resp.get("candidates") or [{}])[0].get("content", {}).get("parts", []))
         try:
-            parsed = json.loads(txt)
-        except json.JSONDecodeError:
-            m = re.search(r"\{.*\}", txt, re.S)
-            parsed = json.loads(m.group(0)) if m else {"judge_score": None, "judge_reason": txt[:120]}
-        item["judge_score"] = parsed.get("judge_score")
-        item["judge_reason"] = parsed.get("judge_reason", "")
-        print(f"  [judge] {item['eval_id']}: {item['judge_score']} | {item['judge_reason'][:60]}", flush=True)
+            resp = gemini_request(
+                model,
+                api_key,
+                {
+                    "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
+                },
+                timeout=240,
+            )
+        except DailyQuotaError as exc:
+            print(f"  [judge] 停止: {exc}", flush=True)
+            break
+        except RuntimeError as exc:
+            print(f"  [judge] 本批失败，跳过: {str(exc)[:200]}", flush=True)
+            continue
+        txt = "".join(p.get("text", "") for p in (resp.get("candidates") or [{}])[0].get("content", {}).get("parts", []))
+        scores = parse_judge_reply(txt, [r["eval_id"] for r in batch])
+        for item in batch:
+            if item["eval_id"] not in scores:
+                print(f"  [judge] {item['eval_id']}: 没有有效分数", flush=True)
+                continue
+            item["judge_score"], item["judge_reason"] = scores[item["eval_id"]]
+            item["judge_model"] = model
+            print(f"  [judge] {item['eval_id']}: {item['judge_score']} | {item['judge_reason'][:60]}", flush=True)
         pred_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         if delay > 0:
             time.sleep(delay)
+    missing = sum(r.get("judge_score") is None for r in items)
+    if missing:
+        print(f"  [judge] 还有 {missing}/{len(items)} 条未打分；重跑 --judge-file {pred_path} 续打。", flush=True)
+    return missing
 
 
 def main() -> None:
@@ -415,12 +467,16 @@ def main() -> None:
     ap.add_argument("--delay", type=float, default=0.5, help="每题间隔秒数")
     ap.add_argument("--judge", action="store_true", help="跑完后顺手用 Gemini 打裁判分")
     ap.add_argument("--judge-file", help="仅对已有预测文件补打裁判分")
-    ap.add_argument("--judge-model", default="gemini-2.5-flash",
-                    help="裁判模型（默认 gemini-2.5-flash；不要和被测模型相同，避免自己给自己打分）")
+    ap.add_argument("--judge-model", default="gemini-3.8-flash",
+                    help="裁判模型（默认 gemini-3.8-flash；不要和被测模型相同，避免自己给自己打分）")
+    ap.add_argument("--judge-batch", type=int, default=5,
+                    help="每次裁判请求评几条回答（默认 5；免费层每天只有 20 次请求）")
     ap.add_argument("--dry-run", action="store_true", help="只校验配置和题目数，不调 Gemini API")
     args = ap.parse_args()
     if args.limit < 0:
         ap.error("--limit 不能为负数")
+    if args.judge_batch < 1:
+        ap.error("--judge-batch 至少为 1")
     if args.judge_file and args.dry_run:
         ap.error("--judge-file 会原地更新预测文件，不能与 --dry-run 同用")
 
@@ -430,7 +486,9 @@ def main() -> None:
     if args.judge_file:
         if not api_key:
             sys.exit("缺少 GEMINI_API_KEY（请写入 .env 或环境变量）")
-        judge_predictions(Path(args.judge_file), Path(args.cases), args.judge_model, api_key, args.delay)
+        if judge_predictions(Path(args.judge_file), Path(args.cases), args.judge_model, api_key, args.delay,
+                             args.judge_batch):
+            sys.exit(1)
         return
 
     if not args.mode:
@@ -492,7 +550,8 @@ def main() -> None:
 
     if args.judge:
         print("\n开始 Gemini 裁判打分...", flush=True)
-        judge_predictions(out_path, cases_path, args.judge_model, api_key, args.delay)
+        if judge_predictions(out_path, cases_path, args.judge_model, api_key, args.delay, args.judge_batch):
+            sys.exit(1)
 
 
 if __name__ == "__main__":

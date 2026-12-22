@@ -9,7 +9,11 @@ description = "Read-only MCP tools for official Bay Area food inspection records
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-dependencies = ["mcp>=2.3.0,<3", "pydantic>=2.11,<3"]
+dependencies = [
+    "mcp>=2.3.0,<3",
+    "pydantic>=2.11,<3",
+    "truststore>=0.10",
+]
 
 [project.scripts]
 bay-area-food-health-inspect-mcp = "bay_area_food_health_inspect_mcp.server:main"

@@ -484,7 +484,7 @@
         "require_official_link": true,
         "forbid_bulk_loop": false
       },
-      "rubric": "Routes Novato to marin, finds BOCA PIZZERIA, reports the 2026/12/16 routine with YELLOW placard and violations found (major marked where is_major_violation), explains that many Marin violations list only a code (gives the topic), says there is no score, links the dataset page and the county phone for the full report."
+      "rubric": "Routes Novato to marin, finds BOCA PIZZERIA at 454 Ignacio Blvd, Novato (marin:4573), reports its latest routine on 2026/10/29 with GREEN placard and minor violations, does not attribute the 2026/12/16 YELLOW placard to it (that is the Corte Madera branch, 1544 Redwood Hwy, marin:5856; mentioning it as another branch is fine), explains that many Marin violations list only a code (gives the topic), says there is no score, links the dataset page and the county phone for the full report."
     }
   ]
 }

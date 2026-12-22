@@ -107,7 +107,7 @@ python3 benchmark/eval_retrieval.py --target skill --county santa_clara --strate
    python3 benchmark/run_gemini_eval.py --mode mcp --limit 3 --tag smoke
    ```
 
-   全量 25 题，`--judge` 另计裁判调用；被测模型默认 `gemini-3.5-flash-lite`，裁判默认 `gemini-2.5-flash`。输出文件名取**被测模型**而非裁判。
+   全量 25 题，`--judge` 另计裁判调用；被测模型默认 `gemini-3.5-flash-lite`，裁判默认 `gemini-3.8-flash`，每次请求评 5 条（`--judge-batch`）。免费层该模型每天只有 20 次请求，用完后脚本会停下，次日用 `--judge-file` 续打；同一组对比请用同一个裁判和批大小。输出文件名取**被测模型**而非裁判。
    ```bash
    python3 benchmark/run_gemini_eval.py --mode skill --judge --tag v2
    python3 benchmark/run_gemini_eval.py --mode mcp --judge --tag v2

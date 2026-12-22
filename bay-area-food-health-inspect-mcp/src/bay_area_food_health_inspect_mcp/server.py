@@ -3,6 +3,7 @@
 import logging
 from typing import Annotated
 
+import truststore
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
@@ -154,5 +155,7 @@ def create_server(service: HealthService | None = None) -> MCPServer:
 
 
 def main() -> None:
+    # uv's Python may lack roots the county sites use; verify against the OS trust store instead.
+    truststore.inject_into_ssl()
     logging.basicConfig(level=logging.WARNING)
     create_server().run(transport="stdio")

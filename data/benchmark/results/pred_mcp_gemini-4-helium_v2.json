@@ -1,0 +1,430 @@
+{
+  "run_name": "mcp-gemini-4-helium-v2",
+  "results": [
+    {
+      "eval_id": "FP-005",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0301104"
+      ],
+      "answer": "根据 Santa Clara County 官方卫生检查记录，Cupertino 的 **Wei's Fish**（官方名称：`WEI'S FISH`，编号：`PR0301104`，地址：`10520 S DE ANZA BL, CUPERTINO, CA 95014`）在近两年的记录中共有 **3 次检查**（最新为绿牌，此前曾拿过 **1 次黄牌**，且每次常规检查都有严重违规）。\n\n---\n\n### 核心结论\n* **最新检查（2026-04-30）**：**绿牌（Pass）｜81 分**，但有 **1 项严重违规**（食材未贴时间标签）和 4 项一般违规。\n* **历史黄牌（2025-06-02）**：**黄牌（Conditional Pass）｜80 分**，有 **2 项严重违规**（保温温度严重失控、使用未经批准来源的鸭血）和 2 项一般违规。\n* **复检情况（2025-06-05）**：3 天后通过复检，两项主要违规均已整改，恢复 **绿牌（Pass）**（复检无数字分数）。\n\n---\n\n### 各次检查详情\n\n#### 1. 2026-04-30｜常规检查（绿牌，81 分）\n* **严重违规（1 项）**\n  * **K08 — 时间控制与记录不当**：厨房台面上的豆腐、豆芽和切好的番茄未标注时间标签（店家称已放置约 2 小时）。经检查员要求，现场已补贴时间标签，须在剩余 2 小时内售出（离开温控总计不超过 4 小时），否则丢弃。\n* **一般违规（4 项）**\n  * **K06（洗手设施受阻）**：厨房一处洗手池被塑料容器和毛巾挡住（旁边另一处洗手站可用且物资齐全），现场已清理恢复可用。\n  * **K14（食品接触面清洁）**：制冰机内板及侧板有锈迹和污垢堆积，需加强清洁消毒。\n  * **K22（污水排放）**：步入式冷藏库排水处的地漏排水缓慢，需维修管路以防污水回流。\n  * **K45（地面墙面清洁）**：灶台（cookline）周边地面和墙面有食物残渣及污垢堆积。\n* **官方报告**：[INSPECTIONREPORT_DAQOTISDE.pdf](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAQOTISDE.pdf)\n\n#### 2. 2025-06-05｜复检（绿牌，无分数）\n* **严重违规**：0 项\n* **整改情况**：针对 2025-06-02 黄牌涉及的两项主要违规进行了复检，均已纠正：\n  * **K07M（保温温度）**：无法维持温度的冷藏设备内或冷藏外的食品均已正确标注时间标签，现场未测出不当保温温度。\n  * **K15M（食品来源）**：店内未再发现未经批准的食品（批准食品须带有规范的英文厂家营养及配料标签）。\n* **官方报告**：[INSPECTIONREPORT_DAW3YKH0M.pdf](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAW3YKH0M.pdf)\n\n#### 3. 2025-06-02｜常规检查（黄牌，80 分）\n* **严重违规（2 项）**\n  * **K07 — 不当冷热保温温度**：\n    * 厨房台面的豆腐、豆干、熟蔬菜、切好的番茄和豆芽实测 48°F–75°F（店家称放了 1 小时）→ 现场补贴标签，须在 3 小时内售出或丢弃。\n    * 地面大锅内的骨汤及两格水槽沥水板上的两份辣汤实测均达 70°F（店家称已放 6 小时）→ 因时间温度失控**现场自愿销毁（VC&D）**。\n    * 推拉双门立式冷藏柜内的生鱼、生牛肉、熟牛肉和豆干实测 46°F–49°F（店家称放了约 3 小时）→ 贴标须在 1 小时内售出或丢弃。\n  * **K15 — 食品来源未经批准**：在双门台下冷藏柜中发现两包未经批准的鸭血，立式冷藏柜中有同批切片鸭血 → **现场自愿销毁（VC&D）**。\n* **一般违规（2 项）**\n  * **K35（设备维护）**：推拉双门立式冷藏柜环境温度达 47°F–50°F，无法维持在 41°F 或以下，需维修。\n  * **K45（地面墙面清洁）**：灶台周边有食物残渣和油脂堆积。\n* **官方报告**：[INSPECTIONREPORT_DASEYHB21.pdf](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DASEYHB21.pdf)\n\n---\n\n### 观察与提示\n* 该店两次常规检查（2025-06-02、2026-04-30）都反复出现了**室温放置食材时间控制/标签问题**以及**灶台周边清洁问题（K45）**，但最新一次已从 2025 年的黄牌回升为绿牌（81 分）。\n* **数据说明**：以上为历史检查记录，不代表餐厅当前的实时卫生或营业状况。Santa Clara County 数据集覆盖滚动两年窗口，更新可能存在滞后，如需核实最新状态可访问 [SCCDineOut 官方查询门户](https://eservices.sccgov.org/FacilityInspection/Home/Search)。",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 4852,
+      "cached_tokens": 0,
+      "output_tokens": 2837,
+      "thoughts_tokens": 1423,
+      "tool_output_chars": 9441,
+      "latency_s": 203.35
+    },
+    {
+      "eval_id": "FP-006",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0300680",
+        "scc:PR0378906"
+      ],
+      "answer": "在 Santa Clara County 官方记录中，San Jose 共有 **2 家**登记名为 **ZULIANOS** 的餐厅（未登记为 “Zulianos Restaurant”）：\n\n* **2632 Union Ave 店**：**有黄牌记录！** 2026-11-04 例行检查仅 **50 分**、拿了**黄牌（Conditional Pass）**，含 **2 项严重违规**，且曾收到许可证欠费 48 小时通知及洗碗机扣押；**2026-11-11 复检后恢复绿牌**，但仍有平面图审查及洗碗机扣押等遗留事项。\n* **2281 Lincoln Ave 店**：**无黄牌记录**，近两年两次例行检查均为**绿牌（Pass）**，但分数偏低（**71 分**和 **74 分**），且每次都有 **1 项严重违规**（均为冷热保温温度不当）。\n\n以下是两家门店的详细信息（您可以根据实际要去的分店核对地址）：\n\n---\n\n### 1. ZULIANOS — 2632 Union Ave, San Jose, CA 95124（官方 ID：PR0378906）\n> 检查备注显示，经营者申请将店名更新为 Zulianos，风险等级由 RC2 调整为 RC3。\n\n#### 历次检查概览\n| 检查日期 | 检查类型 | 牌子 | 分数 | 严重违规 | 违规总数 | 官方报告 |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| **2026-11-11** | 复检（Follow-up） | **绿牌（Pass）** | 未公布 | **0 项** | 1 项 | [查看 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAIWNG9KR.pdf) |\n| **2026-11-04** | 例行检查（Routine） | **黄牌（Conditional Pass）** | **50 分** | **2 项** | 17 项 | [查看 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA06QZPZX.pdf) |\n| **2025-08-18** | 例行检查（Routine） | **绿牌（Pass）** | **76 分** | **1 项** | 8 项 | [查看 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAD0UYHPD.pdf) |\n\n#### 重点问题与复检情况\n* **2026-11-04 黄牌例行检查（50 分）——主要违规：**\n  * **严重违规（2 项）：**\n    * **K06（洗手设施受阻）**：后厨洗碗区唯一的洗手台被一容器鱼挡住（现场已要求移开）。\n    * **K07（保温温度不当）**：灶台/备餐区熟米饭仅 49–50°F；双门冷顶柜中的生带壳鸡蛋达 53°F（未直接置于冷柜内，现场改用时间控制并移回冷藏柜）；台面熟五花肉 46°F（称放置未满 4 小时）。\n  * **其他突出问题：**\n    * **K49（无有效许可证/欠费 48 小时通知）**：记录显示无有效营业许可证且欠费 **$2,349.00**，发出 48 小时缴费通知，逾期未缴可能面临停业及额外处罚。\n    * **K41/K34/K35/K48（擅自改装与设备扣押）**：在原洗手间位置安装了单槽水槽（已拆除马桶和洗手池），被要求暂停使用；新装自动氯洗碗机排水管直接连接洗碗池排水管，**洗碗机被扣押（impounded）**；新增多台冷藏、保温、制冰、烹饪设备未完成平面图审查（Plan Check）。\n    * **其他卫生与虫害问题**：店内及洗手间发现几只苍蝇（K23）、生鸡蛋放在即食食品上方（K27）、洗手间温水仅 65°F（K21）、绿砧板有黑色堆积物（K14）、静水/室温解冻肉类和鱼（K26）、新扩区域地板不合规且天花板漏水（K45）、纱门缝隙大于 1/4 英寸（K44）、现场缺食品处理卡（K01）等。\n* **2026-11-11 复检（恢复绿牌）：**\n  * 冷存高风险食品（PHFs）温度已恢复至 41°F 或以下，台面无违规存放食品，洗手台已保持畅通，**无严重违规**。\n  * **遗留问题（K48，重复违规）**：新增设备须在 **30 天内**提交平面图审查文件；现场正在安装合规地砖；洗碗机正被重新移至地漏附近，但**扣押通知仍有效**。\n* **2025-08-18 例行检查（76 分）：**\n  * **严重违规（K06）**：灶台唯一洗手台缺纸巾，洗碗区唯一洗手台缺洗手液且被大金属桶挡住（均已现场整改）。\n  * **其他主要违规**：两个小储藏室内发现**旧鼠粪**（K23）、洗手水温偏低（84–87°F，现场调至 >100°F，K21）、食物纸箱着地（K30）、油烟机滤网油污（K38）、单槽水槽漏水（K41）、纱门凹陷无法完全闭合（K44）等。\n\n---\n\n### 2. ZULIANOS — 2281 Lincoln Ave, San Jose, CA 95125（官方 ID：PR0300680）\n> 2026-06-25 备注显示，该店同时提供两份菜单（Pearl River Lincoln 和 Zulianos），经营者拟申请更名为 Zulianos。\n\n#### 历次检查概览\n| 检查日期 | 检查类型 | 牌子 | 分数 | 严重违规 | 违规总数 | 官方报告 |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| **2026-06-25** | 例行检查（Routine） | **绿牌（Pass）** | **71 分** | **1 项** | 10 项 | [查看 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAKTQKLOX.pdf) |\n| **2025-01-06** | 例行检查（Routine） | **绿牌（Pass）** | **74 分** | **1 项** | 9 项 | [查看 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA9U0XODP.pdf) |\n\n#### 主要违规与复检情况\n* **2026-06-25 例行检查（71 分，绿牌）：**\n  * **严重违规（1 项）**：**K07（保温温度不当）**——三门备餐冷藏柜顶部插盘中，熟鸡肉温度为 42–52°F（容器装得过满，称脱离温控不到 3 小时，现场已移入柜内）。\n  * **其他主要一般违规**：前台洗手池缺纸巾盒和洗手液盒、纸巾裸露放置（K06）；炒饭、陈皮鸡、白米饭在深容器中冷却（K09，已改浅盘）；制冰机内壁有类似霉菌堆积物（K14）；生鸡肉静水解冻、生猪肉室温解冻（K26）；缺氯消毒试纸（K34）、冷藏柜缺温度计（K39）、湿抹布未浸入消毒液（K40）、塑料碗当食品勺（K36）、厨房洗手池排水缓慢（K41）。\n* **2025-01-06 例行检查（74 分，绿牌）：**\n  * **严重违规（1 项）**：**K07（保温温度不当）**——熟虾和熟米饭处于 >41°F 且 <135°F 的危险温区（称存放不到 2 小时，现场已移入冰箱快速冷却）。\n  * **其他一般违规**：员工开口饮料放在备餐台上（K04）、洗手间纸巾未放盒内（K06）、冻肉室温解冻（K26）、用纸板垫货架（K35）、刀放在洗手池内（K36）、湿抹布放备餐台上（K40）、洗手间门缺自动闭门装置（K43）、设备底部食物残渣堆积（K45）。\n* **复检情况**：暂无后续复检记录（两次例行检查均为绿牌通过）。\n\n---\n\n### 数据来源与说明\n* **官方查询门户**：[Santa Clara County — SCCDineOut 餐厅卫生检查查询](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n* **说明**：Santa Clara County 公开数据仅涵盖**滚动两年窗口**，且可能存在更新滞后。历史检查结果不代表餐厅当前实时卫生状况或营业状态（尤其是 Union Ave 店涉及的许可证缴费与平面图审查后续进展，建议在官方门户进一步核实）。",
+      "tool_calls": 3,
+      "skill_ref_reads": 0,
+      "turns": 3,
+      "input_tokens": 12272,
+      "cached_tokens": 0,
+      "output_tokens": 5474,
+      "thoughts_tokens": 3159,
+      "tool_output_chars": 30456,
+      "latency_s": 145.91
+    },
+    {
+      "eval_id": "FP-012",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0360005"
+      ],
+      "answer": "根据圣克拉拉县（Santa Clara County）官方食品安全检查记录，Cupertino 的 **Apple Green Bistro**（地址：`10885 N WOLFE RD, CUPERTINO, CA 95014`，官方 ID：`PR0360005`）查询结果如下：\n\n### 检查概览\n- **最近检查日期**：2025-12-02（常规检查 / Routine Inspection）\n- **牌子颜色**：**绿牌（通过 / Pass）**\n- **评分**：**83 分**\n- **是否有黄牌或严重违规**：**没有**。记录中没有黄牌（或红牌），**严重违规（Critical Violations）为 0 项**，但记录了 **8 项一般（非严重）违规**。\n- **复检情况**：在官方数据源提供的滚动两年历史窗口内，目前**仅查到这一次检查记录，暂无复检记录**，也没有其他更早的记录。\n\n### 2025-12-02 主要违规明细（均为非严重违规）\n1. **食品处理员证缺失（K01）**：店内员工缺少有效的食品处理员证（Food handler cards）。\n2. **解冻方式不当（K26）**：肉类放在备餐水槽的静水中解冻（不符合冷藏、合规流动冷水、微波炉即时烹调或直接烹调的解冻规定）。\n3. **食品离地存放不足（K30）**：在步入式冷藏室（walk-in cooler）、灶台和备餐区附近，发现多个食品容器和桶直接放在地板上（规定至少需离地 6 英寸）。\n4. **设备非接触面清洁（K33）**：步入式冷藏室的风扇护罩上有灰尘和杂物堆积。\n5. **消毒试纸状况不佳（K34）**：氯消毒液测试试纸变色，且存放在敞开的盒子里，需更换并妥善保存。\n6. **货架衬垫不合规（K35）**：店内多处使用纸板（cardboard）铺垫货架，检查员要求停止使用，改用易清洁、耐用、光滑且不吸水的材质。\n7. **防虫鼠门缝隐患（K44）**：厨房侧门下方存在缝隙，附近的第二道门被支开（需消除大于 1/4 英寸的缝隙以防害虫进入）。\n8. **地面/墙面清洁与修缮（K45）**：灶台区地面和墙面有食物残渣与油脂堆积；步入式冷藏室旁灶台的不锈钢面板松动且与踢脚线（coving）之间有缝隙，三格水槽区旁步入式冷冻室墙面踢脚线也松动，需密封以防害虫藏匿。\n\n### 官方数据来源链接\n- **2025-12-02 官方检查报告（PDF）**：[INSPECTIONREPORT_DAP3UHN6L.pdf](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAP3UHN6L.pdf)\n- **圣克拉拉县官方查询门户（SCCDineOut）**：[Facility Inspection Search](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n\n> **提示**：圣克拉拉县公开数据覆盖滚动两年窗口，且更新可能存在延迟；历史检查结果仅反映检查当日情况，不代表当前实时卫生状况或营业状态。如需确认最新动态，建议直接前往上述官方门户查询。",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 4052,
+      "cached_tokens": 0,
+      "output_tokens": 1944,
+      "thoughts_tokens": 1118,
+      "tool_output_chars": 6171,
+      "latency_s": 84.36
+    },
+    {
+      "eval_id": "FP-014",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0305089"
+      ],
+      "answer": "根据圣克拉拉县（Santa Clara County）官方餐饮卫生检查记录，**Ume Chinese Food**（官方注册名：`UME CHINESE FOOD INC`，地址：`2595 N 1ST ST, SAN JOSE, CA 95131`，官方编号：`PR0305089`）**在记录范围内没有黄牌或红牌，也没有严重违规（critical violations 均为 0）**，近两次常规检查均获得**绿牌（Pass）**。\n\n以下是官方记录详情：\n\n### 1. 最近一次检查：2026-06-16（常规检查）\n* **牌子颜色**：绿牌（Pass / G）\n* **评分**：**90 分**\n* **严重违规**：0 项\n* **一般违规（4 项，均为非严重）**：\n  * **K14（食品接触面清洁与消毒）**：三格水槽的消毒液浓度低于 100 PPM。\n  * **K23（防虫防鼠）**：干货储藏室和立式冰箱后面发现数只死蟑螂（检查员要求清洁并消毒该区域）。\n  * **K30（食品储存）**：步入式冷冻库内有袋装食品直接放在地上（规定应至少离地 6 英寸）。\n  * **K41（排水管道/防倒流）**：备餐水槽的排水管直接伸入地漏内，缺少至少 1 英寸的空气间隙（air gap）。\n* **官方报告**：[2026-06-16 检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAKTRJ0SQ.pdf)\n\n### 2. 前一次检查：2025-02-11（常规检查）\n* **牌子颜色**：绿牌（Pass / G）\n* **评分**：**91 分**\n* **严重违规**：0 项\n* **一般违规（4 项，均为非严重）**：\n  * **K01（食品安全认证）**：有几名员工的食品处理员证（food handler card）已过期。\n  * **K30（食品储存）**：步入式冷冻库内有食品容器直接放在地上。\n  * **K33（非食品接触面清洁）**：烹饪设备侧面有较厚的油脂堆积。\n  * **K41（排水管道/防倒流）**：备餐水槽下方的黑色大排水管伸入地漏内，缺少至少 1 英寸的空气间隙。\n* **官方报告**：[2025-02-11 检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAALJMHOY.pdf)\n\n### 复检情况与重点提示\n* **复检记录**：官方两年滚动数据中未见复检（re-inspection）记录，上述两条均为常规检查（ROUTINE INSPECTION）。\n* **重复出现的问题**：**K30**（冷冻库食品直接放地上）和 **K41**（备餐水槽排水管缺少 1 英寸空气间隙）在 2025 年和 2026 年两次检查中均重复出现。另外，2026 年检查中发现死蟑螂（K23），虽被归为非严重违规，但值得留意。\n\n### 数据来源与说明\n* 官方查询入口：[SCCDineOut 餐厅卫生查询平台](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n* 说明：圣克拉拉县官方数据集仅覆盖近两年滚动窗口，且可能存在更新延迟；历史检查结果仅反映检查当日情况，不代表当前实时卫生或营业状态。",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 3996,
+      "cached_tokens": 0,
+      "output_tokens": 1640,
+      "thoughts_tokens": 776,
+      "tool_output_chars": 6094,
+      "latency_s": 103.43
+    },
+    {
+      "eval_id": "FP-024",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0375555"
+      ],
+      "answer": "根据圣塔克拉拉县（Santa Clara County）官方食品卫生检查记录，**Sunnyvale 的 First Wok**（地址：`653 S BERNARDO AV, SUNNYVALE, CA 94087`，官方编号：`PR0375555`）目前只有 **1 条**滚动两年窗口内的检查记录，情况如下：\n\n### 检查概览\n- **最近检查日期**：2025-09-02（例行检查 / Routine Inspection）\n- **牌子颜色**：**绿牌**（Pass / 通过）\n- **分数**：**86 分**\n- **是否有黄牌或红牌**：**无**（两年滚动记录内无黄牌或停业红牌记录）\n- **是否有严重违规**：**有，共 1 项严重违规**（另有 3 项一般违规）\n- **复检情况**：无后续复检记录（官方两年滚动数据窗口内仅查到上述 1 次检查）\n\n### 违规详情（共 4 项）\n1. **严重违规（K07）：热冷保温温度不当**（Proper hot and cold holding temperatures）\n   - 现场测得熟米饭 **120°F**、熟面条 **109°F**，未达到安全保温要求（须保持在 41°F 或以下，或 135°F 或以上）。负责人表示食物置于台面不到 2 小时，准备稍后加工。\n   - **现场整改（COS）**：已进行时间标记，要求在脱离温控后 4 小时内丢弃。\n2. **一般违规（K27）：食物分类与防护**\n   - 步入式冷藏库内，**生鸡肉存放在即食食品上方**，存在交叉污染风险（应将生肉置于即食食品下方）。\n3. **一般违规（K30）：食物储存容器未加盖**\n   - 干货储藏室内有散装食品**未加盖**（要求使用符合 NSF 标准且盖子紧闭的容器）。\n4. **一般违规（K38）：照明不足**\n   - 步入式冷冻库内**照明不足**。\n\n### 官方数据来源\n- [2025-09-02 官方检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAAUBGZ6J.pdf)\n- [Santa Clara 县官方查询门户（SCCDineOut）](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n\n> **提示**：官方数据仅反映历史检查当时的状况，不代表餐厅当前的实时卫生状态或营业状态；县级公开数据覆盖滚动两年窗口且可能存在更新滞后（如欲确认最新动态，可在 SCCDineOut 门户核实）。此外，由于该记录距离查询时已有一段时间，建议结合后续官方更新综合参考。",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 3648,
+      "cached_tokens": 0,
+      "output_tokens": 1580,
+      "thoughts_tokens": 893,
+      "tool_output_chars": 4428,
+      "latency_s": 13.45
+    },
+    {
+      "eval_id": "FP-017",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0303399"
+      ],
+      "answer": "以下是根据 **Santa Clara 县** 官方食品卫生检查记录查询到的 **10 Butchers Korean BBQ**（官方登记名：`10BUTCHERS KOREAN BBQ`）信息：\n\n- **地址**：595 E El Camino Real, Sunnyvale, CA 94087（官方 ID：`PR0303399`）\n- **最新牌子颜色**：**绿牌（Pass）**\n- **最新分数**：**81 分**（Santa Clara 县提供百分制评分）\n- **检查日期 / 类型**：**2026-01-23**（例行检查 / `ROUTINE INSPECTION`）\n- **复检情况**：在官方当前滚动两年的数据窗口内，**仅查到这一次检查记录**，暂无后续复检记录。\n\n---\n\n### 主要违规项（共 6 项，含 1 项关键违规）\n\n1. **【关键违规】洗手设施用品不足 / 损坏（K06）**\n   - *重大问题（MAJOR）*：员工洗手间洗手池的皂液器损坏且无其他肥皂，纸巾未放在纸巾架内。（现场临时处理：员工补充了按压瓶装肥皂，旁边也提供了纸巾卷。）\n   - *一般问题（MINOR）*：洗碗区洗手池缺少肥皂和纸巾（附近有另一处洗手池）。\n2. **冷藏温度偏高（K07，非关键）**\n   - 右侧步入式冷库中，熟牛肉和豆腐实测温度为 **45°F**（要求易腐/潜在危险食品保持在 **41°F 或以下**）。\n3. **非食品接触表面卫生（K33，非关键）**\n   - 女洗手间排气扇有灰尘堆积。\n4. **设备维护（K35，非关键）**\n   - 烹饪线下方双门冷藏柜的橡胶密封条损坏。\n5. **工具存放不当（K36，非关键）**\n   - 小菜间（banchan room）洗手池的皂液器上挂着蔬菜切片器（据员工称该皂液器已损坏）。检查员要求不得在洗手池存放任何工具。\n6. **缺少洗手提示标识（K47，非关键）**\n   - 所有员工洗手池均未张贴洗手提示标识。\n\n*检查员补充备注*：餐厅会向顾客说明生牛肉塔塔（Beef tartare）为生食且仅限堂食。\n\n---\n\n### 总体评价与参考建议\n这家店最近一次例行检查拿到了**绿牌（81 分）**，属于通过检查但扣分相对明显的情况，主要集中在**洗手设施维护/用品配备**和**冷藏温度略超标（45°F vs 41°F）**以及部分清洁与设备密封条老化问题上。由于目前没有后续复检记录，无法从公开数据确认上述问题是否已完成整改。\n\n---\n\n### 官方数据来源链接\n- **2026-01-23 检查报告（官方 PDF）**：[INSPECTIONREPORT_DAFFZ7GGV.pdf](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAFFZ7GGV.pdf)\n- **Santa Clara 县官方查询入口（SCCDineOut）**：[Facility Inspection Search](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n\n> *说明：Santa Clara 县公开数据覆盖滚动两年窗口，且可能存在更新延迟。历史检查结果仅反映检查当日情况，不代表门店当前实时卫生状况或营业状态；建议如需了解最新进展，可在上述官方查询入口复核。*",
+      "tool_calls": 2,
+      "skill_ref_reads": 0,
+      "turns": 3,
+      "input_tokens": 7402,
+      "cached_tokens": 867,
+      "output_tokens": 1975,
+      "thoughts_tokens": 1081,
+      "tool_output_chars": 6352,
+      "latency_s": 28.64
+    },
+    {
+      "eval_id": "FP-036",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0428103"
+      ],
+      "answer": "在 Santa Clara 县官方餐饮卫生检查数据库中，该店登记的英文名称为 **`THALAPAKATTI RESTAURANT`**（拼写为单 `p`，未包含 “Dindigul”）：\n\n* **地址**：252 RANCH DR, MILPITAS, CA 95035（官方许可编号：`PR0428103`）\n* **牌子颜色**：**绿牌（Pass）**\n* **检查分数**：**71 分**（Santa Clara 县采用百分制，虽通过获绿牌，但分数偏低）\n* **检查日期**：2025-11-12（常规检查 / Routine Inspection）\n* **复检情况**：在官方滚动两年数据窗口（2024-12-22 至 2026-12-19）内，**目前仅查到这一次检查记录，未见后续复检或新的常规检查记录**。\n\n---\n\n### 主要违规情况（共 10 项：1 项严重违规，9 项一般违规）\n\n#### 严重违规（Critical）— 1 项\n* **洗手设施配备不足且受阻（K06）**：洗碗区洗手池缺少皂液器，墙装纸巾机为空/无法使用；现场已临时放置一卷纸巾和按压式洗手液纠正（`[COS]`）。此外存在次要问题：洗碗区洗手池被地上堆放的锅具/设备部分挡住。\n\n#### 一般违规（重点及重复问题）— 9 项\n* **重复违规（Repeat Violation）**：\n  * **食品安全证缺失（K01）**：检查时无法提供员工的食品安全操作证（food handler cards）。\n  * **个人物品存放不当（K44）**：员工车钥匙放在备餐架上，紧挨着干净的外卖打包盒。\n  * *检查员特别备注：重复违规可能导致执法行动，包括办公室听证会（office hearings）。*\n* **手部卫生（K05）**：烹饪区一名员工用手摸鼻子后几分钟内未去洗手；经检查员提醒后现场去洗手纠正（`[COS]`）。\n* **热水温度不足（K21）**：三格水槽热水仅 100°F（标准 120°F，且从 93°F 升至 100°F 耗时数分钟），厨房洗手池温水为 90°F（标准 100°F）。\n* **食品与器具存放卫生**：\n  * **冷冻库食品落地（K30）**：步入式冷冻库内多个食品容器直接放在地上（规定需离地至少 6 英寸）。\n  * **自助区未加盖（K31）**：前台自助区的茴香糖（fennel candy）未加盖；现场已盖上纠正（`[COS]`）。\n  * **违规使用器具（K35）**：电饭煲内用一个小金属盘当勺子（应使用带柄的合规勺子以防交叉污染）。\n  * **抹布存放不当（K40）**：用过的抹布随意放在厨房各处备餐台上（未使用时应浸泡在消毒液中）。\n* **环境清洁（K45）**：烹饪区地面（尤其是烹饪设备下方/后方及灶台尽头卧式冰箱附近）有油脂和食物残渣堆积。\n\n检查员另外提醒：店内已备有 TPHC（以时间作为公共卫生控制）书面程序和时间标记，需在每日标记上注明日期；安装新设备前需向 Plan Check 提交申请。\n\n---\n\n### 总体评价与数据说明\n* **参考评价**：虽然餐厅在 2025 年 11 月拿到的是**绿牌**，但 **71 分偏低**，且暴露出较多基础卫生习惯问题（如洗手设施、员工手部卫生、热水温度不足、地面油污）及 **2 项重复违规**。如果您对后厨卫生细节比较在意，建议谨慎考量。\n* **数据滞后/范围提醒**：以上记录来自 Santa Clara 县公开数据的滚动两年窗口（数据发布日期：`2026-12-20`，最新检查收录至 `2026-12-19`）。该次检查距今已超过一年，历史记录不能代表餐厅当前的实际卫生或营业状况。\n\n### 官方数据来源链接\n* **官方检查报告 PDF（2025-11-12）**：[INSPECTIONREPORT_DAJICZDCL.pdf](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAJICZDCL.pdf)\n* **Santa Clara 县官方查询门户（SCCDineOut）**：[https://eservices.sccgov.org/FacilityInspection/Home/Search](https://eservices.sccgov.org/FacilityInspection/Home/Search)（可在门户中再次确认是否有更新记录）",
+      "tool_calls": 11,
+      "skill_ref_reads": 0,
+      "turns": 6,
+      "input_tokens": 29377,
+      "cached_tokens": 15454,
+      "output_tokens": 3068,
+      "thoughts_tokens": 1628,
+      "tool_output_chars": 21150,
+      "latency_s": 32.69
+    },
+    {
+      "eval_id": "FP-040",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0305052"
+      ],
+      "answer": "根据 Santa Clara County 官方卫生检查记录，这家店的注册信息为：\n\n- **官方名称**：CHUAN HAI SELF SELECTED DISH CASSEROLE RICE NOODLES\n- **地址**：1698 HOSTETTER RD # D, SAN JOSE, CA 95131（官方 ID：`PR0305052`）\n\n### 总体评价：目前为绿牌，但近期卫生问题反复，建议谨慎考虑\n\n该店**最新一次官方检查（2026-12-14 复检）为绿牌（Pass）**，但回顾 2026 年在现业主（CHUAN HAI RICE NOODLE LLC，2026-01-01 许可生效）经营期间的记录，**卫生状况波动较大、多次出现重大违规**：\n\n1. **2026 年 12 月**因投诉调查+常规检查吃到**黄牌**（洗手台被挡、发现来源未经批准的鸭血），4 天后复检拿回**绿牌**，但**自助区食材温度偏高仍未整改到位**。\n2. **2026 年 8 月**曾因严重虫害（活蟑螂、死蟑螂、疑似鼠粪）及多项重大违规被判 **27 分并勒令红牌停业**，随后经两次复检恢复绿牌。\n\n---\n\n### 现业主期间检查记录（2026 年至今，共 5 次）\n\n| 日期 | 检查类型 | 牌子 | 分数 | 重大违规数 | 官方报告 |\n| :--- | :--- | :--- | :--- | :--- | :--- |\n| **2026-12-14** | 复检 | **绿牌 (Pass)** | 无评分 | 0（但有未整改一般项） | [报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA76ZZY0F.pdf) |\n| **2026-12-10** | 常规检查（结合投诉调查） | **黄牌 (Conditional Pass)** | 无评分 | 2 项 | [报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA0E6RCL7.pdf) |\n| **2026-08-21** | 第二次复检（付费） | **绿牌 (Pass)** | 无评分 | 0 | [报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAFYCHVIO.pdf) |\n| **2026-08-20** | 首次复检 | **黄牌 (Conditional Pass)** | 无评分 | 0（仍有小飞虫） | [报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAFCTYXP0.pdf) |\n| **2026-08-19** | 常规检查 | **红牌停业 (Closure)** | **27 分** | 6 项 | [报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAAP5K0RF.pdf) |\n\n#### 主要违规与复检细节\n\n- **2026-12-10（黄牌）→ 2026-12-14（绿牌复检）**\n  - **已整改重大违规**：\n    - `K06` 洗手设施不足/受阻：厨房唯一可用的洗手台被餐桌挡住并盖住。12/14 复检确认洗手台已恢复使用，并备有洗手液和纸巾。\n    - `K15` 食材来源未经批准：厨房发现 1 盒未包装和 12 盒预包装鸭血，来源未经批准，被官方扣押并移入冷库封存。12/14 复检确认扣押鸭血仍原位存放，待联系 USDA 进一步跟进。\n  - **未整改项（需留意）**：\n    - `K07` 冷藏温度不当：12/10 自助区切好的豆皮温度为 **48°F**；12/14 复检时自助区三门备餐台内高风险食材仍在 **42°F–47°F** 之间（标准应 ≤ 41°F），原因是容器装得过满，检查员已要求限制在填充线以下。\n\n- **2026-08-19（红牌停业，27 分）→ 08-20（黄牌）→ 08-21（绿牌）**\n  - 08-19 常规检查共发现 **17 项违规（其中 6 项重大）**：\n    - **虫害停业（`K23`）**：备餐台墙面、米饭旁台面和保鲜膜容器内发现多只死蟑螂，保鲜膜容器内有 **1 只活蟑螂**；后仓干货区疑似发现鼠粪，另有果蝇。被立即勒令停业。\n    - **洗手与水系统（`K06`、`K21`、`K22`）**：前场洗手台无洗手液纸巾且关了热水，后场洗手台被堵且关水、无法排水；清洁池有积水并疑似出现幼虫。\n    - **温度控制（`K07`、`K09`）**：前场自助区多种食材高于 50°F，炉灶旁米线 63°F–67°F；汤在煮沸 2.5 小时后仍为 93°F。\n    - **其他一般违规**：员工食品从业卡不全、洗碗机氯消毒液浓度不足（25ppm，应 50ppm）、缺少生食/未全熟食品消费提示、不当解冻、酱料及食品未加盖、存放家用杀虫剂（Raid）、食材直接放冷库地面、冷藏环境温度 46°F 偏高且用纸箱垫架、无探针温度计、抹布放台面、多处水管漏水。\n  - **复检情况**：08/20 首次复检未再见活蟑螂/鼠类活动，提供了专业消杀报告，但仍有小飞虫，转为黄牌并获准复业；08/21 第二次复检确认汤已煮沸保温、前场备餐台加盖控温、米线放回冷藏、煎蛋改为现点现做，恢复绿牌。\n\n---\n\n### 换主前及变更许可时的历史参考（2025 年）\n\n2025-12-30 的报告明确标注为**变更店主（Ownership Change）**，新店名 `CHUAN HAI SELF-SELECTED DISH CASSEROLE RICE NOODLES`，新许可证自 **2026-01-01** 起生效：\n\n- **2025-12-30｜绿牌｜80 分**（换主审查，0 项重大违规，9 项一般违规，含干货区食物旁放置充气床垫和衣物、墙面破损、用碗作舀勺、食材放地面等）。[报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA7JP0Y8S.pdf)\n- *此前（旧业主期间）*：**2025-07-24 绿牌 67 分**（重复出现温度不当重大违规，[报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA4T26UOF.pdf)）；**2025-06-23 红牌停业 54 分**（因蟑螂侵扰、洗手台无水、鸡蛋温度 63°F 等，[报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DADJGHDRM.pdf)），**2025-06-25 复检绿牌复业**（[报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA0UHA0FA.pdf)）。\n\n---\n\n### 用餐小提醒与数据说明\n\n- 如果您打算去用餐，**建议避开常温/半冷藏状态放置过久的自助配菜**（该店多次被查出自助台冷藏温度超过 41°F），尽量选择**现煮滚烫的砂锅/热食**。\n- **数据说明**：以上信息来自 Santa Clara County 官方公开数据库（SCCDineOut，滚动两年窗口，查询时间：2026-12-22）。历史停业或违规记录不代表当前实时营业/卫生状况，官方数据也可能存在延迟，最新情况可直接在上述官方 PDF 报告或 SCCDineOut 平台核实。\n- **补充**：仅 2025-06-23 之前更早的一条历史记录在接口返回中被截断，未纳入上方列表。",
+      "tool_calls": 6,
+      "skill_ref_reads": 0,
+      "turns": 4,
+      "input_tokens": 18853,
+      "cached_tokens": 3367,
+      "output_tokens": 6021,
+      "thoughts_tokens": 3777,
+      "tool_output_chars": 42398,
+      "latency_s": 31.54
+    },
+    {
+      "eval_id": "FP-042",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0381238"
+      ],
+      "answer": "在 Santa Clara 县（San Jose）官方卫生检查记录中，未直接搜到带连字符和 \"Thai\" 的名称，但找到了一家名称高度匹配的门店，请先核对地址是否为你要去的店：\n\n- **官方登记名称**：TUKTUK CHICKEN & RICE（官方编号：`PR0381238`）\n- **地址**：5663 SNELL AV, SAN JOSE, CA 95123\n\n### 检查概况\n- **最新检查日期**：2025-07-10（常规检查 / ROUTINE INSPECTION）\n- **牌子颜色**：**绿牌（Pass）**\n- **分数**：**83 分**（满分 100，Santa Clara 县提供数字评分）\n- **严重违规（Critical）**：**0 项**\n- **一般违规（非严重）**：共 **7 项**\n- **复检情况**：目前官方数据中**暂无后续复检或更新的检查记录**（仅查到 2025-07-10 这一条记录）。\n\n### 主要违规明细（2025-07-10）\n虽然没有严重违规项并获得了绿牌，但这次检查分数为 83 分，发现了一些需要留意的卫生操作与设施细节：\n\n1. **K01｜食品安全资质**：厨师未能出示有效的食品安全员证（Food handler card）。\n2. **K14｜餐具消毒浓度不足**：三格水槽的含氯消毒液浓度仅测得 **25 ppm**（规定需至少达到 100 ppm 并接触 30 秒，或使用 200 ppm 季铵盐溶液接触 60 秒）。\n3. **K21｜洗手热水温度偏低**：洗手间洗手池长时间放水后，温水温度仅为 **89°F**（规定最低需达到 100°F）。\n4. **K30｜食品存放不规范**：部分食品容器和设备直接放在地面上（规定应离地至少 6 英寸以防污染）。\n5. **K35｜使用未经认证的设备**：厨房使用了一个未经认证（unapproved）的冰桶/冷藏箱（ice chest），里面加冰和水来冷却大量熟鸡肉（规定设备须通过 ANSI 认可的认证，如 NSF 等）。\n6. **K36｜器具存放与使用不当**：\n   - 散装食品容器中使用“碗”代替舀勺（应使用带手柄的勺子且手柄不直接接触食品）；\n   - 刀具的工作端（刀刃）存放在备餐设备与桌子之间，容易受到污染。\n7. **K44｜个人物品混放与防虫漏洞**：\n   - 发现员工的饮料、外套、钥匙和手机放在食品制备台面及食品容器上；\n   - 后门纱门有缝隙，未能有效防止害虫进入或滋生（要求缝隙不得大于 1/4 英寸）。\n\n### 官方数据来源与提示\n- **2025-07-10 检查报告（官方 PDF）**：[INSPECTIONREPORT_DAT8ZB11V.pdf](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAT8ZB11V.pdf)\n- **Santa Clara 县官方查询入口（SCCDineOut）**：[SCCDineOut 检索页面](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n\n**温馨提示**：以上仅代表 2025-07-10 的历史检查结果，不能等同于当前实时卫生或营业状态；此外，Santa Clara 县官方数据为滚动两年窗口且更新可能存在延迟。如果你要找的不是 `5663 Snell Ave` 这家店，可以提供具体街道地址，我再帮你进一步核实。",
+      "tool_calls": 4,
+      "skill_ref_reads": 0,
+      "turns": 5,
+      "input_tokens": 14561,
+      "cached_tokens": 3489,
+      "output_tokens": 2319,
+      "thoughts_tokens": 1346,
+      "tool_output_chars": 8821,
+      "latency_s": 30.15
+    },
+    {
+      "eval_id": "FP-003",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0303419"
+      ],
+      "answer": "根据圣克拉拉县（Santa Clara County）官方食品安全检查记录，为您查询到 **Mrs. Fields**（官方注册名：`MRS FIELDS`，编号：`PR0303419`）的检查历史。\n\n> **地址说明**：您提供的是 `855 Stevens Creek Blvd Ste 1096`，官方记录中的地址为 **`2855 STEVENS CREEK BL # 1096, SANTA CLARA, CA 95050`**（Westfield Valley Fair），请核对是否为您要查询的门店。\n\n---\n\n### 总结结论\n**近期确实出现过严重违规并一度被勒令停业，但随后已通过复检并获准恢复营业：**\n- **2026-10-08（常规检查）**：**红牌（Closure / 停业）**，**76 分**，包含 **2 项严重违规**（最主要是严重鼠患及洗手设施缺失/受阻）。\n- **2026-10-13（复检）**：**绿牌（Pass / 合格）**，无评分，无违规。检查员确认已完成害虫防治及各项整改，**准予恢复营业**。\n- **2025-10-23（常规检查）**：**绿牌（Pass / 合格）**，**94 分**，0 项严重违规。\n\n> **提示**：过去的红牌停业记录**不代表目前仍在停业**；官方历史数据反映的是当时检查时的状况，不代表门店当前实时卫生情况。\n\n---\n\n### 详细检查记录（按时间倒序）\n\n#### 1. 2026-10-13 — 复检（FOLLOW-UP INSPECTION）\n- **牌子颜色**：🟢 绿牌（Pass / 合格）\n- **分数**：无（复检不计分）\n- **严重违规**：0 项（无违规）\n- **复检情况**：\n  - 针对 2026-10-08 因鼠患停业的后续复检。\n  - 已完成持证害虫防治服务；2026-10-13 的最新防治报告显示检查时**未发现害虫活动**。\n  - 已完成重开检查表要求：全面清洁与消毒、更换缺失的天花板板材并封堵害虫入侵通道、丢弃受污染食品、整理储藏区并清理多余杂物。\n  - 此前发现的洗手池受阻/缺物资、缺少季铵盐（Quaternary ammonium）消毒测试纸等问题也已确认整改到位。\n  - **结论**：获准恢复营业（okay to resume operations）。\n- **官方报告**：[2026-10-13 检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DALVKWDUL.pdf)\n\n#### 2. 2026-10-08 — 常规检查（ROUTINE INSPECTION）\n- **牌子颜色**：🔴 红牌（Closure / 停业）\n- **分数**：**76 分**\n- **严重违规**：**2 项**（共 6 项违规）\n- **严重违规明细（Critical）**：\n  1. **`K23` — 鼠患/虫害（No rodents, insects, birds, or animals）**：在后部干货储藏区的货架下方、食品包装箱顶部、糖霜容器盖子上及地面上发现**干湿小鼠及大鼠粪便和干尿渍**。检查员拍照取证并通知主管，要求门店**立即停业**，须提交签字的整改清单和持证害虫防治报告并通过复检后方可重新营业。\n  2. **`K06` — 洗手设施物资与畅通（Adequate handwash facilities supplied, accessible）**：\n     - *严重（MAJOR）*：服务区洗手池缺少洗手液和纸巾（负责人当场补充）。\n     - *轻微（MINOR）*：后厨三格水槽旁的洗手池被清洁剂瓶子和拖把头遮挡（已指示移开）。\n- **其他一般违规明细（Non-critical）**：\n  3. **`K33` — 非食品接触表面清洁**：服务区、后厨三格水槽与冷藏柜下方及后部储藏区地面积聚大量灰尘和杂物。\n  4. **`K34` — 消毒液测试纸**：现场无可用季铵盐消毒测试纸；负责人用氯气测试纸检测季铵盐消毒液，找到的季铵盐测试纸已过时/变色且无有效日期。\n  5. **`K38` — 照明不足**：服务柜台旁通风罩下备餐/烹饪区及后部储藏区十分昏暗，多个灯泡不亮（据负责人称已坏至少一周）。\n  6. **`K45` — 天花板缺失损坏**：后部多处天花板板材缺失或损坏（清洁池上方、步入式冷冻库门上方及干货货架上方）。\n- **官方报告**：[2026-10-08 检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DALIQCMHD.pdf)\n\n#### 3. 2025-10-23 — 常规检查（ROUTINE INSPECTION）\n- **牌子颜色**：🟢 绿牌（Pass / 合格）\n- **分数**：**94 分**\n- **严重违规**：0 项（共 2 项一般违规）\n- **一般违规明细**：\n  1. **`K06` — 洗手设施物资**：卫生间及厨房纸巾分配器缺少纸巾。\n  2. **`K21` — 热水温度**：三格水槽热水温度为 114°F（要求维持在 120°F 或以上）。\n- **官方报告**：[2025-10-23 检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DADE9HZDF.pdf)\n\n---\n\n### 数据来源与范围说明\n- **数据源**：圣克拉拉县公共卫生检查数据库（仅覆盖**滚动两年内**的历史记录，数据每日更新，但可能存在延迟；仅反映上述 3 次检查记录）。\n- **官方查询门户**：[Santa Clara County Facility Inspection Search (SCCDineOut)](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n- **数据抓取时间**：2026-12-22。如需核实最新营业状态或后续检查，建议直接前往 SCCDineOut 官网查询。",
+      "tool_calls": 3,
+      "skill_ref_reads": 0,
+      "turns": 3,
+      "input_tokens": 7936,
+      "cached_tokens": 0,
+      "output_tokens": 3610,
+      "thoughts_tokens": 1997,
+      "tool_output_chars": 12615,
+      "latency_s": 19.39
+    },
+    {
+      "eval_id": "FP-007",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0432138"
+      ],
+      "answer": "根据圣克拉拉县（Santa Clara County）官方食品卫生检查记录，为您查询到 **MAD YOLKS**（`1087 MERIDIAN AV # 40, SAN JOSE, CA 95125`，官方编号 `PR0432138`）的检查情况如下：\n\n### 一、 最近检查概览\n在圣克拉拉县覆盖滚动两年窗口（rolling two years）的官方数据库中，目前**仅有 1 次**检查记录：\n* **检查日期**：2025-11-04\n* **检查类型**：常规检查（Routine Inspection）\n* **牌子颜色 / 结果**：**绿牌（Pass / 通过）**\n* **卫生评分**：**86 分**\n* **严重违规数量**：**1 项**（另有 3 项一般违规）\n\n---\n\n### 二、 违规明细\n\n#### 1. 严重违规（Critical，1 项）\n* **K08 — 时间控制手段、程序与记录**（*Time as a public health control; procedures & records*）\n  * **发现问题**：在厨房备餐台测得炸薯条（french fries）和土豆丸子（tatter tots）的存放温度在 **76°F – 88°F** 之间。经营者表示这些潜在危险食品（PHFs）采用“时间控制”（TPHC），但现场未见任何时间记录、标记或计时器。\n  * **整改要求**：若仅采用时间而非温度作为公共卫生控制手段，必须标注食品移出温控的时间，超过 4 小时未食用或售出须予以丢弃，并需随时提供书面操作程序供查验。\n  * **现场处理（COS）**：检查员已当场指示经营者在备餐台对相关食品进行时间标记。\n\n#### 2. 一般违规（Non-critical，3 项）\n* **K30 — 食品存放**（*Food storage: food storage containers identified*）\n  * 后方储藏区发现袋装大米和油直接放在地上。按官方备注要求，食品应至少离地 **7 英寸**存放。\n* **K36 — 餐具/器具的存放与使用**（*Equipment, utensils, linens: Proper storage and use*）\n  * 后方储藏区的散装食品桶内，勺子手柄直接接触到食品。要求妥善放置勺柄，避免接触食品造成污染。\n* **K44 — 个人物品存放**（*Premises clean, in good repair; Personal/chemical storage; Adequate vermin-proofing*）\n  * 后方储藏区发现员工背包放在地上；现场虽有储物柜，但尺寸放不下该背包。要求提供并合理使用储物柜或其他合适设施收纳员工衣物及个人物品。\n\n#### 3. 检查员额外备注\n* 现场观察到一台平底煎台（flat top）放置在机械排油烟罩范围之外（当时未在使用）。检查员提醒：一旦启用，必须确保所有烹饪设备位于机械排油烟罩下方。\n\n---\n\n### 三、 复检情况\n* 官方记录中目前**没有后续复检记录**（仅此一次 2025-11-04 的常规检查）。其中唯一的严重违规项（K08）已在检查现场进行了整改指导（COS）。\n\n---\n\n### 四、 官方数据来源\n* **2025-11-04 检查报告（PDF）**：[INSPECTIONREPORT_DAH07CLA0.pdf](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAH07CLA0.pdf)\n* **圣克拉拉县官方查询门户**：[SCCDineOut / Facility Inspection Search](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n\n> **温馨提示**：以上为官方历史检查记录，不能直接代表该餐厅目前的实时卫生状况或营业状态。圣克拉拉县数据源覆盖滚动两年窗口，且可能存在一定延迟，建议结合官方门户核实最新情况。",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 3823,
+      "cached_tokens": 0,
+      "output_tokens": 2173,
+      "thoughts_tokens": 1228,
+      "tool_output_chars": 5000,
+      "latency_s": 13.17
+    },
+    {
+      "eval_id": "FP-008",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0434441"
+      ],
+      "answer": "根据圣塔克拉拉县（Santa Clara County）的官方卫生检查记录，位于 San Jose 的 **RAMEN TAKUMI**（`2223 BUSINESS CL # 20, SAN JOSE, CA 95128`，官方编号：`PR0434441`）最近 **3 次检查均通过（绿牌），且均无严重违规（critical violation）**。\n\n---\n\n### 总体结论\n* **是否有严重违规？** **没有。** 近两年内的 3 次检查中，官方标记的严重违规数量均为 **0 项**。\n* **复检/停业情况：** 记录中**没有复检（reinspection）或停业（closure）记录**，全部为常规检查（Routine Inspection）。\n* **分数趋势：** 2025 年 2 月 **91 分** → 2025 年 8 月 **97 分** → 2026 年 1 月 **83 分**（近期分数虽有所下降，但仍为绿牌通过，且全部问题均为非严重违规）。\n\n---\n\n### 历次检查详情\n\n#### 1. 2026-01-27（最近一次）｜常规检查\n* **牌子颜色：** 绿牌（Pass / G）\n* **分数：** **83 分**\n* **严重违规：** 无（0 项）\n* **主要非严重违规（共 7 项）：**\n  1. **K01（食品安全资质）：** 无法当场提供员工的食品从业卡（food handler cards）供查阅。\n  2. **K05（洗手规范）：** 有员工用肥皂洗手仅约 5 秒（标准至少 10–15 秒）。*检查期间已改正（Corrected）。*\n  3. **K06（洗手设施）：** 厨房一处洗手池缺少洗手液分配器，擦手纸盒已空。*检查期间已改正（Corrected）。*\n  4. **K34（消毒检测）：** 缺少氯消毒剂试纸（chlorine test strip）。\n  5. **K35（设备合规）：** 前方洗手池旁的推车上放有一台未获认证的小型台式炸炉。*检查期间已移除。*\n  6. **K36（设备清洁/存放）：** 微波炉下方台面有碎屑堆积。\n  7. **K38（通风清洁）：** 抽油烟机及滤网有油脂堆积，需要清洁。\n* **官方报告：** [2026-01-27 检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAKTAIVPN.pdf)\n\n#### 2. 2025-08-08｜常规检查（含所有权变更现场评估）\n* **牌子颜色：** 绿牌（Pass / G）\n* **分数：** **97 分**\n* **严重违规：** 无（0 项）\n* **主要非严重违规（共 1 项）：**\n  1. **K21（冷热水供应）：** 洗手间预混水龙头水温偏低，为 80°F（标准应为 100°F–108°F）。\n* **备注：** 此次检查同时记录了所有权变更现场评估（业主：Takumi, Inc.），允许营业（许可证有效期 2025-09-01 至 2026-08-31），并要求按期取得食品安全经理证书和员工食品从业卡。\n* **官方报告：** [2025-08-08 检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA0SKQS3A.pdf)\n\n#### 3. 2025-02-17｜常规检查\n* **牌子颜色：** 绿牌（Pass / G）\n* **分数：** **91 分**\n* **严重违规：** 无（0 项）\n* **主要非严重违规（共 4 项）：**\n  1. **K06（洗手设施）：** 后方洗手池被存放的容器阻挡。\n  2. **K27（食品防交叉污染/分区）：** 在正在使用的洗碗池和洗手池处进行食品准备（只能在核准区域备餐）。\n  3. **K30（食品储存）：** 步入式冷藏库内有敞口的大宗食品容器（需使用带紧盖的 NSF 认证容器）。\n  4. **K40（抹布使用与存放）：** 准备台上放置了湿的/已使用的抹布（不用时应浸泡在合规浓度的消毒液中）。\n* **官方报告：** [2025-02-17 检查报告 PDF](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAWPKYBB8.pdf)\n\n---\n\n### 数据说明与来源\n* **官方查询门户：** [Santa Clara County SCCDineOut](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n* **提示：** 以上为历史检查记录，不能作为餐厅当前实时卫生状况或营业状态的保证；圣塔克拉拉县公开数据覆盖滚动两年的时间窗口且可能存在更新滞后，如需确认最新情况可前往官方门户核对。",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 4740,
+      "cached_tokens": 0,
+      "output_tokens": 2297,
+      "thoughts_tokens": 1041,
+      "tool_output_chars": 8640,
+      "latency_s": 16.37
+    },
+    {
+      "eval_id": "FP-010",
+      "routed_county": "santa_clara",
+      "matched_ids": [
+        "scc:PR0360684"
+      ],
+      "answer": "已查到位于 **San Jose** 的 **Andersen Bakery**（官方登记名：`ANDERSEN BAKERY`，地址：`925 BLOSSOM HILL RD # 1401, SAN JOSE, CA 95123`，Santa Clara 县，编号：`PR0360684`）最近 **5 次**官方卫生检查记录（还有更早的历史记录未展开）。\n\n### 总体结论\n* **最近一次检查（2026-08-04）**：**绿牌（通过）**，**无严重违规**，仅有 1 项一般违规（备餐区出现疑似果蝇的小飞虫）。\n* **历史严重违规与停业记录**：在 **2025 年**曾出现过 **1 次红牌停业**（鼠粪等问题）和 **1 次严重违规**（拖把池堵塞积水），但**均已在随后的复检中通过并恢复绿牌**。历史停业记录不代表当前停业状态。\n\n---\n\n### 检查记录明细（按时间倒序）\n\n#### 1. 2026-08-04｜例行检查（针对害虫活动的有限检查）\n* **牌子颜色**：**绿牌**（Pass / 通过）\n* **分数**：该条记录未提供分数\n* **严重违规**：0 项\n* **一般违规**：\n  * **K23（虫害控制）**：备餐区观察到疑似果蝇的小飞虫。\n* **备注**：负责人表示每月做一次虫害防治，但检查当时无法提供虫害防治报告，并表示将通过邮件补发。\n* **官方报告**：[2026-08-04 PDF 报告](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAYZSEPAQ.pdf)\n\n#### 2. 2025-11-18｜复检（Follow-up）\n* **牌子颜色**：**绿牌**（Pass / 通过）\n* **分数**：该条记录未提供分数\n* **违规情况**：**无严重违规，无一般违规**（2025-11-14 的问题已完成复检）。\n* **官方报告**：[2025-11-18 PDF 报告](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DATGAQQ4N.pdf)\n\n#### 3. 2025-11-14｜例行检查（含所有权变更审查）\n* **牌子颜色**：**绿牌**（Pass / 通过）\n* **分数**：**81 分**\n* **严重违规（1 项）**：\n  * **K22（污水与废水处理）**：清洁池/拖把池（Janitorial sink）排水不畅、池内积水。\n* **一般违规（4 项）**：\n  * **K23**：备餐区发现疑似果蝇的小飞虫。\n  * **K35**：三门冷藏柜故障（当时用于存放薯片）；机械洗碗机故障（负责人称不使用）。\n  * **K41**：三格水槽水龙头在关闭时仍漏水。\n  * **K44**：拖把未悬挂晾干，周围无拖把挂钩。\n* **备注与后续**：本次同时记录了**所有权变更**（新店主：`Hans Bakery LLC`，新许可证有效期 `2025-12-01` 至 `2026-11-30`）；**4 天后（2025-11-18）复检通过，无违规**。\n* **官方报告**：[2025-11-14 PDF 报告](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DAMRVCIAA.pdf)\n\n#### 4. 2025-08-20｜收费复检（Follow-up）\n* **牌子颜色**：**绿牌**（Pass / 通过）\n* **分数**：该条记录未提供分数\n* **违规情况**：**无严重违规，无一般违规**。\n* **备注**：这是针对 2025-08-19 检查与首次复检后的收费复检。负责人已提交核对清单及持牌虫害防治公司报告，各项卫生与预防措施均已核实完成。违规通知（Notice of violation）当时在走流程中。\n* **官方报告**：[2025-08-20 PDF 报告](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DA4NHBSAZ.pdf)\n\n#### 5. 2025-08-19｜例行检查（发生于 2025 年 11 月变更所有权之前）\n* **牌子颜色**：**红牌**（Closure / 责令立即停业）\n* **分数**：**76 分**\n* **严重违规（2 项）**：\n  * **K23（鼠害）**：在故障冷藏柜后方、热水器顶部、干货储藏架沿墙及下方、三格水槽沿墙及下方、三格水槽沥水板上均发现**鼠粪**，因此被要求立即停业，须提交签字的重新营业核对清单及持牌虫害防治报告方可重开。\n  * **K08（时间控制）**：前厅展示柜中需按时间控制的糕点未按规定标注时间（现场已补标，后因停业放回步入式冷藏间）。\n* **一般违规（4 项）**：\n  * **K35**：三门冷藏柜故障（内存放干货），易成为害虫藏身处。\n  * **K36**：散装糖容器的勺柄直接接触糖。\n  * **K40**：备餐区抹布未妥善存放；抹布桶消毒液氯浓度测得为 **0 ppm**（未达标）。\n  * **K44**：拖把放在地板上，缺乏挂钩或晾干架。\n* **后续**：**次日（2025-08-20）复检通过，恢复绿牌**。\n* **官方报告**：[2025-08-19 PDF 报告](https://stgencep.sccgov.org/sccdineout/INSPECTIONREPORT_DASQ7Z3BC.pdf)\n\n---\n\n### 数据来源与提示\n* **官方查询门户**：[Santa Clara County SCCDineOut 检索页面](https://eservices.sccgov.org/FacilityInspection/Home/Search)\n* **数据说明**：以上记录抓取于 `2026-12-22`。Santa Clara 县开放数据仅覆盖滚动两年窗口，且可能存在更新延迟；历史检查结果仅反映检查当时的状况，不代表门店此刻的实时卫生或营业状态。如需最新状态，建议同时核对 SCCDineOut 官方门户。",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 5922,
+      "cached_tokens": 0,
+      "output_tokens": 3526,
+      "thoughts_tokens": 1906,
+      "tool_output_chars": 13302,
+      "latency_s": 16.18
+    },
+    {
+      "eval_id": "FP-002",
+      "routed_county": "alameda",
+      "matched_ids": [
+        "ala:FA0304685"
+      ],
+      "answer": "根据 Alameda County 官方公开卫生检查记录，Fremont 的 **PINEAPPLE KING BAKERY**（官方编号：`FA0304685`）情况如下：\n\n* **地址**：`46827 WARM SPRINGS BLVD 101, FREMONT, CA 94539`\n* **总体结论**：现有记录中的 **3 次检查全部为绿牌（Pass / G）**，**没有黄牌（Conditional Pass）或红牌（Closure）记录**。\n* **评分**：**无数字评分**（Alameda County 不提供卫生分数，仅 Santa Clara County 提供分数）。\n* **是否有严重违规**：Alameda County 的公开数据**不提供 major/minor（严重/轻微）标记**，也不含检查员评语，因此**无法直接确认各项违规是否被判定为严重违规**。但从文字内容看，2026-02-04 曾记录有两条涉及“食品接触表面清洁与消毒”的违规，在之后 2026-06-03 的检查中未再出现。\n\n---\n\n### 历次检查记录（从新到旧）\n\n1. **2026-06-03**（代码：`service code 111`）— **绿牌（G / pass）**\n   * `Signs posted last inspection report available`（标牌张贴 / 上次检查报告可供查阅相关）\n\n2. **2026-02-04**（代码：`service code 111`）— **绿牌（G / pass）**\n   * `Food contact surfaces: clean and sanitized`（食品接触表面：清洁与消毒）× 2 条\n   * `Signs posted last inspection report available`（标牌张贴 / 上次检查报告可供查阅相关）\n\n3. **2025-03-24**（代码：`service code 111`）— **绿牌（G / pass）**\n   * `Equipment/Utensils - approved installed clean g`（设备/器具：合规、安装、清洁等——原文被截断）\n   * `Floors, walls and ceilings: built, maintained, and`（地板、墙壁和天花板：建造与维护等——原文被截断）\n\n---\n\n### 复检情况\n* Alameda County 开放数据**不区分检查类型**（仅标注 `service code 111`），因此无法明确判断哪些属于常规检查、哪些属于复检。\n* 现有记录中未出现黄牌/红牌后的复检记录。另外，2026-02-04 的食品接触表面违规未在 2026-06-03 的记录中重复出现。\n\n---\n\n### 数据局限与更新提示（请留意）\n* **数据可能滞后 / 缺失近期记录**：Alameda County 该开放数据层的最后编辑时间为 `2026-12-21`，但全县最新检查记录仅更新至 **`2026-07-02`**（覆盖范围：`2024-12-23` 至 `2026-07-02`），此后的近期检查可能尚未录入。\n* **仅显示有违规的检查**：零违规的干净检查不会出现在此开放数据列表中。\n* **违规文本被截断**：官方公开层会将每条违规描述截断到约 50 个字符，且不包含严重程度标识。\n* **官方查询渠道说明**：提示信息显示该县在软件迁移期间暂停了在线结果更新；如需核实最新检查结果，可致电 Alameda County Environmental Health：**510-567-6700**。\n\n### 官方数据来源\n* Alameda County Food Safety Program Inspection Results（上述 2025-03-24、2026-02-04、2026-06-03 检查记录来源）：\n  [https://health.alamedacountyca.gov/program/food-safety-program-inspection-results/](https://health.alamedacountyca.gov/program/food-safety-program-inspection-results/)",
+      "tool_calls": 2,
+      "skill_ref_reads": 0,
+      "turns": 3,
+      "input_tokens": 6470,
+      "cached_tokens": 946,
+      "output_tokens": 2058,
+      "thoughts_tokens": 1080,
+      "tool_output_chars": 6144,
+      "latency_s": 14.52
+    },
+    {
+      "eval_id": "FP-004",
+      "routed_county": "alameda",
+      "matched_ids": [
+        "ala:FA0308232",
+        "ala:FA0309791",
+        "ala:FA0330083"
+      ],
+      "answer": "根据阿拉米达县（Alameda County）的官方公开食品检查记录，Livermore 目前共查到 **3 家 Subway 分店**。其中 **2 家有过黄牌（Conditional Pass）记录**，后来均已转为绿牌；**1 家无黄牌记录**。\n\n> **重要说明：**\n> - 阿拉米达县**不提供数字分数**（仅圣克拉拉县有分数）。\n> - 官方开放数据**不标注“严重/轻微（Major/Minor）”违规等级**，因此无法直接给出官方的严重违规判定；以下列出的是具体违规项（官方数据将每条违规文本截断至约 50 个字符，且无检查员备注）。\n> - 该数据**仅包含有至少 1 项违规的检查记录**（零违规检查不会显示）。\n\n---\n\n### 一、各分店情况总览\n\n| 分店名称与地址 | 官方 ID | 记录中是否曾获黄牌 | 最新记录日期 | 最新牌子 |\n|---|---|---|---|---|\n| **SUBWAY #43027**<br>889 Airway Blvd #B, Livermore, CA 94551 | FA0309791 | **是**（2026-02-24） | 2026-03-09 | **绿牌** |\n| **SUBWAY**<br>101 E Vineyard Ave #131, Livermore, CA 94550 | FA0308232 | **是**（2025-02-24） | 2025-03-10 | **绿牌** |\n| **SUBWAY #69104**<br>3022 W Jack London C2, Livermore, CA 94551 | FA0330083 | **否** | 2026-03-05 | **绿牌** |\n\n---\n\n### 二、详细检查记录与主要违规\n\n#### 1. SUBWAY #43027（889 Airway Blvd #B）— **曾获黄牌，违规项较多**\n- **2026-03-09｜绿牌（G / pass）**（service code 131，黄牌后 13 天的后续检查）\n  - 共记录 **12 条违规**，较值得关注的项包括：\n    - 扣押/查封：`Impoundment`（数据无备注，无法确认扣押的是食品还是设备）\n    - 热/冷保温温度：`Proper hot and cold holding temperatures`（记录 2 次）\n    - 以时间作为食品安全控制的程序及记录：`Time as a public health control procedures & reco`\n    - 冷热水供应：`Hot and cold water available`\n  - 其他违规：食品安全知识/经理认证（`Demonstration of knowledge food manager certifica`）、设备与餐具清洁维护、餐具及布草存放使用、通风与照明、管道防回流装置、场所防虫鼠及物品摆放、地面墙面天花板维护。\n- **2026-02-24｜黄牌（Y / conditional_pass）**（service code 111）\n  - 共记录 **9 条违规**，较值得关注的项包括：\n    - 虫鼠/动物相关：`No rodents, insects, birds, or animals`（记录 2 次）\n    - 热/冷保温温度：`Proper hot and cold holding temperatures`\n    - 洗手设施供应与可及性：`Adequate handwashing facilities supplied & accessi`\n  - 其他违规：食品安全知识/经理认证、设备与餐具清洁维护、通风与照明、管道防回流装置、场所防虫鼠及物品摆放。\n- **2025-04-03｜绿牌（G / pass）**（service code 111）\n  - 共 **3 条违规**：食品安全知识/经理认证、通风与照明、管道防回流装置。\n\n---\n\n#### 2. SUBWAY（101 E Vineyard Ave #131）— **曾获黄牌，已复检转绿**\n- **2025-03-10｜绿牌（G / pass）**（service code 131，黄牌后 14 天的后续检查）\n  - 共 **4 条违规**：\n    - 设备与餐具清洁维护：`Equipment/Utensils - approved installed clean g`\n    - 管道防回流装置：`Plumbing proper backflow devices`\n    - 场所防虫鼠及物品摆放：`Premises personal/cleaning items vermin-proofing`\n    - 地面、墙面和天花板维护：`Floors, walls and ceilings: built, maintained, and`\n- **2025-02-24｜黄牌（Y / conditional_pass）**（service code 111）\n  - 共 **6 条违规**，较值得关注的项包括：\n    - 热/冷保温温度：`Proper hot and cold holding temperatures`\n    - 污水和废水处理：`Sewage and wastewater properly disposed`\n    - 冷冻食品解冻方法：`Approved thawing methods used, frozen food`\n  - 其他违规：设备与餐具清洁维护、场所防虫鼠及物品摆放、地面墙面天花板维护。\n\n---\n\n#### 3. SUBWAY #69104（3022 W Jack London C2）— **无黄牌记录**\n- **2026-03-05｜绿牌（G / pass）**（service code 111）\n  - 共 **7 条违规**，较值得关注的项包括：\n    - 热/冷保温温度：`Proper hot and cold holding temperatures`\n    - 热保温再加热程序：`Proper reheating procedures for hot holding`\n  - 其他违规：食品安全知识/经理认证、设备餐具及布草存放使用、管道防回流装置、卫生间设施、地面墙面天花板维护。\n- **2025-05-01｜绿牌（G / pass）**（service code 111）\n  - 共 **2 条违规**：设备餐具及布草存放使用、卫生间设施。\n\n---\n\n### 三、小结建议\n- 如果你关注“是否有黄牌或较需留意的违规”：**889 Airway Blvd #B（#43027）** 在 2026 年 2 月拿到黄牌（含虫鼠/动物相关记录），3 月转绿牌但仍有扣押（Impoundment）、冷热保温和冷热水等 12 条记录；**101 E Vineyard Ave #131** 在 2025 年 2 月拿到黄牌（含污水、保温、解冻问题），半个月后转绿牌且剩余问题偏设施维护；**3022 W Jack London C2（#69104）** 记录中一直为绿牌，无黄牌记录。\n\n### 四、数据来源与时效提示\n- **官方查询门户：** https://health.alamedacountyca.gov/program/food-safety-program-inspection-results/\n- **数据时效提示：** 阿拉米达县开放数据图层虽标注最后编辑于 `2026-12-21`，但全县最新检查日期仅停留在 **`2026-07-02`**（覆盖范围：`2024-12-23` 至 `2026-07-02`），近期检查记录可能缺失。县府在软件迁移期间暂时暂停了在线结果查询，如需核实最新检查结果，可致电阿拉米达县环境卫生部门：**510-567-6700**。\n- 注：官方未提供单店直达报告链接，以上记录均来自阿拉米达县官方 ArcGIS 公开数据接口及上述官方门户。",
+      "tool_calls": 2,
+      "skill_ref_reads": 0,
+      "turns": 3,
+      "input_tokens": 10001,
+      "cached_tokens": 1988,
+      "output_tokens": 4140,
+      "thoughts_tokens": 2311,
+      "tool_output_chars": 14069,
+      "latency_s": 18.98
+    },
+    {
+      "eval_id": "FP-056",
+      "routed_county": "alameda",
+      "matched_ids": [
+        "ala:FA0308686"
+      ],
+      "answer": "根据 Alameda 县官方卫生检查开放数据，Fremont 的 **GOURMET HOUSE** 检查情况如下：\n\n### 基本信息\n- **餐厅名称**：GOURMET HOUSE（官方 ID：`FA0308686`）\n- **地址**：46875 WARM SPRINGS BLVD #A, FREMONT, CA 94539\n- **数字评分**：**无**（Alameda 县不提供数字分数，仅 Santa Clara 县提供）\n\n---\n\n### 核心问题解答\n1. **有黄牌吗？**  \n   在现有公开记录中，**没有黄牌（conditional pass）或红牌（closure）记录**：\n   - **2025-02-05**：**绿牌（通过，`pass` / 代码 `G`）**\n   - **2025-12-03**：**结果未知（`unknown`，开放数据未标注牌子颜色）**\n\n2. **有严重违规吗？**  \n   Alameda 县的开放数据**不包含严重/轻微（critical / major / minor）标记**，也不含检查员评语，且违规文本会被截断至约 50 个字符，因此**无法从官方数据直接确认某项是否被判定为“严重违规”**。  \n   但从违规类别来看，2025-02-05 曾记录到 **冷热保温温度控制**、**食品接触表面清洁与消毒** 以及 **食品经理认证/知识展示** 等相对关键的食品安全项（具体程度以官方完整报告为准）；到 2025-12-03 则只记录了 1 项墙地面/天花板维护问题。\n\n---\n\n### 详细检查记录（按时间倒序）\n\n#### 1. 2025-12-03（service code 111）\n- **牌子 / 结果**：未知（开放数据未标注颜色/结果）\n- **记录违规（1 项，原文已截断）**：\n  - `Floors, walls and ceilings: built, maintained, and`（地面、墙壁和天花板：建造、维护及……）\n\n#### 2. 2025-02-05（service code 111）\n- **牌子 / 结果**：**绿牌（通过，`G`）**\n- **记录违规（8 项，原文已截断）**：\n  - `Demonstration of knowledge food manager certifica`（食品安全知识展示 / 食品经理认证……）\n  - `Proper hot and cold holding temperatures`（适当的冷食和热食保温温度）\n  - `Food contact surfaces: clean and sanitized`（食品接触表面：清洁和消毒）\n  - `Nonfood-contact surfaces clean`（非食品接触表面清洁）\n  - `Equipment, utensils and linens: storage and use`（设备、餐具和布草：存放与使用）\n  - `Adequate ventilation and lighting designated area`（指定区域的充足通风与照明）\n  - `Wiping cloths: properly used and stored`（擦拭布：正确使用和存放）\n  - `Floors, walls and ceilings: built, maintained, and`（地面、墙壁和天花板：建造、维护及……）\n\n---\n\n### 复检情况\n- 官方开放数据**未提供明确的检查类型字段**（仅标注为 `service code 111`），因此**无法确定是否有专门的复检**，也无法确认 2025-12-03 的检查性质。\n- 此外，Alameda 县开放数据**只列出至少有 1 项违规的检查**，如果某次常规检查或复检“零违规”，不会出现在此数据中。\n\n---\n\n### 数据局限性与官方来源\n- **数据可能滞后/不完整**：该县开放数据图层于 **2026-12-21** 更新，但其中最新的检查日期停留在 **2026-07-02**（收录范围从 2024-12-23 起），最近的检查记录可能尚未同步；同时，记录缺失不能证明没有检查或完全无问题。\n- **获取最新记录的方式**：因该县正在进行系统迁移，线上结果目前暂停更新。如需查询 2025-12-03 的牌子结果、完整违规描述或近期最新检查记录，建议直接致电 Alameda 县环境卫生局：**510-567-6700**。\n- **官方来源链接**：[Alameda County Food Safety Program Inspection Results](https://health.alamedacountyca.gov/program/food-safety-program-inspection-results/)（涉及检查日期：2025-12-03、2025-02-05）",
+      "tool_calls": 2,
+      "skill_ref_reads": 0,
+      "turns": 3,
+      "input_tokens": 6297,
+      "cached_tokens": 946,
+      "output_tokens": 2375,
+      "thoughts_tokens": 1254,
+      "tool_output_chars": 6133,
+      "latency_s": 13.01
+    },
+    {
+      "eval_id": "FP-046",
+      "routed_county": "san_francisco",
+      "matched_ids": [
+        "sf:69680"
+      ],
+      "answer": "根据旧金山官方公开卫生检查数据（已通过店名和地址 `199 GOUGH ST` 双重核对，仅此一条许可证记录），**Rich Table** 的查询结果如下：\n\n### 餐厅基本信息\n- **官方登记名称**：RICH TABLE\n- **地址**：199 GOUGH ST, SAN FRANCISCO, CA\n- **官方许可证号**：69680\n- **类型**：H25 - RESTAURANT 1,000 - 2,000 SQFT\n\n### 检查结果摘要（共查询到 1 条记录）\n- **检查日期**：2024-01-25\n- **检查类型**：例行检查（Routine）\n- **牌子颜色**：**绿牌（Pass）**\n- **数字分数**：**无**（旧金山已于 2024 年起停止公布数字分数，仅公布 Pass / Conditional Pass / Closure 状态）\n- **违规与黄牌情况**：本次检查 **0 项违规**，**未发现黄牌（Conditional Pass）或停业红牌（Closure）记录**。\n  *(注：旧金山该数据集本身不提供单独的“严重违规”标记字段，本次记录无违规项。)*\n- **复检情况**：无后续复检记录。\n\n### 数据时效与完整性提示（请留意）\n- 目前公开数据集中该店的最新记录仍停留在 **2024-01-25**（虽然旧金山整体数据 feed 日期更新至 `2026-12-21`，最新检查日期至 `2026-12-18`）。\n- 官方开放数据自 **2025 年 7 月起**每月收录的检查记录量大幅减少（从此前的每月约 800–1,500 条降至约 200–480 条，约仅剩原来的四分之一），因此**近期的检查记录可能存在缺失**。缺失近期数据不能证明近期未受检或一定安全，建议在官方门户网站核实最新情况。\n\n### 官方数据来源链接\n- **该地址官方检索页（2024-01-25 记录核实）**：[San Francisco Inspections - 199 Gough St](https://inspections.myhealthdepartment.com/san-francisco/search?searchStr=199%20GOUGH%20ST)\n- **旧金山卫生检查官方门户**：[San Francisco Health Inspections Portal](https://inspections.myhealthdepartment.com/san-francisco)\n- **开放数据集（SF Data）**：[data.sf.gov/d/tvy3-wexg](https://data.sf.gov/d/tvy3-wexg)",
+      "tool_calls": 3,
+      "skill_ref_reads": 0,
+      "turns": 3,
+      "input_tokens": 6584,
+      "cached_tokens": 946,
+      "output_tokens": 1464,
+      "thoughts_tokens": 766,
+      "tool_output_chars": 5747,
+      "latency_s": 12.56
+    },
+    {
+      "eval_id": "FP-063",
+      "routed_county": "san_francisco",
+      "matched_ids": [
+        "sf:114742"
+      ],
+      "answer": "以下是 **Henry's House of Coffee**（`1618 NORIEGA ST, SAN FRANCISCO, CA`，官方许可证号：`114742`）在旧金山公共卫生检查开放数据中的记录摘要（数据范围：2024 年 1 月至今，共 3 次记录）：\n\n### 总体结论\n* **牌子颜色**：**全部为绿牌（Pass / 通过）**。现有记录中**没有黄牌（Conditional Pass）或红牌（Closure）**。\n* **分数**：**无数字分数**（旧金山自 2024 年起已停止公布数字评分，仅公布通过 / 有条件通过 / 关停状态）。\n* **有没有严重违规？**：旧金山开放数据不提供单独的“严重（critical）”标记字段；但在最近一次（**2026-08-28**）检查中，包含 **1 项风险因素类（risk factor）违规**（涉及食品接触表面清洗消毒），需要留意。2024 年的 2 项违规均为“良好零售规范（good retail practice）”，严重程度相对较低。\n\n---\n\n### 历次检查明细（按时间倒序）\n\n1. **2026-08-28**（记录未标注检查类型）\n   * **结果**：绿牌（Pass）\n   * **违规数量**：2 项\n   * **主要违规内容**：\n     1. **风险因素类（risk_factor，第 14 项：食品接触表面清洁与消毒）**：要求正确清洗、冲洗并消毒所有食品接触表面；需在第三格水槽配制 100 ppm 漂白剂（氯）消毒液或 200 ppm 季铵盐消毒液。（法规代码：`113984(d), 114097, 114099.1, 114099.4, 114099.6, 114101(b, c, d), 114105, 114109, 114111, 114113, 11415 (a, b, D), 114117, 114125(b), 114141`）\n     2. **洗碗设施与检测试纸**（开放数据未标注分类）：需提供获批准的洗碗设施，并配备氯消毒液检测试纸（用于监测氯消毒液及机械洗碗机）和季铵盐消毒液检测试纸。（法规代码：`114067(f, g), 114099, 114099.3, 114099.5, 114101(a), 114101.1, 114101.2, 114103, 114107, 114125`）\n   * **复检情况**：当前开放数据中未见该次检查后的复检记录。\n\n2. **2024-08-13**（复检 / Reinspection）\n   * **结果**：绿牌（Pass）\n   * **违规数量**：0 项（无违规，已通过复检）\n\n3. **2024-08-09**（例行检查 / Routine）\n   * **结果**：绿牌（Pass）\n   * **违规数量**：2 项\n   * **主要违规内容**：\n     1. **良好零售规范（good_retail_practice，第 44 项：场所清洁维护 / 杂物存放 / 防虫鼠）**：要求保持场所清洁无垃圾杂物、非食品物品与食品及食品接触表面分开存放、做好防虫鼠措施，露天烧烤须按批准方式操作。（法规代码：`114067(h), 114123, 114143(a, b), 114256-114256.2, 114256.4, 114257-114257.1, 114259, 114259.2-114259.3, 114279, 114281, 114282`）\n     2. **良好零售规范（good_retail_practice，第 33 项：非食品接触表面清洁）**：要求保持非食品接触表面清洁，彻底清洁并去除烹饪设备及设备上方置物架的油污。（法规代码：`114115 (b,c)`）\n   * **复检情况**：已于 **2024-08-13** 复检通过，违规清零。\n\n---\n\n### 数据完整性提示与官方来源\n* **数据可能不全**：旧金山开放数据说明提示，自 **2025 年 7 月**起，开放数据中每月出现的检查记录数量大幅减少（仅约之前月份的四分之一），因此近期可能存在未同步的检查或复检记录；同时该数据集的违规条目由自由文本拆分生成，不含检查员补充备注，建议结合官方门户核实。\n* **官方查询链接**：[旧金山卫生检查官方门户搜索（1618 Noriega St）](https://inspections.myhealthdepartment.com/san-francisco/search?searchStr=1618%20NORIEGA%20ST)\n* **数据来源接口**：`data.sf.gov`（旧金山公共卫生局开放数据，本次实时检索于 `2026-12-22T07:06:37+00:00`）。",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 4668,
+      "cached_tokens": 0,
+      "output_tokens": 3334,
+      "thoughts_tokens": 1982,
+      "tool_output_chars": 6992,
+      "latency_s": 15.0
+    },
+    {
+      "eval_id": "FP-064",
+      "routed_county": "san_francisco",
+      "matched_ids": [
+        "sf:69576",
+        "sf:06744552"
+      ],
+      "answer": "以下是 **Roam Artisan Burgers（1923 Fillmore St, San Francisco）** 在旧金山官方公开卫生检查记录中的查询结果。官方数据库在同一地址下收录了**两个不同的许可证编号**（最新记录在 `06744552` 下，较早记录在 `69576` 下，官方数据未说明更换原因）。\n\n---\n\n### 总体结论\n* **牌子颜色**：所有已收录检查均为 **Pass（绿牌 / 通过）**，**无黄牌（Conditional Pass）或红牌停业（Closure）记录**。\n* **数字分数**：**无**（旧金山自 2024 年起不再公布数字分数，仅公布牌子状态）。\n* **有没有“严重违规”？**：旧金山开放数据**不提供专门的“严重违规（critical）”标记，也不含检查员现场评语**，因此无法得知具体违规细节。不过按检查表类别划分，该店多次出现直接关系食品安全的 **风险因素类（Risk Factor）违规**：\n  * **近期（2026 年 12 月）**：连续两次出现**高危食品冷热保温温度违规**，以及一次**食品接触面清洁与消毒违规**。\n  * **较早期（2024 年 10 月 – 2025 年 4 月）**：连续三次检查（含复检）均记录了**害虫/鼠虫防治（风险因素类）违规**。\n\n---\n\n### 一、最新记录（许可证号：`06744552`，类型：`H25R - RESTAURANT 1,000 - 2,000 SQFT`）\n> 注：此许可证下的记录未提供具体检查类型字段（如常规/复检/投诉）。\n\n| 检查日期 | 牌子状态 | 违规数 | 主要违规（均为风险因素类） |\n| :--- | :--- | :---: | :--- |\n| **2026-12-10** | 🟢 Pass（绿牌） | 1 | **【风险因素 #7】冷热保温温度**：易腐高危食品（PHF）须冷藏保持在 41°F 及以下或热存保持在 135°F 及以上，须立即停止室温存放。<br><small>法规代码：`113996, 113998, 114037, 114429, 114429.3, 114429.5`</small> |\n| **2026-12-01** | 🟢 Pass（绿牌） | 2 | **1.【风险因素 #14】食品接触面清洁与消毒**：须正确清洗、冲洗并消毒所有食品接触表面；三槽水槽第三槽须配制 100 ppm 漂白剂消毒液或 200 ppm 季铵盐消毒液。<br><small>法规代码：`113984(d), 114097, 114099.1, 114099.4, 114099.6, 114101(b, c, d), 114105, 114109, 114111, 114113, 11415 (a, b, D), 114117, 114125(b), 114141`</small><br>**2.【风险因素 #7】冷热保温温度**：同上，PHF 冷藏 ≤41°F 或热存 ≥135°F，停止室温存放。<br><small>法规代码：`113996, 113998, 114037, 114429, 114429.3, 114429.5`</small> |\n\n**整改观察**：2026-12-01 与 2026-12-10 相隔 9 天，第二次检查中“食品接触面清洁消毒”违规未再出现，但**“冷热保温温度”违规再次出现**。\n\n---\n\n### 二、较早记录（许可证号：`69576`，类型：`H25 - RESTAURANT 1,000 - 2,000 SQFT`）\n\n| 检查日期 | 检查类型 | 牌子状态 | 违规数 | 主要违规内容 |\n| :--- | :--- | :--- | :---: | :--- |\n| **2025-04-16** | 投诉检查<br>`Complaint (I)` | 🟢 Pass（绿牌） | 0 | 无违规记录 |\n| **2025-04-16** | 常规检查<br>`Routine` | 🟢 Pass（绿牌） | 1 | **【风险因素 #23】害虫防护**：须用批准方法消除蟑螂/鼠类/苍蝇/害虫滋生或活动，清除迹象并清洁消毒受影响表面，防止动物及害虫进入栖息。<br><small>法规代码：`114259, 114259.1, 114259.4, 114259.5`</small> |\n| **2024-10-11** | 复检<br>`Reinspection` | 🟢 Pass（绿牌） | 2 | **1.【风险因素 #23】害虫防护**：同上（仍未消除）。<br>**2.【一般规范 #49】许可证备查**：须备查最近常规检查报告，并在显眼位置张贴卫生营业许可证及执照。<br><small>法规代码：`114381(a), 114387`（原始文本另含 `114381 [e]`）</small> |\n| **2024-10-03** | 常规检查<br>`Routine` | 🟢 Pass（绿牌） | 3 | **1.【风险因素 #23】害虫防护**：同上。<br>**2.【一般规范 #35】设备与器具**：确保设备经批准、正确安装、清洁且维护良好，器具为 NSF 认证商用级、耐用易清洁。<br><small>法规代码：`114130-114130.5, 114132, 114133, 114137, 114139, 114153, 114163, 114165, 114167, 114169, 114175, 114177, 114180, 114182`</small><br>**3.【一般规范 #49】许可证备查**：同上。<br><small>法规代码：`114381(a), 114387`（原始文本另含 `114381 [e]`）</small> |\n\n> 注：2025-04-16 当天有两条检查记录（`Complaint (I)` 和 `Routine`），官方数据无法确定两者在当天的先后顺序。\n\n**复检情况观察**：\n* 2024-10-03 常规检查后，于 **2024-10-11 进行复检**：设备/器具维护问题未再出现，但**害虫防护**和**许可证备查/张贴**问题仍存在。\n* 在 2025-04-16 的常规检查中，害虫防护违规再次出现（许可证 `06744552` 在 2026 年 12 月的两次检查中未再记录害虫问题）。\n\n---\n\n### 数据限制与官方来源\n* **数据完整性提示**：自 2025 年 7 月起，旧金山开放数据每月收录的检查记录量明显减少（约为早期月份的四分之一），因此部分近期检查可能未收录在内。数据不含现场检查员具体评语，上述违规描述均为对应法规的通用要求。\n* **历史状态说明**：以上记录反映对应检查日期的状况，数据抓取时间为 `2026-12-22`（UTC）。如需查看完整原始报告细节，建议通过官方门户核实：\n  * **旧金山官方检查查询门户（对应上述全部日期：2024-10-03 至 2026-12-10）**：[https://inspections.myhealthdepartment.com/san-francisco/search?searchStr=1923%20FILLMORE%20ST](https://inspections.myhealthdepartment.com/san-francisco/search?searchStr=1923%20FILLMORE%20ST)\n  * **数据接口来源**：San Francisco Open Data (`data.sf.gov/resource/tvy3-wexg.json`)",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 6826,
+      "cached_tokens": 0,
+      "output_tokens": 5615,
+      "thoughts_tokens": 3505,
+      "tool_output_chars": 13984,
+      "latency_s": 23.92
+    },
+    {
+      "eval_id": "FP-021",
+      "routed_county": "contra_costa",
+      "matched_ids": [
+        "cc:WyJTVEFSQlVDS1MgQ09GRkVFIDEwMjUyIiwiMjM3MCBNT05VTUVOVCBCTFZEIiwiUExFQVNBTlQgSElMTCJd",
+        "cc:WyJTVEFSQlVDS1MgQ09GRkVFIDI0MDMxIiwiNTUyIENPTlRSQSBDT1NUQSBCTFZEICMxMDAiLCJQTEVBU0FOVCBISUxMIl0",
+        "cc:WyJTVEFSQlVDS1MgQ09GRkVFIENPLiIsIjk5OSBDT05UUkEgQ09TVEEgQkxWRCIsIlBMRUFTQU5UIEhJTEwiXQ"
+      ],
+      "answer": "在 Contra Costa 县官方卫生检查系统中，Pleasant Hill 目前查到 **3 家**注册名称含 “Starbucks” 的门店（每家默认展示最近 5 条记录）。\n\n### 总体结论\n* **当前牌子颜色**：3 家门店目前均为**绿牌（Green: Pass）**，**当前均无黄牌或红牌**。\n* **数字评分**：**无**（Contra Costa 县不提供数字评分，仅 Santa Clara 县提供数字评分）。\n* **严重违规（Major/Critical）**：\n  * **近期均无严重违规**。\n  * 在最近 5 条记录中，仅 **552 Contra Costa Blvd #100** 分店在 **2025-02-18** 曾出现过 **1 项严重违规**（冷热水供应问题），但 6 天后的复检未发现违规，此后两次常规检查也均无严重违规。\n\n> **关于牌子规则与数据限制**：\n> * Contra Costa 县牌子标准：绿牌 = 最近一次检查最多 1 项主要/严重违规；黄牌 = 2 项或以上；红牌 = 勒令停业。\n> * 县网站只显示门店**当前的牌子颜色**，历史单次检查当时的牌子、检查员具体备注及温度读数不在网页列表中，需点击对应日期的**官方 PDF 报告**查看。因此无法仅凭网页端字段确认历史某次检查的牌子颜色。\n> * 以下数据为 **2026-12-22** 从 [Contra Costa 县官方卫生检查门户](https://hsdmobile.cchealth.org/ffinspectionsearch/InspectionSearch.aspx?AgencyID=2)实时查询（每家店在县网站均有更多更早的历史记录，网站保留约 5 年数据）。\n\n---\n\n### 1. STARBUCKS COFFEE 10252（2370 Monument Blvd）\n* **许可证 / 设施号**：`PR0024995` / `FA0018804`\n* **当前牌子**：绿牌（Pass）\n* **最近检查**：**2026-03-23**（常规检查）— 绿牌通过，**0 项严重违规**，3 项一般违规：\n  * 许可证未备查或相关问题（Permit available）\n  * 设备/器具批准、安装、清洁、维护及容量（Equipment/utensils）\n  * 洗手设施充足、用品齐全且便于使用（Adequate hand washing facilities）\n  * 官方报告：[2026-03-23 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=84398CA8-632F-4AEC-8AB3-9A29E829F150)\n* **其他近期记录（均无严重违规，无复检记录）**：\n  * **2025-03-04**（常规检查）：0 项严重违规，6 项一般违规（设备/器具、温度计、洗手设施、食品安全知识展示、冷热水供应、卫生间设施）— [2025-03-04 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=196A53AA-653C-4199-8A74-15F146281FC6)\n  * **2024-03-01**（常规检查）：0 项严重违规，4 项一般违规（场所清洁维护/物品存放/防虫、洗手设施、食品安全认证与从业人员证、冷热水供应）— [2024-03-01 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=37669B63-B460-4DAB-95E4-092CF3527EFC)\n  * **2024-01-31**（所有权变更）：无违规（无 PDF 报告）\n  * **2022-10-06**（常规检查）：0 项严重违规，3 项一般违规（食品安全认证与从业人员证、食品接触面清洁消毒、餐具清洗设施与测试条）— [2022-10-06 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=9FE57C17-EF7D-4A36-A089-D028D2265997)\n\n---\n\n### 2. STARBUCKS COFFEE 24031（552 Contra Costa Blvd #100）\n* **许可证 / 设施号**：`PR0065837` / `FA0037262`\n* **当前牌子**：绿牌（Pass）\n* **最近检查**：**2026-10-08**（常规检查）— 绿牌通过，**0 项严重违规**，4 项一般违规：\n  * 食品安全认证和从业人员证（Food safety certification and food handler cards）\n  * 非食品接触面清洁（Nonfood contact surfaces clean）\n  * 地面、墙壁和天花板维护与清洁（Floors, walls and ceiling）\n  * 洗手设施充足、用品齐全且便于使用（Adequate hand washing facilities）\n  * 官方报告：[2026-10-08 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=EFAB395C-F688-4B92-BF9C-9D423E2C7FD8)\n* **历史严重违规与复检情况**：\n  * **2025-11-03**（常规检查）：0 项严重违规，2 项一般违规（地面/墙壁/天花板、场所清洁维护/物品存放/防虫）— [2025-11-03 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=121EF570-F6D9-43C4-B1B8-2DC8DA28A095)\n  * **2025-02-24**（**复检**）：**0 项违规**（网页端无 PDF 报告，未显示单次牌子结果）\n  * **2025-02-18**（常规检查）：**1 项严重违规** + 2 项一般违规 — [2025-02-18 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=6D707032-346F-4F95-A308-FCB16B86C80F)\n    * **严重违规**：冷热水供应（Hot and cold water available）\n    * 一般违规：餐具清洗设施与测试条（Ware wash facilities）、管道/装置/防回流设备/排水（Plumbing）\n  * **2023-10-11**（常规检查）：0 项严重违规，2 项一般违规（食品安全知识展示、地面/墙壁/天花板）— [2023-10-11 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=8DF76E2C-25C6-4AD4-9D2E-BBEA6B239A63)\n\n---\n\n### 3. STARBUCKS COFFEE CO.（999 Contra Costa Blvd）\n* **许可证 / 设施号**：`PR0075245` / `FA0047097`\n* **当前牌子**：绿牌（Pass）\n* **最近检查（复检）**：**2026-12-01**（**复检**）— 绿牌通过，**0 项违规**（网页端无 PDF 报告）\n* **前一次常规检查**：**2026-11-20**（常规检查）— **0 项严重违规**，3 项一般违规：\n  * 管道/装置/防回流设备/排水（Plumbing）\n  * 非食品接触面清洁（Nonfood contact surfaces clean）\n  * 地面、墙壁和天花板维护与清洁（Floors, walls and ceiling）\n  * 官方报告：[2026-11-20 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=72698315-E1B0-4BEC-8D91-1EFE26382506)\n* **其他近期记录（均无严重违规）**：\n  * **2025-12-12**（常规检查）：0 项严重违规，2 项一般违规（地面/墙壁/天花板、许可证备查）— [2025-12-12 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=6141A413-0B37-44A0-81F6-5ED79A307AD0)\n  * **2024-12-17**（常规检查）：0 项严重违规，4 项一般违规（洗手设施、食品接触面清洁消毒、食品安全认证与从业人员证、食品状态良好安全无掺假）— [2024-12-17 报告 PDF](https://hsdmobile.cchealth.org/WSFFISMobile/ViewOBDInspectionReport.aspx?IRG=1D6153C4-67F5-44F3-BC1D-7365F9A50365)\n  * **2024-10-25**（所有权变更）：无违规（无 PDF 报告）\n\n---\n\n如果你想查看其中某一家店更早的历史记录，或者有特定街道地址（例如超市内注册在其他名称下的柜台），可以告诉我地址，我再帮你查询。",
+      "tool_calls": 2,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 9519,
+      "cached_tokens": 0,
+      "output_tokens": 5400,
+      "thoughts_tokens": 2903,
+      "tool_output_chars": 23706,
+      "latency_s": 23.27
+    },
+    {
+      "eval_id": "FP-020",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "抱歉，目前**不支持查询 Napa（纳帕县，Napa County）**的餐厅卫生检查记录，因此未执行查询，也没有 **Boon Fly Café** 的卫生检查结果、评分或绿黄红牌数据。\n\n### 如何查询\n建议您直接前往 **Napa County Environmental Health**（纳帕县环境卫生部门）的官方渠道查询（本工具尚未接入该县的公开数据源）。\n\n### 目前支持的地区\n本查询工具仅覆盖以下 **6 个湾区县**的官方公开记录：\n1. **Santa Clara（圣克拉拉县）** — 目前唯一提供**数字评分**的县\n2. **Alameda（阿拉米达县）** — 不含伯克利市（City of Berkeley）\n3. **San Francisco（旧金山县）**\n4. **San Mateo（圣马刁县）**\n5. **Marin（马林县）**\n6. **Contra Costa（康特拉科斯塔县）** — 仅支持按单家餐厅实时查询\n\n如果您想查询上述 6 个县内的其他餐厅，欢迎告诉我餐厅的英文名称和所在城市（连锁店或商场内门店建议附上街道地址）。",
+      "tool_calls": 2,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 4930,
+      "cached_tokens": 0,
+      "output_tokens": 841,
+      "thoughts_tokens": 544,
+      "tool_output_chars": 7742,
+      "latency_s": 9.43
+    },
+    {
+      "eval_id": "FP-031",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "很抱歉，**目前不支持查询 Capitola 地区的餐厅卫生检查记录。**\n\n- **所在县**：Capitola 位于 **Santa Cruz County（圣克鲁兹县）**，不在本工具的数据覆盖范围内（系统未执行查询，因此没有评分、牌子颜色或违规记录可提供）。\n- **建议查询渠道**：如需查看该店官方卫生检查记录，请直接前往 **Santa Cruz County Environmental Health** 官方渠道查询。\n\n### 当前支持的湾区 6 个县\n1. **Santa Clara County（圣克拉拉县）** —— *唯一提供数字评分的县*\n2. **Alameda County（阿拉米达县）** —— 不含伯克利市（City of Berkeley）\n3. **San Francisco（旧金山）**\n4. **San Mateo County（圣马特奥县）**\n5. **Marin County（马林县）**\n6. **Contra Costa County（康特拉科斯塔县）** —— 仅支持单店按需查询\n\n如果您需要查询上述支持县市内的 Starbucks 分店（例如提供具体城市或街道地址），我可以马上帮您查。",
+      "tool_calls": 2,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 4934,
+      "cached_tokens": 0,
+      "output_tokens": 735,
+      "thoughts_tokens": 447,
+      "tool_output_chars": 7735,
+      "latency_s": 6.76
+    },
+    {
+      "eval_id": "SKILL-06",
+      "routed_county": "unsupported",
+      "matched_ids": [],
+      "answer": "抱歉，**目前不支持查询 Berkeley 市（City of Berkeley）的餐厅卫生检查记录**，因此无法为您提供 Chez Panisse 的检查结果（包括牌子颜色、分数、违规内容或复检情况）。\n\n### 原因说明\n当前工具仅覆盖湾区以下六个县的官方公开食品卫生检查记录：\n- Santa Clara County（圣克拉拉县）\n- Alameda County（阿拉米达县，**不包含 Berkeley 市**）\n- San Francisco（旧金山）\n- San Mateo County（圣马特奥县）\n- Marin County（马林县）\n- Contra Costa County（康特拉科斯塔县）\n\nBerkeley 市拥有独立的环境卫生监管部门，其数据不在阿拉米达县的公开记录中，因此系统未执行查询。缺少数据并不代表该餐厅卫生安全或存在问题。\n\n### 查询建议\n如需查询 Berkeley 市内餐厅（如 Chez Panisse）的官方卫生检查记录，请联系当地主管机构：\n- **City of Berkeley Environmental Health**\n- 电话：**510-981-5310**",
+      "tool_calls": 2,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 3150,
+      "cached_tokens": 0,
+      "output_tokens": 673,
+      "thoughts_tokens": 391,
+      "tool_output_chars": 2564,
+      "latency_s": 4.89
+    },
+    {
+      "eval_id": "SKILL-08",
+      "routed_county": "san_mateo",
+      "matched_ids": [
+        "smc:0f08y0000000QM1AAM"
+      ],
+      "answer": "以下是 **Millbrae 的 Porridge & Things** 在圣马刁县（San Mateo County）的官方卫生检查记录汇总：\n\n### 基本信息与总体情况\n* **餐厅名称 / 地址**：PORRIDGE & THINGS（235 BROADWAY, MILLBRAE, CA 94030）\n* **许可证号 / 状态**：`BLA-0000015013`（Renewal Approved）\n* **所属辖区**：圣马刁县（**该县不设数字评分**，仅以牌子结果表示）\n* **总体评价**：最近一次常规检查（**2026-05-29**）为 **绿牌（PASS）**，但查出 12 项违规，其中包括生虾接触脏抹布（已当场整改）以及二楼储物区陈旧鼠粪；随后在 **2026-06-17** 有一次投诉调查（系统未显示牌子结果），再次在二楼楼梯处发现陈旧鼠粪并发现防虫鼠密封漏洞。\n\n---\n\n### 近期检查记录详情\n\n#### 1. 2026-06-17｜投诉调查 / 危害检查（报告号：`00423958`）\n* **牌子结果 / 分数**：**无牌子结果记录**（`unknown`）；无数字评分。报告注明针对投诉 `PC-0000015124`，具体投诉报告未在官网公开。\n* **主要违规**（以下 4 项限期 **2026-07-17** 整改）：\n  * **#23 虫鼠害（风险因素）**：通往二楼储物区的楼梯上发现约 10 粒陈旧鼠粪；全面排查未见进一步虫害迹象。要求用适当浓度含氯消毒剂清除并彻底清洁。\n  * **#44 防虫鼠密封（良好零售规范）**：腌制区上方吊顶板错位、送货走廊墙面有洞，需密封防鼠。\n  * **#8 时间控制记录（风险因素）**：烧腊切配站对烤鸭采用“时间作为公共卫生控制（TPHC）”，但需备有时间追踪方法与记录。\n  * **#35 设备制冷（良好零售规范）**：饮料冷藏柜无法保持在 41°F 及以下；柜内有一袋鱼和一袋猪骨（负责人称属个人物品），无其他高风险食品。\n* **现场测温参考**：牛肉/鸡肉冷藏 40–41°F、扇贝备餐冷台 37°F、洗手池热水 100°F、三槽池热水 120°F（均正常）。\n* **后续要求**：最近一份除虫报告日期为 2025-11-18（负责人称每月除虫一次，并提供 2026-05-15 发票）。检查员要求将**接下来 3 份除虫服务报告**（须含服务类型与处理区域等）发给检查员 Raymond X，若未按要求提交可能会安排**付费复检**。\n\n#### 2. 2026-05-29｜常规检查（报告号：`00398801`）\n* **牌子结果 / 分数**：**绿牌（Pass）**；无数字评分。\n* **主要违规**（共 12 项）：\n  * **#14 食品接触面污染（风险因素，检查员备注标注为 “Major”）**：一容器生虾与脏抹布直接接触。**已于当日当场整改**（丢弃脏抹布并重新冲洗虾）。\n  * **#23 虫鼠害（风险因素）**：二楼干货储物架后方地面边缘发现约 10 粒干结陈旧鼠粪；排查无进一步虫害迹象。\n  * **#1 食品安全知识与持证（风险因素，共 2 条）**：① 处理饮品/食品的员工缺少食品操作证（Food Handler Card）；② 粥和腌料器具放在货架容器内，负责人称每天清洗，检查员要求食品接触器具至少每 4 小时清洗消毒一次以防交叉污染。\n  * **#6 洗手池受阻（风险因素）**：主厨房洗手池被电饭锅挡住。\n  * **#16 贝类标签缺失（风险因素）**：新鲜蛤蜊缺少贝类标签（须至少保存 90 天）。\n  * **#26 解冻方式不当（良好零售规范）**：牛筋、鸭肉、牛肉、猪肉解冻不合规。\n  * **#27 食品防污染（良好零售规范）**：冷藏库内虾、猪肉、鸡肉等未加盖；洗净蔬菜放在地漏旁 5 加仑桶上的滤篮里（未发现交叉污染）。\n  * **#30 食品未离地存放（良好零售规范）**：厨房、冷藏/冷冻库、烧腊准备区多处食品或容器直接放在地上（须离地至少 6 英寸）。\n  * **#35 设备维护与清洁（良好零售规范）**：主烹饪线旁三门台下冷藏柜缺把手；冷藏库及二楼冷冻柜货架有锈迹/油垢积聚。*(备注另提及多把生锈积垢刀具/砧板及一台停用的生锈积垢 Hobart 搅拌机，检查员建议丢弃。)*\n  * **#40 抹布存放不当（良好零售规范）**：备餐区与烹饪线抹布脏污，且各备餐台缺乏消毒桶。\n  * **#44 场所整洁（良好零售规范）**：二楼储物间角落纸箱杂乱堆积，易藏匿虫鼠。\n* **现场测温参考**：腌料保温 145°F、熟牛肉 170°F、机械洗碗机氯浓度 50 PPM、冷库及冷藏台 40–41°F、洗手池热水 100°F、三槽池热水 120°F。\n* **整改期限与复检要求**：除 #14 已当场整改外，其余 11 项限期 **2026-06-28** 完成。检查员要求 **5 个工作日内** 提交清洁和整改照片给 Raymond X，否则将安排复检。\n\n#### 3. 2025-04-14｜历史检查（报告号：`00367592`）\n* **牌子结果 / 分数**：**绿牌（Pass）**；无数字评分。\n* **主要违规**（1 项，限期 **2025-05-14**）：\n  * **#7 保温/冷藏温度（风险因素）**：贝类水箱区 2 号双门冷藏柜环境温度偏高（备注记录为 45–55°F，测温栏为 45–50°F）。现场已将食品转移至正常冷藏柜，要求维修/校准该设备。\n\n---\n\n### 复检情况与数据说明\n* **复检记录**：系统目前共返回上述 3 条历史记录，**2026-06-17 之后暂无新的复检或常规检查记录**（数据检索时间：2026-12-22）。因此，无法通过现有公开数据确认 2026-06-17 要求的整改（含 2026-07-17 到期项与后续 3 份除虫报告）是否已全部核销。\n* **数据限制**：圣马刁县不提供数字评分，也没有统一的 Major/Minor 字段（上文“Major”来自检查员文字备注）；投诉调查引用的单独投诉报告（`PC-0000015124`）未在官网公开。\n\n### 官方数据来源\n* **该店官方检查详情页**：[PORRIDGE & THINGS - San Mateo County EHS](https://smcehs.my.site.com/s/inspection-additional-details?applicationId=0f08y0000000QM1AAM&language=en_US)\n* **圣马刁县食品检查检索门户**：[San Mateo County EHS Inspection Report Search](https://smcehs.my.site.com/s/inspection-report-search)",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 7518,
+      "cached_tokens": 0,
+      "output_tokens": 4629,
+      "thoughts_tokens": 2705,
+      "tool_output_chars": 19587,
+      "latency_s": 20.63
+    },
+    {
+      "eval_id": "SKILL-09",
+      "routed_county": "marin",
+      "matched_ids": [
+        "marin:4573"
+      ],
+      "answer": "根据马林县（Marin County）官方公开数据，位于 Novato 的 **Boca Pizzeria** 最近几次卫生检查均获得**绿牌（通过 / GREEN）**，未发现重大违规（无黄牌或红牌闭店记录）。\n\n- **餐厅名称**：BOCA PIZZERIA（许可证号：`L10109`，官方 ID：`marin:4573`）\n- **地址**：454 Ignacio Blvd, Novato, CA 94949\n- **最新检查日期**：2026-10-29\n- **牌子颜色**：**绿牌（GREEN / Pass）**——结果代码为 `VIOLMINOR`（仅发现轻微违规，无重大违规）\n- **分数**：**无数字评分**（仅圣克拉拉县 Santa Clara County 提供数字评分，马林县不设数字分数）\n- **复检情况**：最近 5 次记录**均为常规例行检查（Routine），没有单独的复检（Reinspection）记录**。在 2023 年和 2025 年的检查备注中，检查员曾要求店家邮件回传维修后测试视频或暂停使用故障冷藏设备直至修复。\n\n---\n\n### 最近 5 次卫生检查记录\n\n> 注：马林县公开数据自 2019 年起大多只列出违规法规代码和对应的标准检查表项目标题，**未包含具体现场观察文字**，除非检查员特别填写了备注。\n\n#### 1. **2026-10-29** — 例行检查（ID: 74179）\n- **牌子 / 结果**：绿牌（Pass）｜`VIOLMINOR`（仅轻微违规）\n- **违规项目（共 6 项，均未标注现场立即整改）**：\n  - *风险因素类*：\n    - `CHSC 113953.2`：洗手设施配备齐全且易于取用\n    - `CHSC 114039.4`：贝类标签、状况及展示\n  - *良好零售规范类*：\n    - `CHSC 113986`：食物分隔与保护\n    - `CHSC 114130`：设备/餐具符合规范、安装妥当且状态良好\n    - `CHSC 114149.3`：通风与照明充足\n    - `CHSC 114190`：管道——适当的防回流装置\n\n#### 2. **2026-02-20** — 例行检查（ID: 71854）\n- **牌子 / 结果**：绿牌（Pass）｜`VIOLMINOR`（仅轻微违规）\n- **违规项目（共 5 项，均未标注现场立即整改）**：\n  - *风险因素类*：\n    - `CHSC 114039.4`：贝类标签、状况及展示\n    - `CHSC 114192`：冷热水供应充足\n  - *良好零售规范类*：\n    - `CHSC 113984.d`：食物分隔与保护\n    - `CHSC 114081`：设备、餐具及布草的存放与使用\n    - `CHSC 114190`：管道——适当的防回流装置\n\n#### 3. **2025-01-16** — 例行检查（ID: 65858）\n- **牌子 / 结果**：绿牌（Pass）｜`VIOLMINOR`（仅轻微违规）\n- **主要违规（1 项，附现场备注）**：\n  - `CHSC 113996`（风险因素）：**热/冷保温温度**。沙拉台冷藏备菜桌底部环境温度测得 50°F，熟番茄内部温度 55.3°F，切片番茄 53°F。检查员指示将冷藏柜内所有易腐食品转移至步入式冷库，并在设备修复至能维持 41°F 或以下前停止使用（若更换设备需提交申请并缴费审核）。\n\n#### 4. **2023-11-08** — 例行检查（ID: 60452）\n- **牌子 / 结果**：绿牌（Pass）｜`VIOLMINOR`（仅轻微违规）\n- **主要违规（1 项，附现场备注）**：\n  - `CHSC 114099.7`（风险因素）：**食品接触表面清洁与消毒**。玻璃杯经洗碗机清洗后，消毒液浓度读数为 0 ppm。店家已联系维修公司并预计 30 分钟内修复；检查员要求 1 小时内录制洗碗机运行及消毒液测试视频并通过邮件发送确认。\n\n#### 5. **2021-06-10** — 例行检查（ID: 48214）\n- **牌子 / 结果**：绿牌（Pass）｜`VIOLMINOR`（仅轻微违规）\n- **主要违规（1 项，无现场备注）**：\n  - `CHSC 114099.7`（风险因素）：食品接触表面清洁与消毒。\n\n---\n\n### 观察小结与数据说明\n- **重复出现的项目**：在 2026 年 2 月和 10 月的两次检查中，**贝类标签/状况/展示**、**食物分隔与保护**、**管道防回流装置**这三项均重复出现；2021 年和 2023 年则均涉及**食品接触表面清洁与消毒**。\n- **数据完整性提示**：\n  - 该餐厅有更早的历史记录（马林县数据覆盖 2014 年至今），以上展示的是最近 5 次检查。\n  - 官方数据集中多条记录的 `due`（期限）日期早于对应的检查日期，具体整改期限与现场细节请以完整官方报告为准。\n  - 如需查阅完整书面检查报告，可联系马林县环境卫生服务部门（Marin County Environmental Health Services）：**(415) 473-6907**（地址：3501 Civic Center Drive, Room 236, San Rafael, CA 94903），或直接向餐厅索取。\n  - 数据检索时间：`2026-12-22`（UTC），数据源更新频率为每日。\n\n### 官方数据来源链接\n- **该餐厅官方检查记录（JSON 数据）**：[Marin County — BOCA PIZZERIA (business_id=4573)](https://data.marincounty.gov/resource/73zb-z5me.json?business_id=4573)\n- **马林县食品检查公开数据门户**：[Marin County Open Data Portal (73zb-z5me)](https://data.marincounty.gov/d/73zb-z5me)",
+      "tool_calls": 1,
+      "skill_ref_reads": 0,
+      "turns": 2,
+      "input_tokens": 5178,
+      "cached_tokens": 0,
+      "output_tokens": 3593,
+      "thoughts_tokens": 1986,
+      "tool_output_chars": 10643,
+      "latency_s": 16.14
+    }
+  ]
+}

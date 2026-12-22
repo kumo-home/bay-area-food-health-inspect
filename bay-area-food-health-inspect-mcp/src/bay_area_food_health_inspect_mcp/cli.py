@@ -4,11 +4,14 @@ import argparse
 from dataclasses import replace
 from pathlib import Path
 
+import truststore
+
 from .config import Settings
 from .service import HealthService
 
 
 def main() -> None:
+    truststore.inject_into_ssl()
     parser = argparse.ArgumentParser(
         description="Query official Bay Area food inspection data (six counties)."
     )
