@@ -1,0 +1,161 @@
+export type Kind = 'closure' | 'conditional_pass' | 'pass' | 'unknown';
+
+export interface County {
+  id: string;
+  name: string;
+  has_score: boolean;
+  recent: boolean;
+  note: string;
+  portal: string;
+}
+
+export interface Meta {
+  demo: boolean;
+  counties: County[];
+  local_csv: boolean;
+}
+
+export interface RecentEvent {
+  date: string | null;
+  result: Kind;
+  score: number | null;
+}
+
+export interface RecentItem {
+  id: string;
+  county: string;
+  name: string;
+  address: string | null;
+  city: string | null;
+  /** 这家店在 90 天内的每次黄/红牌检查，从新到旧 */
+  events: RecentEvent[];
+  link: string;
+  lat: number | null;
+  lng: number | null;
+  approx: boolean;
+  passed_on: string | null;
+}
+
+export interface RecentResponse {
+  county: string;
+  status: string;
+  truncated: boolean;
+  since: string;
+  latest_inspection_date: string | null;
+  later_checked: boolean;
+  saved_at: number | null;
+  stale: boolean;
+  refresh_failed: boolean;
+  /** 这是全部历史，不只是最近 90 天 */
+  all?: boolean;
+  items: RecentItem[];
+}
+
+export type RecentState = { phase: 'loading' } | { phase: 'error'; outdated?: boolean } | { phase: 'ready'; refreshing: boolean; data: RecentResponse };
+
+export interface Estimate {
+  score: number | null;
+  low?: number;
+  high?: number;
+  basis?: 'marked' | 'inferred';
+  reason?: string;
+}
+
+export interface Violation {
+  code: string | null;
+  description: string | null;
+  critical: boolean | null;
+  comment: string | null;
+}
+
+export interface Inspection {
+  inspection_id: string;
+  date: string | null;
+  type: string | null;
+  result: Kind;
+  score: number | null;
+  estimate: Estimate | null;
+  comment: string | null;
+  violations: Violation[] | null;
+  report_url: string | null;
+}
+
+export interface Health {
+  status: string;
+  message: string | null;
+  restaurant: { name?: string; address?: string } | null;
+  inspections: Inspection[];
+  source_links: { date: string | null; kind: string; url: string }[];
+}
+
+export interface VisitedPlace {
+  key: string;
+  name: string;
+  street: string;
+  city: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+  visits: number;
+  last_visit: string;
+}
+
+export interface ImportResult {
+  unresolved: number;
+  resolve_errors: number;
+  has_key: boolean;
+  /** 没查完时的说明，只有部署在网上的版本会给 */
+  note?: string;
+  places: VisitedPlace[];
+}
+
+export interface Lookup {
+  status: string;
+  county?: string;
+  note?: string;
+  link?: string;
+  id?: string;
+  date?: string | null;
+  result?: Kind;
+  score?: number | null;
+  score_date?: string | null;
+  estimate?: Estimate | null;
+  estimate_date?: string | null;
+  checked?: number;
+  problems?: number;
+  candidates?: Candidate[];
+}
+
+/** 名字对不上时，同一地址或同名的登记门店，由用户自己选 */
+export interface Candidate {
+  id: string;
+  name: string;
+  address: string;
+}
+
+/** 列表和地图共用的一家店 */
+export interface Place {
+  key: string;
+  /** 官方门店编号；没有就不能查明细 */
+  id: string | null;
+  name: string;
+  where: string;
+  county: string;
+  lat: number | null;
+  lng: number | null;
+  approx: boolean;
+  kind: Kind;
+  /** 图标里的数字：官方分数，或带 ≈ 的估算分 */
+  badge: string;
+  guess: boolean;
+  /** 之后的检查已通过 */
+  passedOn: string | null;
+  /** 现在通过，但近几次有过黄/红牌 */
+  past: boolean;
+  /** 检查日期、分数等一行摘要 */
+  summary: string;
+  extra: string;
+  warning: string;
+  link: string;
+  candidates: Candidate[];
+}

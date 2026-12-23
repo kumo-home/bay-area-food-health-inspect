@@ -122,6 +122,8 @@ python3 tools/timeline-restaurants/query_with_skill.py data/timeline_restaurants
 
 批量查询会跳过缺少城市的行和 Contra Costa 的门店。**不要提交** `.env`、`Timeline.json` 或 `data/` 下的个人导出与缓存。`data/benchmark/` 不在忽略范围内。
 
+也可以在[本机地图网页](webapp/README.md)上看近期黄/红牌和去过的餐厅：`python3 webapp/server/server.py`。早期原型在 `tools/health-map/`。
+
 ## 人工查询与调研参考
 
 官网能查到的内容可能比工具更全。先搜英文店名，找不到就试门牌号和街名。

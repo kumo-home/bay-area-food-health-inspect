@@ -290,6 +290,8 @@ def recent_item(restaurant: dict, inspection_id: str, date: str | None, result: 
         "name": restaurant.get("name"),
         "address": restaurant.get("address"),
         "city": restaurant.get("city"),
+        "latitude": restaurant.get("latitude"),
+        "longitude": restaurant.get("longitude"),
         "date": date,
         "result": result,
     }

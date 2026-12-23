@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>湾区餐厅卫生检查地图</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="side">
+  <header>
+    <h1>湾区餐厅卫生检查地图</h1>
+    <p id="demo-flag" hidden>演示模式：店名和检查结果都是虚构的</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-recent" aria-selected="true">近期问题</button>
+      <button role="tab" id="tab-mine" aria-selected="false">我去过的</button>
+    </div>
+  </header>
+
+  <section id="controls-recent" class="controls">
+    <label>时间范围
+      <select id="days"><option value="7">最近 7 天</option><option value="30" selected>最近 30 天</option><option value="90">最近 90 天</option></select>
+    </label>
+    <label class="check"><input type="checkbox" id="red-only"> 只看红牌（关停）</label>
+    <label class="check"><input type="checkbox" id="open-only"> 隐藏之后已通过检查的</label>
+    <ul id="county-status" aria-label="各县数据状态"></ul>
+  </section>
+
+  <section id="controls-mine" class="controls" hidden>
+    <div id="import-box">
+      <p>选择 Google Maps 导出的时间线文件。文件只交给这台电脑上的程序处理，不会上传。</p>
+      <div class="row">
+        <label class="button">导入时间线<input type="file" id="file" accept=".json,application/json" multiple></label>
+        <button id="use-csv" hidden>用已整理好的餐厅表</button>
+      </div>
+      <details>
+        <summary>筛选条件</summary>
+        <label>停留至少 <input type="number" id="min-minutes" value="15" min="0" max="600"> 分钟</label>
+        <label>去掉公司附近 <input type="number" id="near-work" value="300" min="0" max="5000"> 米内的地点</label>
+      </details>
+    </div>
+    <p id="mine-status" role="status"></p>
+    <div id="resolve-box" hidden>
+      <p id="resolve-text"></p>
+      <button id="resolve">用 Google 查店名</button>
+    </div>
+    <div id="lookup-box" hidden>
+      <button id="lookup" class="primary">查这些店的卫生检查</button>
+      <button id="stop" hidden>停止</button>
+      <p class="hint">会把店名、城市和街道地址发给对应县的官方查询接口，不包含你的到访时间。</p>
+    </div>
+    <label class="check" id="problem-filter" hidden><input type="checkbox" id="mine-problems"> 只看有过黄/红牌的</label>
+  </section>
+
+  <ul id="list" aria-label="餐厅列表"></ul>
+</aside>
+
+<main>
+  <div id="map"></div>
+  <div id="legend">
+    <span><i class="pin closure">✕</i>红牌/关停</span>
+    <span><i class="pin conditional_pass">!</i>黄牌/有条件通过</span>
+    <span><i class="pin pass">✓</i>绿牌/通过</span>
+    <span><i class="pin unknown">?</i>无结果</span>
+    <span><i class="pin closure done">✕</i>之后的检查已通过</span>
+    <span><i class="pin pass past">✓</i>现在通过，近几次有过黄/红牌</span>
+    <small>图标里的纯数字是 Santa Clara 官方分数；带 ≈ 的虚线图标是估算分，非官方，只供粗略比较。</small>
+  </div>
+  <article id="detail" hidden aria-live="polite"></article>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

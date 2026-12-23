@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* 颜色只用来表示检查结果，其余都是中性色 */
+@theme {
+  --font-sans: 'Instrument Sans Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --color-red-card: #cf3a2f;
+  --color-yellow-card: #f4bb24;
+  --color-green-card: #1b7d4b;
+  /* 全站一条缓动曲线，一个反馈时长 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: var(--ease);
+  --default-transition-duration: 150ms;
+  --color-gray-card: #7c858f;
+}
+@theme inline {
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-alarm: var(--alarm);
+}
+
+:root {
+  --surface: #ffffff;
+  --sunken: #f0f2f4;
+  --ink: #14191e;
+  --muted: #5a646e;
+  --line: #dfe3e7;
+  --alarm: #b32c22;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --surface: #171b20;
+  --sunken: #232930;
+  --ink: #eef1f4;
+  --muted: #a0aab4;
+  --line: #2f363e;
+  --alarm: #ff8b80;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body { overflow: hidden; background: var(--sunken); color: var(--ink); font-size: 14px; line-height: 1.5; line-break: strict; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { text-wrap: balance; }
+button { cursor: pointer; }
+/* 图标统一一种线宽；牌色标记里的符号自己加粗 */
+.tabler-icon { stroke-width: 1.75; }
+.mark .tabler-icon { stroke-width: 3; }
+aside summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
+aside summary::-webkit-details-marker { display: none; }
+aside summary::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 150ms var(--ease); }
+aside details[open] > summary::before { transform: rotate(45deg); }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@utility floating {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line), 0 10px 32px -10px rgb(10 16 22 / 0.28);
+}
+@utility tnum { font-variant-numeric: tabular-nums; }
+
+/* 抽屉往下收时会先高出一截，下面用同色补上，不露出地图 */
+.sheet::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100vh; background: var(--surface); }
+
+.scroller { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+@keyframes slide-in { from { opacity: 0; transform: translateX(12px); } }
+@keyframes shimmer { 50% { opacity: 0.45; } }
+@keyframes rise { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+.rise { animation: rise 300ms var(--ease); }
+.fade { animation: fade 150ms var(--ease); }
+.enter { animation: slide-in 300ms var(--ease); }
+.skeleton { background: var(--sunken); border-radius: 8px; animation: shimmer 1.2s ease-in-out infinite; }
+
+/* 地图控件跟着页面主题走 */
+.maplibregl-map { font: inherit; }
+.maplibregl-ctrl-group { background: var(--surface) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 6px 18px -8px rgb(10 16 22 / 0.3) !important; }
+.maplibregl-ctrl-group button { width: 36px; height: 36px; }
+.maplibregl-ctrl-group button + button { border-top-color: var(--line) !important; }
+.maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--muted) !important; font-size: 11px; }
+.maplibregl-ctrl-attrib a { color: inherit !important; }
+[data-theme='dark'] .maplibregl-ctrl-icon, [data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.maplibregl-ctrl-bottom-right { transition: transform 300ms var(--ease); transform: translate(calc(-1 * var(--map-right, 0px)), calc(-1 * var(--map-bottom, 0px))); }
+.pin-tip { pointer-events: none; }
+.pin-tip .maplibregl-popup-content { background: var(--ink); color: var(--surface); border-radius: 10px; padding: 8px 12px; box-shadow: none; }
+.pin-tip .maplibregl-popup-tip { display: none; }
+.pin-tip strong, .pin-tip span { display: block; }
+.pin-tip strong { font-weight: 600; }
+.pin-tip span { font-size: 12px; opacity: 0.8; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* 面板边上的拖动条：鼠标移到面板上才显出来，触屏上一直显示 */
+.grip { position: absolute; display: flex; align-items: center; justify-content: center; touch-action: none; outline: none; }
+.grip i { border-radius: 2px; background: var(--ink); opacity: 0; transition: opacity 150ms var(--ease); }
+.group:hover > .grip i { opacity: 0.24; }
+.grip:hover i, .grip:active i, .grip:focus-visible i { opacity: 0.72 !important; }
+@media (pointer: coarse) { .grip i { opacity: 0.4; } }
+
+/* 搜索匹配的字。颜色留给检查结果，这里只用中性底色 */
+mark { background: color-mix(in srgb, var(--ink) 14%, transparent); color: inherit; border-radius: 2px; }

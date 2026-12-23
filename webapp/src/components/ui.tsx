@@ -1,0 +1,96 @@
+import { IconCheck, IconExclamationMark, IconMinus, IconX } from '@tabler/icons-react';
+import NumberFlow from '@number-flow/react';
+import clsx from 'clsx';
+import { Switch as RadixSwitch, ToggleGroup } from 'radix-ui';
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
+import type { Kind } from '../lib/types';
+
+export const CARD: Record<Kind, string> = {
+  closure: 'bg-red-card text-white',
+  conditional_pass: 'bg-yellow-card text-[#2b2100]',
+  pass: 'bg-green-card text-white',
+  unknown: 'bg-gray-card text-white',
+};
+const OUTLINE: Record<Kind, string> = { closure: 'border-red-card', conditional_pass: 'border-yellow-card', pass: 'border-green-card', unknown: 'border-gray-card' };
+const GLYPH = { closure: IconX, conditional_pass: IconExclamationMark, pass: IconCheck, unknown: IconMinus };
+
+/** 和地图上的图标同一套形状 */
+export function Mark({ kind, badge = '', done, past, guess, small }: { kind: Kind; badge?: string; done?: boolean; past?: boolean; guess?: boolean; small?: boolean }) {
+  const Glyph = GLYPH[kind];
+  return (
+    <span
+      aria-hidden
+      className={clsx(
+        'mark tnum inline-flex shrink-0 items-center justify-center font-semibold',
+        small ? 'h-5 min-w-5 text-xs' : 'h-8 min-w-8 text-[13px]',
+        badge.length > 2 && 'px-1',
+        kind === 'closure' ? (small ? 'rounded-md' : 'rounded-lg') : 'rounded-full',
+        guess ? `border-2 border-dashed bg-surface text-ink ${OUTLINE[kind]}` : CARD[kind],
+        done && 'outline-2 outline-offset-2 outline-green-card',
+        past && 'outline-2 outline-offset-2 outline-yellow-card',
+      )}
+      style={done ? { backgroundColor: `color-mix(in srgb, var(--color-${kind === 'closure' ? 'red' : 'yellow'}-card) 38%, var(--surface))`, color: 'var(--ink)' } : undefined}
+    >
+      {badge || <Glyph size={small ? 12 : 16} />}
+    </span>
+  );
+}
+
+export function Segmented<T extends string>({ value, onChange, options, label, small }: { value: T; onChange: (v: T) => void; options: [T, ReactNode][]; label: string; small?: boolean }) {
+  return (
+    <ToggleGroup.Root type="single" value={value} onValueChange={(v) => v && onChange(v as T)} aria-label={label} className="flex rounded-xl bg-sunken p-1">
+      {options.map(([v, text]) => (
+        <ToggleGroup.Item
+          key={v}
+          value={v}
+          className={clsx(
+            'flex-1 rounded-lg px-3 whitespace-nowrap text-muted transition-colors hover:text-ink data-[state=on]:bg-surface data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:shadow-sm',
+            small ? 'h-7 text-[13px]' : 'h-9',
+          )}
+        >
+          {text}
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
+  );
+}
+
+export function Switch({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 py-1 text-[13px]">
+      <RadixSwitch.Root checked={checked} onCheckedChange={onChange} className="h-5 w-8.5 shrink-0 rounded-full bg-gray-card/50 p-0.5 transition-colors data-[state=checked]:bg-ink">
+        <RadixSwitch.Thumb className="block size-4 rounded-full bg-surface transition-transform data-[state=checked]:translate-x-3.5" />
+      </RadixSwitch.Root>
+      {children}
+    </label>
+  );
+}
+
+/** 切换条件时数字滚动过去。still：打字搜索时直接换，不然会一直在滚 */
+export function Count({ value, still }: { value: number; still?: boolean }) {
+  return <NumberFlow value={value} animated={!still} transformTiming={{ duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }} />;
+}
+
+export function Button({ primary, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={clsx(
+        'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition-[opacity,background-color,transform] active:scale-[0.98] disabled:opacity-50',
+        primary ? 'bg-ink text-surface hover:opacity-88' : 'bg-sunken text-ink hover:bg-line',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function IconButton({ label, className, ...props }: ComponentProps<'button'> & { label: string }) {
+  return <button type="button" aria-label={label} title={label} className={clsx('inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-sunken hover:text-ink', className)} {...props} />;
+}
+
+/** 外部链接只放行 https */
+export function Out({ href, children, className }: { href: string | null | undefined; children: ReactNode; className?: string }) {
+  if (!href?.startsWith('https://')) return null;
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={clsx('inline-flex items-center gap-1 font-normal underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink', className)}>{children}</a>;
+}

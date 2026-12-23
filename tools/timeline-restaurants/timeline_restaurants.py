@@ -174,22 +174,30 @@ def visits_takeout(data: dict) -> list[Visit]:
     return out
 
 
+def parse_export(data) -> tuple[str, list[Visit]]:
+    """Already-loaded JSON -> (format name, visits). ValueError if it isn't a Timeline export."""
+    if isinstance(data, list):
+        return "ios", visits_ios(data)
+    if isinstance(data, dict) and "semanticSegments" in data:
+        return "android", visits_android(data)
+    if isinstance(data, dict) and "timelineObjects" in data:
+        return "takeout", visits_takeout(data)
+    raise ValueError("not a Google Maps Timeline export this tool knows.")
+
+
 def load_visits(path: Path) -> tuple[str, list[Visit]]:
     """Return (format name, visits). A directory is read as old Takeout monthly files."""
     files = sorted(path.rglob("*.json")) if path.is_dir() else [path]
     fmt, visits = "", []
     for f in files:
-        data = json.loads(f.read_text(encoding="utf-8"))
-        if isinstance(data, list):
-            fmt, found = "ios", visits_ios(data)
-        elif isinstance(data, dict) and "semanticSegments" in data:
-            fmt, found = "android", visits_android(data)
-        elif isinstance(data, dict) and "timelineObjects" in data:
-            fmt, found = "takeout", visits_takeout(data)
-        else:
+        try:
+            fmt, found = parse_export(json.loads(f.read_text(encoding="utf-8")))
+        except json.JSONDecodeError:
+            raise
+        except ValueError as exc:
             if path.is_dir():
                 continue
-            raise ValueError(f"{f}: not a Google Maps Timeline export this tool knows.")
+            raise ValueError(f"{f}: {exc}") from exc
         visits += found
     if not fmt:
         raise ValueError(f"{path}: no Timeline data found.")

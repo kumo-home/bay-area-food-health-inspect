@@ -215,7 +215,7 @@ class Adapter:
 
         inspections = []
         for (day, service), items in list(groups.items())[:history]:
-            codes = {(r.get("Grade") or "").strip() for r in items}
+            codes = {(r.get("Grade") or "").strip().upper() for r in items}
             results = {RESULTS.get(c, "unknown") for c in codes}
             result = max(results, key=SEVERITY.get)
             code = next((c for c in codes if RESULTS.get(c) == result), None) if result != "unknown" else (
@@ -286,11 +286,11 @@ class Adapter:
                 continue
             day = epoch_or_date(r.get("Activity_Date"))
             key = (r["Facility_ID"], day, str(r.get("Service") or ""))
-            result = RESULTS.get((r.get("Grade") or "").strip(), "unknown")
+            result = RESULTS.get((r.get("Grade") or "").strip().upper(), "unknown")
             prev = seen.get(key)
             if prev is None or SEVERITY[result] > SEVERITY[prev["result"]]:
                 seen[key] = recent_item(self._restaurant(r), f"{key[0]}:{day}:{key[2]}", day, result,
-                                        placard_code=(r.get("Grade") or "").strip() or None)
+                                        placard_code=(r.get("Grade") or "").strip().upper() or None)
         if not rows:
             warnings.append("No rows in that window; the layer's newest inspection was 2026-07-02 when checked.")
         return response("ok", county=COUNTY, items=list(seen.values()), truncated=truncated,

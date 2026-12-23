@@ -1,0 +1,89 @@
+import { useVirtualizer } from '@tanstack/react-virtual';
+import clsx from 'clsx';
+import { type KeyboardEvent, memo, type ReactNode, useEffect, useRef } from 'react';
+import { getHealth } from '../lib/api';
+import { formatDate } from '../lib/places';
+import { pieces } from '../lib/search';
+import type { Place } from '../lib/types';
+import { Mark } from './ui';
+
+interface Props {
+  places: Place[];
+  query: string;
+  near: boolean;
+  selected: string | null;
+  empty: ReactNode;
+  onSelect(key: string): void;
+  onHover(key: string | null): void;
+}
+
+export const PlaceList = memo(function PlaceList({ places, query, near, selected, empty, onSelect, onHover }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const timer = useRef(0);
+  const rows = useVirtualizer({ count: places.length, getScrollElement: () => box.current, estimateSize: () => 84, overscan: 8, getItemKey: (i) => places[i]!.key });
+
+  useEffect(() => {
+    const i = places.findIndex((p) => p.key === selected);
+    if (i >= 0) rows.scrollToIndex(i, { align: 'auto' });
+    // 只在选中的店变化时滚动，数据刷新时不动
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
+
+  const show = (t: string) => (query ? pieces(t, query, near).map((x, i) => (x.hit ? <mark key={i}>{x.text}</mark> : x.text)) : t);
+  const enter = (p: Place) => {
+    onHover(p.key);
+    clearTimeout(timer.current);
+    // 停一下才预取，滚过去的不请求
+    if (p.id) timer.current = window.setTimeout(() => void getHealth(p.id!).catch(() => {}), 160);
+  };
+  const leave = () => {
+    clearTimeout(timer.current);
+    onHover(null);
+  };
+  const move = (e: KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    const at = Number((e.target as HTMLElement).dataset.index);
+    if (!step || Number.isNaN(at)) return;
+    e.preventDefault();
+    const next = Math.min(places.length - 1, Math.max(0, at + step));
+    rows.scrollToIndex(next);
+    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(`button[data-index="${next}"]`)?.focus());
+  };
+
+  return (
+    <div ref={box} className="scroller min-h-0 flex-1 border-t border-line" onKeyDown={move}>
+      {!places.length && <div className="px-6 py-10 text-center text-muted">{empty}</div>}
+      <ul className="relative" style={{ height: rows.getTotalSize() }}>
+        {rows.getVirtualItems().map((row) => {
+          const p = places[row.index]!;
+          return (
+            <li key={row.key} ref={rows.measureElement} data-index={row.index} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${row.start}px)` }}>
+              <button
+                type="button"
+                data-index={row.index}
+                data-place={p.key}
+                aria-current={p.key === selected}
+                onClick={() => onSelect(p.key)}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && enter(p)}
+                onPointerLeave={leave}
+                onFocus={(e) => e.target.matches(':focus-visible') && enter(p)}
+                onBlur={leave}
+                className={clsx('flex w-full gap-3 border-b border-line px-4 py-3 text-left -outline-offset-2 transition-colors', p.key === selected ? 'bg-sunken' : 'hover:bg-sunken/60')}
+              >
+                <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{show(p.name)}</span>
+                  <span className="tnum block text-[13px] max-md:inline">{p.summary}</span>
+                  {p.passedOn && <span className="block text-[13px] text-green-card dark:text-[#6fd3a0]">{formatDate(p.passedOn)}的检查已通过</span>}
+                  {p.extra && <span className={clsx('block text-[13px]', !p.passedOn && "max-md:inline max-md:before:content-['_·_']")}>{p.extra}</span>}
+                  {p.warning && !p.candidates.length && <span className="line-clamp-2 text-[13px] text-muted">{p.warning}</span>}
+                  <span className="block truncate text-[13px] text-muted">{show(p.where)}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+});
