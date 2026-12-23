@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getRecent, lookupPlace } from './api';
 import { needsLookup } from './places';
-import type { County, ImportResult, Lookup, RecentState, VisitedPlace } from './types';
+import type { Stay } from './timeline';
+import type { County, ImportResult, Lookup, PlaceName, RecentState, VisitedPlace } from './types';
 
 export function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
   const [value, setValue] = useState<T>(() => {
@@ -80,8 +81,9 @@ export function useMine() {
   const [results, setResults] = useState<ReadonlyMap<string, Lookup>>(new Map());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const run = useRef(0);
-  /** 刚导入的文件，查店名时还要用。只在内存里 */
-  const file = useRef<Blob | null>(null);
+  /** 刚导入的停留和查到的店名，只在内存里 */
+  const stays = useRef<Stay[]>([]);
+  const names = useRef(new Map<string, PlaceName>());
 
   const stop = useCallback(() => {
     run.current++;
@@ -129,5 +131,5 @@ export function useMine() {
     setResults((old) => new Map(old).set(key, r));
   }, [imported]);
 
-  return { file, imported, results, progress, show, stop, lookupAll, choose };
+  return { stays, names, imported, results, progress, show, stop, lookupAll, choose };
 }

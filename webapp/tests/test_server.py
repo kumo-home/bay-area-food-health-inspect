@@ -59,11 +59,6 @@ class FakeGeocoder:
         return 37.4, -122.0
 
 
-TIMELINE = [
-    {"startTime": "2026-11-01T12:00:00-08:00", "endTime": "2026-11-01T13:00:00-08:00",
-     "visit": {"hierarchyLevel": "0", "topCandidate": {"placeID": pid, "semanticType": "Unknown", "placeLocation": "geo:37.3,-121.9"}}}
-    for pid in ("P_KNOWN", "P_NEW", "P_SHOP")
-]
 PLACE = {"displayName": {"text": "Example Noodle"}, "primaryType": "chinese_restaurant",
          "formattedAddress": "1 Example St, San Jose, CA 95129, USA"}
 
@@ -268,32 +263,48 @@ class TimelineTests(unittest.TestCase):
         shop = {"displayName": {"text": "Shoes"}, "primaryType": "shoe_store"}
         self.cache.write_text(json.dumps({"P_KNOWN": PLACE, "P_SHOP": shop}))
 
-    def run_import(self, **kw):
-        args = {"min_minutes": 15, "near_work_m": 0, "resolve": False, "cache_path": self.cache, "key": "k", **kw}
-        return server.import_timeline(TIMELINE, **args)
+    def ask(self, ids=("P_KNOWN", "P_NEW", "P_SHOP"), resolve=False, **kw):
+        return server.place_names({"ids": list(ids), "resolve": resolve}, **{"cache_path": self.cache, "key": "k", **kw})
 
-    def test_import_does_not_call_google_until_asked(self):
+    def test_does_not_call_google_until_asked(self):
         def fetch(*_):
             raise AssertionError("no network expected")
-        out = self.run_import(fetch=fetch)
-        self.assertEqual([p["name"] for p in out["places"]], ["Example Noodle"])
-        self.assertEqual(out["unresolved"], 1)
+        out = self.ask(fetch=fetch)
+        self.assertEqual(out["names"]["P_KNOWN"], {"name": "Example Noodle", "address": PLACE["formattedAddress"], "food": True})
+        self.assertEqual((set(out["names"]), out["names"]["P_SHOP"]["food"]), ({"P_KNOWN", "P_SHOP"}, False))
 
     def test_resolve_asks_only_for_unknown_places(self):
         asked = []
-        out = self.run_import(resolve=True, fetch=lambda pid, key, lang: asked.append(pid) or PLACE)
-        self.assertEqual((asked, len(out["places"]), out["unresolved"]), (["P_NEW"], 2, 0))
+        out = self.ask(resolve=True, fetch=lambda pid, key, lang: asked.append(pid) or PLACE)
+        self.assertEqual((asked, len(out["names"]), out["errors"]), (["P_NEW"], 3, 0))
         self.assertIn("P_NEW", json.loads(self.cache.read_text()))
 
-    def test_quota_errors_are_not_cached(self):
-        out = self.run_import(resolve=True, fetch=lambda *_: {"_error": 429})
-        self.assertEqual((out["resolve_errors"], out["unresolved"]), (1, 1))
-        self.assertNotIn("P_NEW", json.loads(self.cache.read_text()))
+    def test_temporary_errors_are_not_cached(self):
+        for error in ({"_error": 429}, {"_error": 400, "_body": "API key not valid. Please pass a valid API key."}):
+            out = self.ask(resolve=True, fetch=lambda *_: error)
+            self.assertEqual((out["errors"], "P_NEW" in out["names"]), (1, False))
+            self.assertNotIn("P_NEW", json.loads(self.cache.read_text()))
 
-    def test_other_json_is_rejected(self):
-        for bad in ({"foo": 1}, 3, "x"):
+    def test_closed_place_is_remembered(self):
+        out = self.ask(resolve=True, fetch=lambda *_: {"_error": 404, "_body": "gone"})
+        self.assertEqual((out["errors"], out["names"]["P_NEW"]), (0, {"name": "", "address": "", "food": None}))
+
+    def test_only_place_ids_are_accepted(self):
+        for bad in ([], {}, {"ids": "P"}, {"ids": [1]}, {"ids": ["../x?y"]}, {"ids": ["P"] * (server.MAX_PLACES + 1)}):
             with self.assertRaises(server.BadRequest):
-                server.import_timeline(bad, min_minutes=15, near_work_m=0, resolve=False, cache_path=self.cache)
+                server.place_names(bad, cache_path=self.cache)
+
+    def test_browser_and_command_line_rules_agree(self):
+        """同一份样例，网页那边由 src/lib/timeline.test.ts 跑。"""
+        for case in json.loads((Path(__file__).parent / "visit_cases.json").read_text(encoding="utf-8")):
+            with self.subTest(case["name"]):
+                tool = server.timeline
+                places, _ = tool.select_places(tool.parse_export(case["data"])[1], min_minutes=case["min_minutes"],
+                                               region="bay", since=None, until=None, near_work_m=case["near_work"],
+                                               tz=tool.ZoneInfo("America/Los_Angeles"))
+                self.assertEqual([{"id": p.place_id, "visits": len(p.visits), "last_visit": max(p.visits).date().isoformat(),
+                                   "lat": p.lat, "lng": p.lng, "name": p.name, "address": p.address}
+                                  for p in places.values()], case["expected"])
 
 
 class HttpTests(unittest.TestCase):

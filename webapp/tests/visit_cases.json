@@ -1,0 +1,513 @@
+[
+ {
+  "name": "iPhone",
+  "min_minutes": 15,
+  "near_work": 300,
+  "data": [
+   {
+    "startTime": "2026-11-01T12:00:00.000-07:00",
+    "endTime": "2026-11-01T13:00:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "NOODLE",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.300000,-121.900000"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-01T12:00:00.000-07:00",
+    "endTime": "2026-11-01T13:00:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "1",
+     "topCandidate": {
+      "placeID": "MALL",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.3001,-121.9001"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-02T08:00:00.000-07:00",
+    "endTime": "2026-11-02T18:00:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "WORK",
+      "semanticType": "Inferred Work",
+      "placeLocation": "geo:37.400000,-122.000000"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-02T19:00:00.000-07:00",
+    "endTime": "2026-11-03T07:00:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "HOME",
+      "semanticType": "Inferred Home",
+      "placeLocation": "geo:37.350000,-121.950000"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-02T12:00:00.000-07:00",
+    "endTime": "2026-11-02T12:40:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "CAFETERIA",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.400500,-122.000500"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-03T12:00:00.000-07:00",
+    "endTime": "2026-11-03T12:05:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "SHORT",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.31,-121.91"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-03T12:00:00.000-07:00",
+    "endTime": "2026-11-03T12:15:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "EXACT",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.32,-121.92"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-04T19:00:00.000-07:00",
+    "endTime": "2026-11-04T20:30:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "LA",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:34.05,-118.24"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-05T23:30:00.000-08:00",
+    "endTime": "2026-11-06T00:30:00.000-08:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "NOODLE",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.300100,-121.900100"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-06T03:00:00",
+    "endTime": "2026-11-06T04:00:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "NOLOC",
+      "semanticType": "Unknown",
+      "placeLocation": null
+     }
+    }
+   },
+   {
+    "startTime": "soon",
+    "endTime": "2026-11-06T04:00:00Z",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "BADTIME",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.3,-121.9"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-05T20:00:00.000-08:00",
+    "endTime": "2026-11-05T20:30:00.000-08:00",
+    "timelinePath": [
+     {
+      "point": "geo:37.3,-121.9"
+     }
+    ]
+   },
+   {
+    "startTime": "2026-11-05T20:00:00.000-08:00",
+    "endTime": "2026-11-05T20:30:00.000-08:00",
+    "activity": {}
+   }
+  ],
+  "expected": [
+   {
+    "id": "NOODLE",
+    "visits": 2,
+    "last_visit": "2026-11-05",
+    "lat": 37.3001,
+    "lng": -121.9001,
+    "name": "",
+    "address": ""
+   },
+   {
+    "id": "EXACT",
+    "visits": 1,
+    "last_visit": "2026-11-03",
+    "lat": 37.32,
+    "lng": -121.92,
+    "name": "",
+    "address": ""
+   },
+   {
+    "id": "NOLOC",
+    "visits": 1,
+    "last_visit": "2026-11-05",
+    "lat": null,
+    "lng": null,
+    "name": "",
+    "address": ""
+   }
+  ]
+ },
+ {
+  "name": "iPhone, no filters",
+  "min_minutes": 0,
+  "near_work": 0,
+  "data": [
+   {
+    "startTime": "2026-11-01T12:00:00.000-07:00",
+    "endTime": "2026-11-01T13:00:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "NOODLE",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.300000,-121.900000"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-01T12:00:00.000-07:00",
+    "endTime": "2026-11-01T13:00:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "1",
+     "topCandidate": {
+      "placeID": "MALL",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.3001,-121.9001"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-02T08:00:00.000-07:00",
+    "endTime": "2026-11-02T18:00:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "WORK",
+      "semanticType": "Inferred Work",
+      "placeLocation": "geo:37.400000,-122.000000"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-02T19:00:00.000-07:00",
+    "endTime": "2026-11-03T07:00:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "HOME",
+      "semanticType": "Inferred Home",
+      "placeLocation": "geo:37.350000,-121.950000"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-02T12:00:00.000-07:00",
+    "endTime": "2026-11-02T12:40:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "CAFETERIA",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.400500,-122.000500"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-03T12:00:00.000-07:00",
+    "endTime": "2026-11-03T12:05:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "SHORT",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.31,-121.91"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-03T12:00:00.000-07:00",
+    "endTime": "2026-11-03T12:15:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "EXACT",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.32,-121.92"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-04T19:00:00.000-07:00",
+    "endTime": "2026-11-04T20:30:00.000-07:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "LA",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:34.05,-118.24"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-05T23:30:00.000-08:00",
+    "endTime": "2026-11-06T00:30:00.000-08:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "NOODLE",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.300100,-121.900100"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-06T03:00:00",
+    "endTime": "2026-11-06T04:00:00",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "NOLOC",
+      "semanticType": "Unknown",
+      "placeLocation": null
+     }
+    }
+   },
+   {
+    "startTime": "soon",
+    "endTime": "2026-11-06T04:00:00Z",
+    "visit": {
+     "hierarchyLevel": "0",
+     "topCandidate": {
+      "placeID": "BADTIME",
+      "semanticType": "Unknown",
+      "placeLocation": "geo:37.3,-121.9"
+     }
+    }
+   },
+   {
+    "startTime": "2026-11-05T20:00:00.000-08:00",
+    "endTime": "2026-11-05T20:30:00.000-08:00",
+    "timelinePath": [
+     {
+      "point": "geo:37.3,-121.9"
+     }
+    ]
+   },
+   {
+    "startTime": "2026-11-05T20:00:00.000-08:00",
+    "endTime": "2026-11-05T20:30:00.000-08:00",
+    "activity": {}
+   }
+  ],
+  "expected": [
+   {
+    "id": "NOODLE",
+    "visits": 2,
+    "last_visit": "2026-11-05",
+    "lat": 37.3001,
+    "lng": -121.9001,
+    "name": "",
+    "address": ""
+   },
+   {
+    "id": "CAFETERIA",
+    "visits": 1,
+    "last_visit": "2026-11-02",
+    "lat": 37.4005,
+    "lng": -122.0005,
+    "name": "",
+    "address": ""
+   },
+   {
+    "id": "SHORT",
+    "visits": 1,
+    "last_visit": "2026-11-03",
+    "lat": 37.31,
+    "lng": -121.91,
+    "name": "",
+    "address": ""
+   },
+   {
+    "id": "EXACT",
+    "visits": 1,
+    "last_visit": "2026-11-03",
+    "lat": 37.32,
+    "lng": -121.92,
+    "name": "",
+    "address": ""
+   },
+   {
+    "id": "NOLOC",
+    "visits": 1,
+    "last_visit": "2026-11-05",
+    "lat": null,
+    "lng": null,
+    "name": "",
+    "address": ""
+   }
+  ]
+ },
+ {
+  "name": "Android",
+  "min_minutes": 15,
+  "near_work": 300,
+  "data": {
+   "semanticSegments": [
+    {
+     "startTime": "2026-10-01T18:00:00.000-07:00",
+     "endTime": "2026-10-01T19:10:00.000-07:00",
+     "visit": {
+      "hierarchyLevel": 0,
+      "topCandidate": {
+       "placeId": "CAFE",
+       "semanticType": "UNKNOWN",
+       "placeLocation": {
+        "latLng": "37.3000000°, -121.9000000°"
+       }
+      }
+     }
+    },
+    {
+     "startTime": "2026-10-02T00:00:00.000-07:00",
+     "endTime": "2026-10-02T08:00:00.000-07:00",
+     "visit": {
+      "hierarchyLevel": 0,
+      "topCandidate": {
+       "placeId": "HOME",
+       "semanticType": "INFERRED_HOME",
+       "placeLocation": {
+        "latLng": "37.35°, -121.95°"
+       }
+      }
+     }
+    }
+   ],
+   "rawSignals": [],
+   "userLocationProfile": {}
+  },
+  "expected": [
+   {
+    "id": "CAFE",
+    "visits": 1,
+    "last_visit": "2026-10-01",
+    "lat": 37.3,
+    "lng": -121.9,
+    "name": "",
+    "address": ""
+   }
+  ]
+ },
+ {
+  "name": "Takeout",
+  "min_minutes": 15,
+  "near_work": 300,
+  "data": {
+   "timelineObjects": [
+    {
+     "placeVisit": {
+      "location": {
+       "latitudeE7": 377946000,
+       "longitudeE7": -1224194000,
+       "placeId": "SF",
+       "address": "199 Example St\nSan Francisco, CA 94102\nUSA",
+       "name": "Example Table"
+      },
+      "duration": {
+       "startTimestamp": "2022-05-01T02:00:00Z",
+       "endTimestamp": "2022-05-01T03:30:00.123Z"
+      }
+     }
+    },
+    {
+     "placeVisit": {
+      "location": {
+       "latitudeE7": 377000000,
+       "longitudeE7": -1224000000,
+       "placeId": "OLD",
+       "name": "Old Cafe",
+       "address": ""
+      },
+      "duration": {
+       "startTimestampMs": "1651370400000",
+       "endTimestampMs": "1651374000000"
+      }
+     }
+    },
+    {
+     "placeVisit": {
+      "location": {
+       "latitudeE7": 377000000,
+       "longitudeE7": -1224000000,
+       "placeId": "HOME",
+       "semanticType": "TYPE_HOME",
+       "name": "Home"
+      },
+      "duration": {
+       "startTimestampMs": "1651370400000",
+       "endTimestampMs": "1651413600000"
+      }
+     }
+    },
+    {
+     "activitySegment": {
+      "distance": 100
+     }
+    }
+   ]
+  },
+  "expected": [
+   {
+    "id": "SF",
+    "visits": 1,
+    "last_visit": "2022-04-30",
+    "lat": 37.7946,
+    "lng": -122.4194,
+    "name": "Example Table",
+    "address": "199 Example St, San Francisco, CA 94102, USA"
+   },
+   {
+    "id": "OLD",
+    "visits": 1,
+    "last_visit": "2022-04-30",
+    "lat": 37.7,
+    "lng": -122.4,
+    "name": "Old Cafe",
+    "address": ""
+   }
+  ]
+ }
+]

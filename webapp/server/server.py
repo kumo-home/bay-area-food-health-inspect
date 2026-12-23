@@ -5,8 +5,8 @@
   python3 webapp/server/server.py --demo   # 虚构数据，不联网查询，适合截图或演示
   python3 webapp/server/server.py --lan    # 同一 Wi-Fi 下的手机和 iPad 也能打开，需要访问码
 
-只用标准库。查询逻辑全部来自 skill 的 bayarea_health，时间线解析来自 tools/timeline-restaurants。
-隐私：默认只监听 127.0.0.1；时间线只在内存里处理，不写入磁盘。什么会发到外网见 README.md。
+只用标准库。查询逻辑全部来自 skill 的 bayarea_health，地点类型判断来自 tools/timeline-restaurants。
+隐私：默认只监听 127.0.0.1；时间线只在浏览器里解析，这里只收到 place ID。什么会发到外网见 README.md。
 """
 
 from __future__ import annotations
@@ -52,13 +52,12 @@ from bayarea_health.common import CachedFetcher, Settings, SourceError, date_val
 
 STATIC = HERE.parent / "dist"
 DATA = REPO / "data"
-MAX_UPLOAD = 200 * 1024 * 1024
+MAX_BODY = 2 * 1024 * 1024
 HISTORY = 5
 WINDOW_DAYS = 90  # 一次取满 90 天，网页在本地切换 7 / 30 / 90 天
 SNAPSHOT_TTL = 3600
 ARCHIVE_TTL = 24 * 3600  # “不限”的全部历史一天更新一次；最近 90 天的部分由网页用上面的名单补上
 SEVERITY = {"closure": 3, "conditional_pass": 2, "pass": 1}
-TZ = timeline.ZoneInfo("America/Los_Angeles") if timeline.ZoneInfo else None
 
 # 页面上逐县显示的说明。估算分只在 estimate.py 里算，始终和官方分数分开显示。
 COUNTY_NOTES = {
@@ -381,32 +380,44 @@ def api_key() -> str | None:
 _places_lock = threading.Lock()
 
 
-def import_timeline(data, *, min_minutes: float, near_work_m: float, resolve: bool,
-                    cache_path: Path | None = None, key: str | None = None, fetch=None) -> dict:
-    """时间线 -> 餐厅。店名先查本机缓存；resolve=True（用户点了按钮）才会问 Google。"""
+PLACE_ID = re.compile(r"[A-Za-z0-9_-]{1,300}")
+MAX_PLACES = 5000
+
+
+def place_gone(got: dict) -> bool:
+    """这个 place ID 本身无效或已不存在，再查也一样。key 无效时 Google 也回 400，不能算进来。"""
+    body = str(got.get("_body") or "").lower()
+    return got.get("_error") in (400, 404) and "api key" not in body and "api_key" not in body
+
+
+def place_names(body, *, cache_path: Path | None = None, key: str | None = None, fetch=None) -> dict:
+    """place ID -> 店名、地址、是不是餐饮。时间线在浏览器里解析，这里收不到时间和坐标。
+
+    先查缓存；resolve 为 true（用户点了按钮）才会问 Google。没查到的不在 names 里。
+    """
+    ids = body.get("ids") if isinstance(body, dict) else None
+    if not isinstance(ids, list) or not all(isinstance(i, str) and PLACE_ID.fullmatch(i) for i in ids):
+        raise BadRequest("地点编号的格式不对。")
+    if len(ids) > MAX_PLACES:
+        raise BadRequest(f"地点太多了，一次最多 {MAX_PLACES} 个。")
     cache_path = cache_path or DATA / "places_cache.json"
     fetch = fetch or timeline.fetch_place
-    try:
-        fmt, visits = timeline.parse_export(data)
-    except (ValueError, TypeError, AttributeError) as exc:
-        raise BadRequest("看不懂这个文件：需要 Google Maps 时间线导出的 JSON。") from exc
-    places, stats = timeline.select_places(visits, min_minutes=min_minutes, region="bay", since=None,
-                                           until=None, near_work_m=near_work_m, tz=TZ)
     cache = load_places_cache(cache_path)
-    todo = [p for p in places if p not in cache and not places[p].name]
     errors = 0
-    if resolve and todo:
+    if body.get("resolve") is True and any(i not in cache for i in ids):
         if not key:
             raise BadRequest("没有找到 GOOGLE_MAPS_API_KEY，请先写进仓库根目录的 .env。")
         with _places_lock:
             cache = load_places_cache(cache_path)
-            for pid in todo:
+            for pid in dict.fromkeys(ids):
+                if pid in cache:
+                    continue
                 try:
                     got = fetch(pid, key, "en")
                 except OSError:
                     got = {"_error": "network"}
                 # 只缓存“查到了”和“地点已不存在”；额度、网络、key 的错误下次可以重试
-                if "_error" not in got or got["_error"] in (400, 404):
+                if "_error" not in got or place_gone(got):
                     cache[pid] = got
                 else:
                     errors += 1
@@ -416,14 +427,10 @@ def import_timeline(data, *, min_minutes: float, near_work_m: float, resolve: bo
             tmp = cache_path.with_suffix(".tmp")
             tmp.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
             tmp.replace(cache_path)
-        todo = [p for p in places if p not in cache and not places[p].name]
-    rows = timeline.build_rows(places, cache, public=False)
-    if any(r["is_food"] is not None for r in rows):
-        food = [r for r in rows if r["is_food"] is True]
-    else:
-        food = [r for r in rows if r["name"]]
-    return {"format": fmt, "stats": stats, "unresolved": len(todo), "resolve_errors": errors,
-            "has_key": bool(key), "places": [visited_row(r) for r in food]}
+    names = {i: {"name": (cache[i].get("displayName") or {}).get("text") or "",
+                 "address": cache[i].get("formattedAddress") or "", "food": timeline.is_food(cache[i])}
+             for i in ids if i in cache}
+    return {"names": names, "errors": errors}
 
 
 def visited_row(r: dict) -> dict:
@@ -445,7 +452,7 @@ def local_csv(path: Path | None = None) -> dict:
         raise BadRequest("没有找到 data/timeline_restaurants.csv。")
     with path.open(encoding="utf-8") as f:
         rows = [visited_row(r) for r in csv.DictReader(f) if r.get("name")]
-    return {"format": "csv", "stats": {}, "unresolved": 0, "resolve_errors": 0, "has_key": False, "places": rows}
+    return {"unresolved": 0, "places": rows}
 
 
 def lookup(row: dict, instances: dict | None = None) -> dict:
@@ -522,6 +529,7 @@ class App:
                      "portal": PORTALS.get(c, "")} for c, a in service.ADAPTERS.items()]
         counties.sort(key=lambda c: list(COUNTY_NOTES).index(c["id"]) if c["id"] in COUNTY_NOTES else 99)
         return {"demo": self.demo, "counties": counties,
+                "has_key": not self.demo and bool(api_key()),
                 "local_csv": not self.demo and (DATA / "timeline_restaurants.csv").exists()}
 
     def get(self, path: str, q: dict) -> dict:
@@ -547,15 +555,10 @@ class App:
             if not isinstance(body, dict):
                 raise BadRequest("格式不对。")
             return demo.lookup(body) if self.demo else lookup(body, self.instances)
-        if path == "/api/timeline":
+        if path == "/api/places":
             if self.demo:
                 raise BadRequest("演示模式不读取真实时间线，请去掉 --demo 再导入。")
-            try:
-                minutes, near = float(q.get("min_minutes", "15")), float(q.get("near_work", "300"))
-            except ValueError as exc:
-                raise BadRequest("筛选条件必须是数字。") from exc
-            return import_timeline(body, min_minutes=minutes, near_work_m=near,
-                                   resolve=q.get("resolve") == "1", key=api_key())
+            return place_names(body, key=api_key())
         raise KeyError(path)
 
 
@@ -725,9 +728,9 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
                 size = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 size = -1
-            if not 0 < size <= MAX_UPLOAD:
+            if not 0 < size <= MAX_BODY:
                 self.close_connection = True
-                self._json(413, {"error": "文件太大或是空的。"})
+                self._json(413, {"error": "请求太大或是空的。"})
                 return
             raw = self.rfile.read(size)
             url = urlparse(self.path)
@@ -735,7 +738,7 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
             try:
                 body = json.loads(raw)
             except ValueError:
-                self._json(400, {"error": "不是有效的 JSON 文件。"})
+                self._json(400, {"error": "格式不对。"})
                 return
             self._run(lambda: app.post(url.path, q, body))
 

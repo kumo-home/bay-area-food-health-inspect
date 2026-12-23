@@ -79,7 +79,7 @@ def visited() -> dict:
     places.append({"key": "cc", "name": "示例小馆", "street": "cc", "city": "Walnut Creek",
                    "address": "（虚构地址），Walnut Creek", "lat": 37.9000, "lng": -122.0610, "visits": 2,
                    "last_visit": _day(50)})
-    return {"format": "demo", "stats": {}, "unresolved": 0, "resolve_errors": 0, "has_key": False,
+    return {"unresolved": 0,
             "places": sorted(places, key=lambda p: -p["visits"])}
 
 

@@ -1,0 +1,84 @@
+import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
+import url from '../data/zips.json?url';
+
+export type ZipFeature = Feature<Polygon | MultiPolygon, { zip: string; x: number; y: number }>;
+export type ZipData = FeatureCollection<Polygon | MultiPolygon, { zip: string; x: number; y: number }>;
+export type Box = [west: number, south: number, east: number, north: number];
+
+export interface Zip {
+  feature: ZipFeature;
+  box: Box;
+}
+export type Zips = ReadonlyMap<string, Zip>;
+
+/** 邮编的分界常常是马路中线。线外这么多米以内也算，路两边的店就都在 */
+const EDGE_M = 50;
+const M_PER_DEG = 111_320;
+
+const polygons = (f: ZipFeature) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates);
+
+export function indexZips(data: ZipData): Zips {
+  return new Map(data.features.map((feature) => {
+    const box: Box = [180, 90, -180, -90];
+    for (const [ring] of polygons(feature)) {
+      for (const [x, y] of ring as [number, number][]) {
+        box[0] = Math.min(box[0], x);
+        box[1] = Math.min(box[1], y);
+        box[2] = Math.max(box[2], x);
+        box[3] = Math.max(box[3], y);
+      }
+    }
+    return [feature.properties.zip, { feature, box }];
+  }));
+}
+
+let loading: Promise<Zips> | null = null;
+
+/** 边界文件约 90 KB，用到邮编时才加载 */
+export function loadZips(): Promise<Zips> {
+  loading ??= fetch(url).then((r) => {
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json() as Promise<ZipData>;
+  }).then(indexZips);
+  loading.catch(() => { loading = null; });
+  return loading;
+}
+
+/** 在边界里，或者离边界不超过 EDGE_M 米 */
+export function inZip(zip: Zip, lng: number, lat: number): boolean {
+  const kx = M_PER_DEG * Math.cos((lat * Math.PI) / 180);
+  const [w, s, e, n] = zip.box;
+  if (lng < w - EDGE_M / kx || lng > e + EDGE_M / kx || lat < s - EDGE_M / M_PER_DEG || lat > n + EDGE_M / M_PER_DEG) return false;
+  let inside = false;
+  for (const rings of polygons(zip.feature)) {
+    for (const ring of rings) {
+      for (let i = 1; i < ring.length; i++) {
+        const ax = (ring[i - 1]![0]! - lng) * kx;
+        const ay = (ring[i - 1]![1]! - lat) * M_PER_DEG;
+        const dx = (ring[i]![0]! - lng) * kx - ax;
+        const dy = (ring[i]![1]! - lat) * M_PER_DEG - ay;
+        if ((ay > 0) !== (ay + dy > 0) && ax - (ay * dx) / dy > 0) inside = !inside;
+        const len = dx * dx + dy * dy;
+        const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
+        if (Math.hypot(ax + t * dx, ay + t * dy) <= EDGE_M) return true;
+      }
+    }
+  }
+  return inside;
+}
+
+/** 没有坐标的店看地址末尾的邮编；门牌号也可能是五位数，所以只认州名后面的 */
+const written = (address: string) => /\bCA,?\s+(\d{5})\b/.exec(address)?.[1];
+
+export function filterByZip<T extends { lng: number | null; lat: number | null; where: string }>(places: T[], picked: string[], zips: Zips): T[] {
+  const areas = picked.flatMap((z) => zips.get(z) ?? []);
+  return places.filter((p) => (p.lng != null && p.lat != null
+    ? areas.some((z) => inZip(z, p.lng!, p.lat!))
+    : picked.includes(written(p.where) ?? '')));
+}
+
+/** 从输入里取出完整的五位邮编，剩下没打完的留在框里 */
+export function takeZips(text: string): { found: string[]; rest: string } {
+  const found = text.match(/(?<!\d)\d{5}(?!\d)/g) ?? [];
+  return { found: [...new Set(found)], rest: found.length ? '' : text.replace(/[^\d\s,，、]/g, '').slice(0, 5) };
+}

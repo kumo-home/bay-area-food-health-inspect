@@ -1,6 +1,5 @@
 """部署版接口的离线测试，全部用合成数据。"""
 
-import gzip
 import http.client
 import json
 import os
@@ -8,6 +7,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -16,9 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
 
 import cloud  # noqa: E402
 
-VISITS = [{"startTime": "2026-11-01T12:00:00-08:00", "endTime": "2026-11-01T13:00:00-08:00",
-           "visit": {"topCandidate": {"placeID": pid, "semanticType": "Unknown", "placeLocation": "geo:37.3,-121.9"}}}
-          for pid in ("P1", "P2", "P3")]
+IDS = ["P1", "P2", "P3"]
 PLACE = {"displayName": {"text": "Example Noodle"}, "primaryType": "chinese_restaurant",
          "formattedAddress": "1 Example St, San Jose, CA 95129, USA"}
 
@@ -59,9 +57,8 @@ class CloudTests(unittest.TestCase):
         r = conn.getresponse()
         return r.status, json.loads(r.read()), r.headers.get("Cache-Control")
 
-    def upload(self, query="", data=VISITS, **headers):
-        return self.call(f"/api/timeline{query}", gzip.compress(json.dumps(data).encode()),
-                         Content_Type="application/gzip", **headers)
+    def ask(self, ids=IDS, resolve=False, **headers):
+        return self.call("/api/places", json.dumps({"ids": ids, "resolve": resolve}), **headers)
 
     def test_public_answers_are_cached_by_the_cdn(self):
         code, _, cache = self.call("/api/recent?county=marin")
@@ -84,32 +81,44 @@ class CloudTests(unittest.TestCase):
         self.assertEqual(self.call("/api/visited")[0], 404)
         self.assertFalse(self.call("/api/meta")[1]["local_csv"])
 
-    def test_import_and_resolve(self):
-        code, out, cache = self.upload()
-        self.assertEqual((code, out["places"], out["unresolved"], cache), (200, [], 3, "no-store"))
-        out = self.upload("?resolve=1&min_minutes=15&near_work=0")[1]
-        self.assertEqual((len(out["places"]), out["unresolved"], out["note"]), (3, 0, ""))
+    def test_names(self):
+        code, out, cache = self.ask()
+        self.assertEqual((code, out["names"], cache), (200, {}, "no-store"))
+        out = self.ask(resolve=True)[1]
+        self.assertEqual((len(out["names"]), out["errors"], out["note"]), (3, 0, ""))
+        self.assertEqual(self.ask(ids=["a/b"])[0], 400)
 
     def test_google_daily_limit(self):
         old, cloud.GOOGLE_PER_IP = cloud.GOOGLE_PER_IP, 1
         self.addCleanup(setattr, cloud, "GOOGLE_PER_IP", old)
-        out = self.upload("?resolve=1")[1]
-        self.assertEqual((len(out["places"]), out["unresolved"]), (1, 2))
+        out = self.ask(resolve=True)[1]
+        self.assertEqual(len(out["names"]), 1)
         self.assertIn("明天", out["note"])
 
-    def test_upload_limits(self):
-        self.assertEqual(self.call("/api/timeline", b"")[0], 413)
-        self.assertEqual(self.call("/api/timeline", b"1", Content_Length=str(cloud.MAX_BODY + 1))[0], 413)
-        old, cloud.MAX_UNZIPPED = cloud.MAX_UNZIPPED, 100
-        self.addCleanup(setattr, cloud, "MAX_UNZIPPED", old)
-        self.assertEqual(self.upload()[0], 413)
-        self.assertEqual(self.call("/api/timeline", b"junk", Content_Type="application/gzip")[0], 400)
+    def test_key_never_reaches_the_browser(self):
+        secret = "SECRET-KEY-VALUE"
+        with unittest.mock.patch.dict(os.environ, {"GOOGLE_MAPS_API_KEY": secret}):
+            self.cloud.app = cloud.server.App()
+            self.assertIs(self.call("/api/meta")[1]["has_key"], True)
+            seen = []
+            for answer in (PLACE, {"_error": 403, "_body": f"bad key {secret}"}, {"_error": 404, "_body": secret}):
+                self.cloud.fetch = lambda pid, key, lang: seen.append(key) or answer
+                cloud.TMP = Path(tempfile.mkdtemp())
+                self.assertNotIn(secret, json.dumps(self.ask(resolve=True)[1]))
+            self.assertEqual(set(seen), {secret})
+            self.assertNotIn(secret, json.dumps(self.call("/api/meta")[1]))
+
+    def test_request_limits(self):
+        self.assertEqual(self.call("/api/timeline", b"[]")[0], 404)
+        self.assertEqual(self.call("/api/places", b"")[0], 413)
+        self.assertEqual(self.call("/api/places", b"1", Content_Length=str(cloud.MAX_BODY + 1))[0], 413)
+        self.assertEqual(self.call("/api/places", b"junk")[0], 400)
         self.assertEqual(self.call("/api/lookup", b"{}", X_Health_Map="0")[0], 403)
 
     def test_each_ip_has_its_own_limit(self):
-        codes = [self.upload(x_real_ip="1.1.1.1")[0] for _ in range(21)]
+        codes = [self.ask(x_real_ip="1.1.1.1")[0] for _ in range(21)]
         self.assertEqual((codes[19], codes[20]), (200, 429))
-        self.assertEqual(self.upload(x_real_ip="2.2.2.2")[0], 200)
+        self.assertEqual(self.ask(x_real_ip="2.2.2.2")[0], 200)
 
     def test_vercel_json_uses_the_same_csp(self):
         config = json.loads((Path(__file__).resolve().parents[2] / "vercel.json").read_text(encoding="utf-8"))

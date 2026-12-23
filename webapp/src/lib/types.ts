@@ -13,6 +13,8 @@ export interface Meta {
   demo: boolean;
   counties: County[];
   local_csv: boolean;
+  /** 服务器上有没有 Google key。key 本身不会发给网页 */
+  has_key: boolean;
 }
 
 export interface RecentEvent {
@@ -101,12 +103,23 @@ export interface VisitedPlace {
 }
 
 export interface ImportResult {
+  /** 还没有店名的地点数 */
   unresolved: number;
-  resolve_errors: number;
-  has_key: boolean;
+  places: VisitedPlace[];
+}
+
+/** 一个 place ID 的公开信息。地点已经不存在时 name 为空、food 为 null */
+export interface PlaceName {
+  name: string;
+  address: string;
+  food: boolean | null;
+}
+
+export interface NamesResult {
+  names: Record<string, PlaceName>;
+  errors: number;
   /** 没查完时的说明，只有部署在网上的版本会给 */
   note?: string;
-  places: VisitedPlace[];
 }
 
 export interface Lookup {

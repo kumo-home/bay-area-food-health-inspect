@@ -7,16 +7,18 @@ import { Detail } from './components/Detail';
 import { FilterSheet } from './components/FilterSheet';
 import { Filters } from './components/Filters';
 import { Mine } from './components/Mine';
+import { ZipPicker, zipText } from './components/ZipPicker';
 import { DETAIL, fitWidth, LIST, Panel, type Size } from './components/Panel';
 import { PlaceList } from './components/PlaceList';
 import { Sheet, type Snap, snapHeight } from './components/Sheet';
-import { Count, IconButton, Segmented, Switch } from './components/ui';
+import { Button, Count, IconButton, Segmented, Switch } from './components/ui';
 import { getMeta } from './lib/api';
 import { useMedia, useMine, useRecent, useStored, useWindowSize } from './lib/hooks';
 import { mergeHistory, recentPlaces, visitedPlaces } from './lib/places';
 import { searchPlaces } from './lib/search';
 import type { County, Meta, RecentState } from './lib/types';
 import { readUrl, useUrl } from './lib/url';
+import { filterByZip, loadZips, type Zips } from './lib/zips';
 import type { Bounds } from './map/engine';
 import { fetchStyle, type Theme } from './map/style';
 
@@ -46,6 +48,9 @@ export function App() {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [selected, setSelected] = useState<string | null>(() => readUrl().shop);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [zips, setZips] = useState<Zips | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
   const [fitKey, setFitKey] = useState(0);
   const [folded, setFolded] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -92,12 +97,13 @@ export function App() {
   const window = days === 'all' ? null : Number(days);
 
   // ---------- 要显示的店 ----------
-  const all = useMemo(() => {
+  const matched = useMemo(() => {
     if (view === 'mine') return visitedPlaces(mine.imported?.places ?? [], mine.results, problemsOnly);
     const ready = (s: RecentState | undefined) => (s?.phase === 'ready' ? s.data : null);
     const items = counties.flatMap((c) => (window === null ? mergeHistory(ready(latest.state[c.id]), ready(history.state[c.id])) : ready(latest.state[c.id])?.items ?? []));
     return recentPlaces(items, { days: window, closureOnly, hidePassed });
   }, [view, mine.imported, mine.results, problemsOnly, counties, latest.state, history.state, window, closureOnly, hidePassed]);
+  const all = useMemo(() => (zips && picked.length ? filterByZip(matched, picked, zips) : matched), [matched, picked, zips]);
   const counts = useMemo(() => {
     const n: Record<string, number> = {};
     for (const p of all) n[p.county] = (n[p.county] ?? 0) + 1;
@@ -136,8 +142,23 @@ export function App() {
     select(null);
     setQuery('');
     setSearching(false);
-    setFitKey((k) => k + 1);
+    if (inMap) setFitKey((k) => k + 1); // 平时由下面的条件变化触发
   };
+  const needZips = useCallback(() => {
+    loadZips().then(setZips, () => toast.error('邮编边界没有加载出来，请检查网络后再试。'));
+  }, []);
+  const startPicking = () => {
+    needZips();
+    select(null);
+    setFolded(false);
+    setSnap('peek');
+    setPicking(true);
+  };
+  const stopPicking = useCallback(() => {
+    setPicking(false);
+    setSnap('half');
+  }, []);
+  const toggleZip = (code: string) => setPicked((old) => (old.includes(code) ? old.filter((z) => z !== code) : [...old, code]));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -145,11 +166,12 @@ export function App() {
       if (e.key === '/' && !typing) {
         e.preventDefault();
         search.current?.focus();
-      } else if (e.key === 'Escape' && selected) close();
+      } else if (e.key === 'Escape' && picking) stopPicking();
+      else if (e.key === 'Escape' && selected) close();
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [close, selected]);
+  }, [close, selected, picking, stopPicking]);
 
   const padding = useMemo(() => (phone
     ? { top: 40, right: 30, left: 30, bottom: Math.min(snapHeight(snap), snapHeight('half')) + 20 }
@@ -157,14 +179,37 @@ export function App() {
 
   // ---------- 面板 ----------
   const countyName = county && counties.find((c) => c.id === county)?.name.replace(/ County$/, '');
-  const active = [phone && view === 'recent' && countyName, view === 'recent' && (days === 'all' ? '不限时间' : `最近 ${days} 天`), view === 'recent' && closureOnly && '只看关停', view === 'recent' && hidePassed && '不含已通过的', inMap && '地图范围内'].filter(Boolean);
+  const active = [phone && view === 'recent' && countyName, view === 'recent' && (days === 'all' ? '不限时间' : `最近 ${days} 天`), view === 'recent' && closureOnly && '只看关停', view === 'recent' && hidePassed && '不含已通过的', picked.length > 0 && zipText(picked), inMap && '地图范围内'].filter(Boolean);
   const loading = view === 'recent' && (!meta || counties.some((c) => c.recent && (recent[c.id]?.phase ?? 'loading') === 'loading'));
+
+  // ---------- 条件变了，地图缩放到剩下的店 ----------
+  const filters = JSON.stringify([view, view === 'recent' ? [days, closureOnly, hidePassed, county] : problemsOnly, picked, text.trim()]);
+  const fitted = useRef<string | null>(null);
+  /** 数据还没到齐，到齐后再缩放一次；用户这期间自己动过地图就算了 */
+  const refit = useRef(!!county && !selected);
+  useEffect(() => {
+    if (picking || !meta) return; // 在地图上点选邮编时别乱动，点完再缩放
+    const changed = fitted.current !== null && fitted.current !== filters;
+    if (!changed && !(refit.current && !loading)) {
+      fitted.current ??= filters;
+      return;
+    }
+    const typing = !!text.trim() && changed;
+    const timer = setTimeout(() => {
+      fitted.current = filters;
+      refit.current = loading;
+      // “只看地图范围内”是拿地图当条件，地图就不能自己动
+      if (!inMap) setFitKey((k) => k + 1);
+    }, typing ? 500 : 0);
+    return () => clearTimeout(timer);
+  }, [filters, loading, picking, meta, inMap]);
   const stopped = county ? countyStatus(recent[county], window) : null;
   const empty = loading ? '正在查询各县官方数据…'
     : view === 'mine' && !mine.imported ? '导入后，这里会列出你去过的店。'
-      : query || inMap ? '没有符合条件的店，试试放宽搜索或地图范围。'
-        : view === 'mine' ? '没有符合条件的店。'
-          : stopped?.more || '这段时间没有列出黄牌或红牌。有的县数据停更，请看图例旁的数据说明。';
+      : view === 'mine' && !mine.imported?.places.length && mine.imported?.unresolved ? '查到店名后，这里会列出其中的餐厅。'
+      : query || inMap || picked.length ? '没有符合条件的店，试试放宽搜索、邮编或地图范围。'
+      : view === 'mine' ? '没有符合条件的店。'
+      : stopped?.more || '这段时间没有列出黄牌或红牌。有的县数据停更，请看图例旁的数据说明。';
 
   const outdated = view === 'recent' && Object.values(recent).some((s) => s.phase === 'error' && s.outdated);
   const views = <Segmented small={phone} label="视图" value={view} onChange={switchView} options={[['recent', '近期问题'], ['mine', '我去过的']]} />;
@@ -179,10 +224,11 @@ export function App() {
           <Switch checked={hidePassed} onChange={setHidePassed}>隐藏之后已通过的</Switch>
         </>
       )}
+      <ZipPicker zips={zips} picked={picked} onOpen={needZips} onChange={setPicked} onPick={startPicking} />
       <Switch checked={inMap} onChange={setInMap}>只看地图范围内</Switch>
     </>
   );
-  const changed = [inMap, ...(view === 'recent' ? [days !== 'all', closureOnly, hidePassed, phone && !!county] : [phone && problemsOnly])].filter(Boolean).length;
+  const changed = [inMap, picked.length > 0, ...(view === 'recent' ? [days !== 'all', closureOnly, hidePassed, phone && !!county] : [phone && problemsOnly])].filter(Boolean).length;
   const status = (
     <p className={clsx('tnum text-[13px] text-muted', phone && 'truncate')} role="status">
       {near ? '没有完全匹配，拼写相近的有 ' : ''}<Count value={listed.length} still={!!query} /> 家{active.length > 0 && `，${active.join('，')}`}{loading && '，还在查询…'}
@@ -275,7 +321,7 @@ export function App() {
     <main className="relative h-full overflow-hidden" style={{ '--map-right': !phone && current ? `${detailWidth + 12}px` : '0px', '--map-bottom': phone ? `${Math.min(snapHeight(snap), snapHeight('half'))}px` : '0px' } as React.CSSProperties}>
       <MapBoundary>
         <Suspense>
-          <MapCanvas places={onMap} selected={selected} hovered={hovered} theme={theme} padding={padding} fitKey={fitKey} onSelect={select} onBounds={setBounds} onBaseMapFailed={() => toast('底图没有加载出来，店的位置仍然准确。')} onLocateFailed={() => toast('拿不到你的位置，请在浏览器里允许这个页面使用位置。')} />
+          <MapCanvas places={onMap} selected={selected} hovered={hovered} theme={theme} padding={padding} zips={zips} picked={picked} picking={picking} fitKey={fitKey} onMoved={() => { refit.current = false; }} onZip={toggleZip} onSelect={select} onBounds={setBounds} onBaseMapFailed={() => toast('底图没有加载出来，店的位置仍然准确。')} onLocateFailed={() => toast('拿不到你的位置，请在浏览器里允许这个页面使用位置。')} />
         </Suspense>
       </MapBoundary>
       {phone ? (
@@ -289,6 +335,14 @@ export function App() {
           <Panel side="left" label="列表" limit={LIST} size={listSize} onSize={setListSize}>{panel}</Panel>
           {detail && <Panel ref={detailBox} side="right" label="明细" limit={DETAIL} size={detailSize} onSize={setDetailSize} className="enter">{detail}</Panel>}
         </>
+      )}
+      {picking && (
+        <div className="pointer-events-none absolute top-3 z-30 flex justify-center px-3" style={{ left: phone ? 0 : listWidth + 12, right: 0 }}>
+          <div className="floating pointer-events-auto flex items-center gap-3 rounded-2xl py-2 pr-2 pl-4" role="status">
+            <p>{!zips ? '正在加载边界…' : picked.length ? `已选${picked.length > 2 ? ' ' : ''}${zipText(picked)}` : '点地图上的区域选邮编，可以选几个'}</p>
+            <Button primary onClick={stopPicking}>完成</Button>
+          </div>
+        </div>
       )}
       <Toaster theme={theme} position="top-center" />
     </main>

@@ -2,8 +2,8 @@
 
 和本机版的区别：
 - 网页由 Vercel 的 CDN 提供，公开数据的回答也缓存在 CDN 里，多数请求到不了这里。
-- 没有“用已整理好的餐厅表”，访客只能看到自己导入的内容；时间线只在内存里解析。
-- 上传有大小上限，每个 IP 有次数上限，Google 查询另有每日上限。
+- 没有“用已整理好的餐厅表”，访客只能看到自己导入的内容；时间线在浏览器里解析，这里只收到 place ID。
+- 请求有大小上限，每个 IP 有次数上限，Google 查询另有每日上限。
   计数在内存里，实例重启就清零，所以只能防误用；真正的上限要在 Google Cloud 里设每日配额。
 """
 
@@ -15,7 +15,6 @@ import os
 import sys
 import threading
 import time
-import zlib
 from collections import defaultdict
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -26,16 +25,15 @@ os.environ.setdefault("FOOD_HEALTH_INSPECT_CACHE_PATH", str(TMP / "cache.sqlite3
 
 import server  # noqa: E402
 
-MAX_BODY = 4_300_000  # Vercel 的硬上限是 4.5 MB
-MAX_UNZIPPED = 40 * 1024 * 1024
+MAX_BODY = 500_000  # 只有店名和 place ID，用不了多少
 DAY = 86400
 # 路径 -> (每个 IP 的次数, 秒)
-IP_LIMITS = {"/api/timeline": (20, 600), "/api/lookup": (1500, 600), "/api/health": (600, 600), "/api/recent": (120, 600)}
+IP_LIMITS = {"/api/places": (20, 600), "/api/lookup": (1500, 600), "/api/health": (600, 600), "/api/recent": (120, 600)}
 GOOGLE_PER_IP = int(os.environ.get("GOOGLE_DAILY_PER_IP", "500"))
 GOOGLE_TOTAL = int(os.environ.get("GOOGLE_DAILY_TOTAL", "1500"))
 # 只认这些参数。多余的参数会绕开 CDN 缓存，直接拒绝
 PARAMS = {"/api/meta": set(), "/api/recent": {"county", "all"}, "/api/health": {"id"},
-          "/api/lookup": set(), "/api/timeline": {"min_minutes", "near_work", "resolve"}}
+          "/api/lookup": set(), "/api/places": set()}
 
 
 def cdn(fresh: int, stale: int) -> str:
@@ -67,21 +65,6 @@ class Counter:
             return True
 
 
-def unpack(raw: bytes, zipped: bool):
-    if zipped:
-        try:
-            d = zlib.decompressobj(16 + zlib.MAX_WBITS)
-            raw = d.decompress(raw, MAX_UNZIPPED)
-        except zlib.error as exc:
-            raise Refused(400, "文件传输时损坏了，请再试一次。") from exc
-        if d.unconsumed_tail:
-            raise Refused(413, "时间线太大了。")
-    try:
-        return json.loads(raw)
-    except ValueError as exc:
-        raise Refused(400, "不是有效的 JSON 文件。") from exc
-
-
 class Cloud:
     def __init__(self, app: server.App | None = None, counter: Counter | None = None, fetch=None) -> None:
         self.app = app or server.App()
@@ -109,7 +92,7 @@ class Cloud:
         raise KeyError(path)
 
     def post(self, path: str, q: dict, body, ip: str) -> dict:
-        if path != "/api/timeline":
+        if path != "/api/places":
             return self.app.post(path, q, body)
         full = []
 
@@ -120,12 +103,7 @@ class Cloud:
                 return {"_error": 429}  # 不会被缓存，明天可以接着查
             return self.fetch(pid, key, lang)
 
-        try:
-            minutes, near = float(q.get("min_minutes", "15")), float(q.get("near_work", "300"))
-        except ValueError as exc:
-            raise Refused(400, "筛选条件必须是数字。") from exc
-        out = server.import_timeline(body, min_minutes=minutes, near_work_m=near, resolve=q.get("resolve") == "1",
-                                     cache_path=TMP / "places_cache.json", key=server.api_key(), fetch=fetch)
+        out = server.place_names(body, cache_path=TMP / "places_cache.json", key=server.api_key(), fetch=fetch)
         return {**out, "note": "今天查店名的次数用完了，剩下的地点明天可以接着查。" if full else ""}
 
 
@@ -188,7 +166,10 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel 按这个名字找
             except ValueError:
                 size = 0
             if not 0 < size <= MAX_BODY:
-                raise Refused(413, "文件太大或是空的。")
-            body = unpack(self.rfile.read(size), self.headers.get("Content-Type") == "application/gzip")
+                raise Refused(413, "请求太大或是空的。")
+            try:
+                body = json.loads(self.rfile.read(size))
+            except ValueError as exc:
+                raise Refused(400, "格式不对。") from exc
             return 200, self.cloud.post(path, q, body, ip)
         self._run(call)

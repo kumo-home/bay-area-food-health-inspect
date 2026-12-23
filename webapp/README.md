@@ -34,6 +34,8 @@ cd webapp && npm install && npm run build
 - **我去过的**：导入 Google Maps 时间线（iPhone、Android、旧版 Takeout），或直接用 `data/timeline_restaurants.csv`，再逐家查最近的检查。
 - 点开一家店，看最近几次检查的日期、牌色、分数、违规明细和官方链接。
 - 面板可以调大小：拖里侧的边、底边或角，双击恢复。只在电脑和平板上有。
+- **邮编**：在“筛选”里输入一个或几个邮编，或者点“在地图上选”直接点区域。地图画出边界，只留边界里的店，两个视图都能用。边界线外 50 米以内也算，因为分界常常是马路。只按坐标判断；没有坐标的店看地址里的邮编，地址里也没有就不显示。
+- 换筛选条件、停下搜索或导入完时间线后，地图自动缩放到剩下的店；选了邮编就缩放到整个边界。打开“只看地图范围内”时，换条件不会移动地图。
 - 搜索先按原样找，一家都没有时才列出拼写相近的（每个词错一个字母以内）。
 - 刷新后还在原来的店，按返回键会关掉明细。
 - 快捷键：`/` 搜索，`↑` `↓` 在列表里移动，`Enter` 打开，`Esc` 关闭。
@@ -49,8 +51,8 @@ cd webapp && npm install && npm run build
 
 | 内容 | 发给谁 | 什么时候 |
 |---|---|---|
-| 时间线文件 | 不外发，只在内存里解析，不写入磁盘 | — |
-| 没见过的地点的 place ID | Google Places（用 `.env` 里你的 key，可能占用额度） | 只在点“用 Google 查店名”之后；结果存进 `data/places_cache.json` |
+| 时间线文件、到访时间、家和公司的位置 | 不外发，只在浏览器里解析，连本机服务也收不到 | — |
+| 没见过的地点的 place ID（不含时间和次数） | Google Places（用 `.env` 里你的 key，可能占用额度） | 只在点“用 Google 查店名”之后；结果存进 `data/places_cache.json` |
 | 去过的餐厅的店名、城市、街道 | 对应县的官方查询接口 | 只在点“查这些店的卫生检查”之后；不含到访时间和次数。查询会留在本机缓存 `~/.cache/restaurant-health-inspection/` |
 | 正在看的地图区域 | OpenFreeMap | 打开网页时就会加载底图。导入时间线后地图会缩放到你去过的区域，所以对方能看到大致区域，看不到具体的店 |
 | 公开名单里缺坐标的餐厅地址 | 美国人口普查局地址查询 | 启动时；从不发送时间线里的地点 |
@@ -75,6 +77,12 @@ cd webapp && npm install && npm run build
 - 查不到记录不代表没有问题；检查记录也不代表现在的状况。
 - 商场里的店可能对错柜台，有疑问时页面会提示。
 - 同一天既有黄/红牌又有通过记录时，先后顺序不明，不标“已通过”。
+
+## 邮编边界
+
+`src/data/zips.json` 是美国人口普查局 2010 年的邮编区域（ZCTA），取湾区和周边 329 个，用 mapshaper 简化，用到时才加载（压缩后约 97 KB）。来源是 [OpenDataDE/State-zip-code-GeoJSON](https://github.com/OpenDataDE/State-zip-code-GeoJSON) 的加州文件。
+
+ZCTA 是按街区近似的，不是邮局的正式投递范围，信箱专用的邮编没有边界。2026-12-23 用 Santa Clara 9,720 家登记门店核对：坐标落在与登记邮编相同的边界里的占 90%，加上 50 米余量约 93%。其余主要在交界处，也有登记邮编或坐标本身写错的。
 
 ## 估算分
 
@@ -105,9 +113,9 @@ Marin 没有官方分数，这里是和“知道哪些严重时按规则算出�
 接口在 `server/cloud.py`，查询逻辑和本机版是同一套，不同的地方：
 
 - **缓存**：名单和明细缓存在 Vercel 的 CDN 里（90 天名单和明细 1 小时，全部历史 6 小时），过期后先给旧的，同时在后台更新。
-- **我去过的**：访客只能看到自己导入的内容，没有“用已整理好的餐厅表”。浏览器先去掉路线、活动和家的位置再上传（`src/lib/timeline.ts`）。原文件最大 200 MB，精简压缩后最大约 4 MB（Vercel 的上限是 4.5 MB）。服务器只在内存里解析，不保存；查过的店名和公开的检查记录会在临时目录里留一阵，不带是谁查的。
-- **Google key**：放在 Vercel 的环境变量 `GOOGLE_MAPS_API_KEY`，不会发给浏览器。每个 IP 每天最多查 500 个地点，全站 1,500 个，可用环境变量 `GOOGLE_DAILY_PER_IP`、`GOOGLE_DAILY_TOTAL` 改。计数在内存里，实例重启或同时有多个实例时会不准，**真正的上限要在 Google Cloud 里给 Places API 设每日配额**。
-- **IP 限制**：每 10 分钟导入 20 次、查店 1,500 次。
+- **我去过的**：访客只能看到自己导入的内容，没有“用已整理好的餐厅表”。时间线在浏览器里解析和筛选（`src/lib/timeline.ts`），不上传，文件最大 200 MB。点“用 Google 查店名”后，服务器只收到待查地点的 place ID；点“查这些店的卫生检查”后，只收到店名、城市和街道。两者都不含到访时间和次数。查过的店名和公开的检查记录会在临时目录里留一阵，不带是谁查的。
+- **Google key**：放在 Vercel 的环境变量 `GOOGLE_MAPS_API_KEY`，不会发给浏览器：查店名由服务器去问 Google，只把店名、地址和是不是餐饮发回来。每个 IP 每天最多查 500 个地点，全站 1,500 个，可用环境变量 `GOOGLE_DAILY_PER_IP`、`GOOGLE_DAILY_TOTAL` 改。计数在内存里，实例重启或同时有多个实例时会不准，**真正的上限要在 Google Cloud 里给 Places API 设每日配额**。
+- **IP 限制**：每 10 分钟查店名 20 次、查店 1,500 次。
 - 加了 `noindex`，搜索引擎不收录。知道网址的人都能打开。
 
 ## 开发
@@ -122,10 +130,10 @@ python3 -m unittest discover -s webapp/tests                # 服务测试（在
 | 位置 | 内容 |
 |---|---|
 | `server/` | `server.py` 本机服务和接口，`cloud.py` 部署版的接口，`matching.py` 门店匹配，`estimate.py` 估算分，`demo.py` 虚构数据 |
-| `src/lib/` | 接口、筛选和文案。`places.ts` 是把官方结果变成列表和图标的唯一地方，`search.ts` 是搜索，`url.ts` 管网址和返回键 |
+| `src/lib/` | 接口、筛选和文案。`places.ts` 是把官方结果变成列表和图标的唯一地方，`search.ts` 是搜索，`url.ts` 管网址和返回键，`timeline.ts` 解析时间线 |
 | `src/map/` | MapLibre 地图，图标用 canvas 画 |
 | `src/components/` | 面板、列表、明细、手机抽屉 |
 
-查询逻辑在 skill 的 `bayarea_health`，时间线解析和门店匹配在 `tools/timeline-restaurants/`，这里不重复实现。
+查询逻辑在 skill 的 `bayarea_health`，门店匹配的基础在 `tools/timeline-restaurants/`，这里不重复实现。时间线解析是例外：网页在浏览器里做（`src/lib/timeline.ts`），命令行工具用 Python 做，两边都要通过 `tests/visit_cases.json` 里的同一份样例，改规则时一起改。
 
 前端：React 19、Vite 8、TypeScript、Tailwind CSS 4、Radix Primitives、Sonner、Tabler Icons、TanStack Virtual、uFuzzy、NumberFlow（均为 MIT），MapLibre GL（BSD-3），字体 Instrument Sans（OFL）。底图来自 [OpenFreeMap](https://openfreemap.org)，不需要 key，数据 © OpenStreetMap 贡献者。
