@@ -1,4 +1,4 @@
-import type { Estimate, Health, Inspection, Kind, Lookup, Place, RecentItem, RecentResponse, Violation, VisitedPlace } from './types';
+import type { Estimate, Health, Inspection, Kind, Lookup, Place, RecentItem, RecentResponse, Shop, Violation, VisitedPlace } from './types';
 import { count, lang, t } from './lang';
 import { serverText } from './server-text';
 
@@ -150,19 +150,31 @@ export function linkedPlace(id: string, h: Health, today = bayToday()): Place | 
     county: r.county ?? '',
     lat: located ? lat : null,
     lng: located ? lng : null,
-    approx: false,
+    approx: !!h.approx,
     kind: last?.result ?? 'unknown',
     badge: last?.score == null ? '' : String(Math.round(last.score)),
     guess: false,
     passedOn: null,
     past: last?.result === 'pass' && h.inspections.some((i) => i.result === 'closure' || i.result === 'conditional_pass'),
     tag: last ? short(last.result) : '',
-    summary: last ? [formatDate(last.date, today), last.score == null ? '' : points(last.score)].filter(Boolean).join(' · ') : t('没有检查记录。', 'No inspections on record.'),
+    summary: last ? [formatDate(last.date, today), last.score == null ? '' : points(last.score)].filter(Boolean).join(' · ')  : h.status === 'loading' ? '' : t('没有检查记录。', 'No inspections on record.'),
     extra: '',
-    warning: located ? '' : t('官方没有给出坐标，地图上不显示', 'No official coordinates, so it is not on the map'),
+    warning: located || h.status === 'loading' ? '' : t('官方没有给出坐标，地图上不显示', 'No official coordinates, so it is not on the map'),
     link: h.source_links[0]?.url ?? '',
     candidates: [],
   };
+}
+
+/** 刚从搜索里点开、记录还没回来的店，先用登记的店名和地址显示 */
+export const openingHealth = (s: Shop): Health => ({
+  status: 'loading', message: null, inspections: [], source_links: [],
+  restaurant: { name: s.name, address: s.address, city: s.city, postal_code: s.zip, county: s.county, latitude: s.lat, longitude: s.lng },
+});
+
+/** 官方没给坐标、按地址也估不到时，用提示里带的 */
+export function withPoint(h: Health, s: Shop): Health {
+  const r = h.restaurant;
+  return !r || (r.latitude && r.longitude) || !s.lat || !s.lng ? h : { ...h, approx: true, restaurant: { ...r, latitude: s.lat, longitude: s.lng } };
 }
 
 const FAILED = new Set(['error', 'source_unavailable']);

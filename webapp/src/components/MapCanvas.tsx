@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type Bounds, MapEngine, type Padding } from '../map/engine';
-import type { Theme } from '../map/style';
+import type { Look, Theme } from '../map/style';
 import type { Place } from '../lib/types';
 import type { Near } from '../lib/near';
 import type { Zips } from '../lib/zips';
@@ -16,6 +16,7 @@ interface Props {
   carded: string | null;
   phone: boolean;
   theme: Theme;
+  look: Look;
   language: Lang;
   padding: Padding;
   zips: Zips | null;
@@ -33,17 +34,17 @@ interface Props {
   onOpen(key: string): void;
 }
 
-export default function MapCanvas({ places, selected, hovered, carded, phone, theme, language, padding, zips, picked, picking, near, fitKey, onSelect, onBounds, onBaseMapFailed, onLocateFailed, onMoved, onZip, onOpen }: Props) {
+export default function MapCanvas({ places, selected, hovered, carded, phone, theme, look, language, padding, zips, picked, picking, near, fitKey, onSelect, onBounds, onBaseMapFailed, onLocateFailed, onMoved, onZip, onOpen }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<MapEngine | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [tip, setTip] = useState<string | null>(null);
   const handlers = useRef({ onSelect, onBounds, onBaseMapFailed, onLocateFailed, onMoved, onZip });
   handlers.current = { onSelect, onBounds, onBaseMapFailed, onLocateFailed, onMoved, onZip };
-  const start = useRef({ theme, padding });
+  const start = useRef({ theme, look, padding });
 
   useEffect(() => {
-    const e = new MapEngine(box.current!, start.current.theme, start.current.padding, {
+    const e = new MapEngine(box.current!, start.current.theme, start.current.look, start.current.padding, {
       select: (k) => handlers.current.onSelect(k),
       bounds: (b) => handlers.current.onBounds(b),
       baseMapFailed: () => handlers.current.onBaseMapFailed(),
@@ -60,7 +61,7 @@ export default function MapCanvas({ places, selected, hovered, carded, phone, th
   const key = picking ? null : phone ? carded : tip === selected ? null : tip;
   const shown = key ? places.find((p) => p.key === key) : undefined;
   // 顺序有意义：先换数据和留白，再缩放和高亮
-  useEffect(() => engine.current?.setTheme(theme), [theme]);
+  useEffect(() => engine.current?.setBase(theme, look), [theme, look]);
   useEffect(() => engine.current?.relabel(), [language]);
   useEffect(() => engine.current?.setPadding(padding), [padding]);
   useEffect(() => engine.current?.setPlaces(places), [places]);

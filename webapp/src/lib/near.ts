@@ -40,7 +40,7 @@ export function wantsSuggest(text: string, shops: Place[]): boolean {
 }
 
 /** 街名还没写完，比如“10123 N”。这时去查完整地址一定查不到 */
-export const halfTyped = (text: string) => !/^\d+[a-z]?\s+(?:[nsew]\.?\s+)?[a-z\d]{2}/i.test(text.trim());
+export const halfTyped = (text: string) => !/^\d+[a-z]?\s+(?:[nsew]\.?\s+)?(?:[a-z\d]{2}|[a-z]\s+[a-z]{2})/i.test(text.trim());
 
 export type Guess = 'empty' | 'zip' | 'address' | 'name';
 /** 只有五位数字是邮编，可以一次粘贴几个；门牌号加街名是地址；其余当店名 */

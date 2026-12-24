@@ -13,7 +13,7 @@ it('悬停和打开明细共用一次请求，过期后再查一次', async () =
   const first = getHealth('test:one');
   expect(getHealth('test:one')).toBe(first);
   await first;
-  vi.advanceTimersByTime(60 * 60 * 1000);
+  vi.advanceTimersByTime(5 * 60 * 1000);
   await getHealth('test:one');
   expect(fetch).toHaveBeenCalledTimes(2);
 });

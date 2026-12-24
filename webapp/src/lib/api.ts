@@ -1,4 +1,4 @@
-import type { AddressResult, AddressStatus, Health, ImportResult, Lookup, Meta, NamesResult, RecentResponse, Suggestion, VisitedPlace } from './types';
+import type { AddressResult, AddressStatus, Directory, FindResult, Health, ImportResult, Lookup, Meta, NamesResult, RecentResponse, Suggestion, VisitedPlace } from './types';
 import { t } from './lang';
 import { serverText } from './server-text';
 
@@ -35,26 +35,36 @@ export const getNames = (ids: string[], ask: boolean, signal?: AbortSignal) => r
 export const findAddress = (address: string, key = '') => request<AddressResult>('/api/geocode', JSON.stringify({ address, key }));
 export const suggestAddress = (text: string, signal: AbortSignal) => request<{ status: AddressStatus; items: Suggestion[] }>('/api/suggest', JSON.stringify({ text }), signal);
 
-// 和公开详情的 CDN 新鲜期一致。限制长时间浏览或鼠标悬停预取占用的内存。
-const HEALTH_TTL = 60 * 60 * 1000;
-const HEALTH_LIMIT = 128;
-const healthCache = new Map<string, { value: Promise<Health>; expires: number }>();
+/** 一次查一个县。用 POST，搜索词不进网址 */
+export const findPlaces = (text: string, county: string, name = '', signal?: AbortSignal) => request<FindResult>('/api/find', JSON.stringify({ text, county, name }), signal);
+/** 店名和地址表，只用来在浏览器里提示 */
+export const getDirectory = (county: string) => request<Directory>(`/api/directory?county=${county}`);
 
-/** 检查明细。鼠标停在店上就会预取，点开时通常已经在缓存里 */
-export function getHealth(id: string): Promise<Health> {
+// 过了这么久再点开就重新问官方。鼠标悬停也会预取，所以要限制占用的内存。
+const HEALTH_TTL = 5 * 60 * 1000;
+const HEALTH_LIMIT = 128;
+interface Entry { value: Promise<Health>; expires: number; last: Health | null }
+const healthCache = new Map<string, Entry>();
+
+/** 上次看到的记录，等新的回来之前先显示 */
+export const lastHealth = (id: string) => healthCache.get(id)?.last ?? null;
+
+/** 检查明细。鼠标停在店上就会预取，点开时通常已经在缓存里。point：名单里没有的店，官方没给坐标时按地址估一个 */
+export function getHealth(id: string, point = false): Promise<Health> {
   const hit = healthCache.get(id);
   healthCache.delete(id);
   if (hit && hit.expires > Date.now()) {
     healthCache.set(id, hit);
     return hit.value;
   }
-  const value = request<Health>(`/api/health?id=${encodeURIComponent(id)}`);
-  const entry = { value, expires: Date.now() + HEALTH_TTL };
+  const value = request<Health>(`/api/health?id=${encodeURIComponent(id)}${point ? '&point=1' : ''}`);
+  const entry: Entry = { value, expires: Date.now() + HEALTH_TTL, last: hit?.last ?? null };
   healthCache.set(id, entry);
   if (healthCache.size > HEALTH_LIMIT) healthCache.delete(healthCache.keys().next().value!);
-  const drop = () => {
-    if (healthCache.get(id) === entry) healthCache.delete(id);
-  };
-  value.then((h) => { if (h.status !== 'ok') drop(); }, drop);
+  value.then((h) => {
+    if (h.status === 'ok') entry.last = h;
+    else entry.expires = 0;
+    if (h.stale) entry.expires = 0; // 下次点开再试官方
+  }, () => { entry.expires = 0; });
   return value;
 }

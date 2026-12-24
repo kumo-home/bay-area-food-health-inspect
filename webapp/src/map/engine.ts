@@ -7,7 +7,7 @@ import type { Kind, Place } from '../lib/types';
 import { type Near, ring } from '../lib/near';
 import type { Zips } from '../lib/zips';
 import { drawImage, pinId } from './pins';
-import { blankStyle, fetchStyle, type Theme } from './style';
+import { blankStyle, fetchStyle, type Look, type Theme } from './style';
 import { t } from '../lib/lang';
 
 setWorkerUrl(workerUrl);
@@ -71,12 +71,14 @@ export class MapEngine {
   private picking = false;
   private creditTimer = 0;
   private theme: Theme;
+  private look: Look;
   private on: Handlers;
   private padding: Padding;
   private motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(container: HTMLElement, theme: Theme, padding: Padding, on: Handlers) {
+  constructor(container: HTMLElement, theme: Theme, look: Look, padding: Padding, on: Handlers) {
     this.theme = theme;
+    this.look = look;
     this.on = on;
     this.padding = padding;
     const map = new MapLibre({
@@ -129,13 +131,14 @@ export class MapEngine {
     map.on('click', 'clusters', (e) => void this.expand(e));
     map.on('mouseenter', 'clusters', () => this.cursor(true));
     map.on('mouseleave', 'clusters', () => this.cursor(false));
-    void this.applyStyle(theme);
+    void this.applyStyle(theme, look);
   }
 
-  setTheme(theme: Theme) {
-    if (theme === this.theme) return;
+  setBase(theme: Theme, look: Look) {
+    if (theme === this.theme && look === this.look) return;
     this.theme = theme;
-    void this.applyStyle(theme);
+    this.look = look;
+    void this.applyStyle(theme, look);
   }
 
   /** MapLibre 只在建按钮时读一次文字，换语言要自己改 */
@@ -149,14 +152,14 @@ export class MapEngine {
     }
   }
 
-  private async applyStyle(theme: Theme) {
+  private async applyStyle(theme: Theme, look: Look) {
     let style = blankStyle(theme);
     try {
-      style = await fetchStyle(theme);
+      style = await fetchStyle(theme, look);
     } catch {
       this.on.baseMapFailed();
     }
-    if (theme !== this.theme) return;
+    if (theme !== this.theme || look !== this.look) return;
     this.map.setStyle(style, { diff: false });
     // 底图来源第一次打开时显示 5 秒，之后默认收起，只留 ⓘ。这是 OpenStreetMap 署名指南允许的做法
     if (style.glyphs && !creditSeen()) this.map.once('idle', () => {

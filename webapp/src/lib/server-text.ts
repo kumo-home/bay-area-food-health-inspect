@@ -8,7 +8,7 @@ const EXACT: Record<string, string> = {
   '没有官方分数；≈ 是估算分。只能列出“最新结果仍是黄/红牌”的店，已复查通过的不会出现。': 'No official score; ≈ marks an estimate. Only places whose latest result is still yellow or red can be listed, so places that have since passed do not appear.',
   '没有官方分数；≈ 是按严重违规标记算的估算分。常缺现场描述。': 'No official score; ≈ is an estimate based on the major-violation flags. Inspector findings are often missing.',
   '没有分数，信息太少也不估算。只收录有违规的检查，所以查不到不代表没检查过。不含 Berkeley。': 'No score, and too little detail to estimate one. Only inspections with violations are published, so no record does not mean no inspection. Berkeley is not included.',
-  '没有分数。县网站不允许批量查询，这里只给官方查询链接。': 'No score. The county site does not allow bulk lookups, so only the official search link is given here.',
+  '没有分数。县网站不允许批量查询，所以不列名单，只能在搜索栏里一家一家查。': 'No score. The county site does not allow bulk lookups, so there is no list here. Look places up one at a time in the search bar.',
   // 不估分的原因
   '红牌/关停不估分': 'red placards and closures are not estimated',
   '没有牌色结果': 'no placard result',
@@ -29,7 +29,8 @@ const EXACT: Record<string, string> = {
   // 错误
   '请写门牌号、街名和城市。': 'Please enter the street number, street and city.',
   '这个县不能按日期列出名单。': 'This county cannot be listed by date.',
-  'Contra Costa 请到官方网站查询。': 'Please look up Contra Costa on the official site.',
+  '今天查 Contra Costa 的次数用完了，请到官方网站查。': 'Today’s Contra Costa lookups are used up. Please use the official site.',
+  '请写店名，或者门牌号和街名。': 'Enter a name, or a street number and street.',
   'Contra Costa 只能到官方网站查。': 'Contra Costa can only be looked up on the official site.',
   '地点编号的格式不对。': 'The place IDs are not valid.',
   '没有找到 GOOGLE_MAPS_API_KEY，请先写进仓库根目录的 .env。': 'GOOGLE_MAPS_API_KEY was not found. Add it to .env in the repository root first.',

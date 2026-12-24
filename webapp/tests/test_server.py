@@ -130,11 +130,14 @@ class RecentTests(unittest.TestCase):
         self.assertEqual([app.get("/api/recent", {"county": "alameda", **q})["all"] for q in ({}, {"all": "1"})],
                          [False, True])
 
-    def test_contra_costa_is_never_queried(self):
+    def test_contra_costa_is_never_queried_in_bulk(self):
         with self.assertRaises(server.BadRequest):
             server.recent("contra_costa", 30, FakeGeocoder())
+        # 编号不成样子的不会去问官方网站；批量查询一律跳过
         with self.assertRaises(server.BadRequest):
             server.health("cc:abc")
+        with self.assertRaises(server.BadRequest):
+            server.lookup({"name": "X", "city": "San Jose", "street": "", "id": "cc:abc"})
         out = server.lookup({"name": "X", "city": "Walnut Creek", "street": "1 Main St"})
         self.assertEqual((out["status"], out["county"]), ("skipped", "contra_costa"))
 
@@ -316,6 +319,54 @@ def visit(result, items, day="2026-12-01", kind="Routine", **extra):
             "violations": [{"form_item": {"item": n}} for n in items], **extra}
 
 
+class DetailTests(unittest.TestCase):
+    def adapter(self, inspections, sources, **place):
+        fake = FakeAdapter()
+        fake.health = lambda *_: {"status": "ok", "inspections": inspections, "sources": sources, "warnings": [],
+                                  "restaurant": {"name": "EXAMPLE", "address": "1 EXAMPLE ST", "city": "San Mateo", **place}}
+        return {"santa_clara": fake}
+
+    def test_says_when_the_county_was_asked(self):
+        old = {"retrieved_at": "2026-12-20T00:00:00+00:00", "cache_status": "stale"}
+        new = {"retrieved_at": "2026-12-24T00:00:00+00:00", "cache_status": "live"}
+        out = server.health("scc:PR1", self.adapter([], [new]))
+        self.assertEqual((out["fetched_at"], out["stale"]), (new["retrieved_at"], False))
+        out = server.health("scc:PR1", self.adapter([], [new, old]))
+        self.assertEqual((out["fetched_at"], out["stale"]), (old["retrieved_at"], True))
+
+    def test_future_dates_never_become_the_latest(self):
+        rows = [{"inspection_id": "7:" + d, "date": d, "result": "pass"} for d in ("2999-01-01", "2026-01-05", "2026-01-05", "2025-02-01")]
+        got = server.health("scc:PR1", self.adapter(rows, []))["inspections"]
+        self.assertEqual([i["inspection_id"] for i in got], ["7:2026-01-05", "7:2026-01-05~2", "7:2025-02-01"])
+
+    def test_missing_coordinates_are_estimated_only_when_asked(self):
+        geocoder = FakeGeocoder()
+        out = server.health("scc:PR1", self.adapter([], []))
+        self.assertNotIn("latitude", out["restaurant"])
+        out = server.health("scc:PR1", self.adapter([], []), geocoder)
+        self.assertEqual((out["restaurant"]["latitude"], out["approx"]), (37.4, True))
+        server.health("scc:PR1", self.adapter([], [], latitude=37.3, longitude=-121.9), geocoder)
+        self.assertEqual(len(geocoder.asked), 1)
+
+    def test_santa_clara_asks_two_tables_at_once_and_each_only_once(self):
+        both, asked = threading.Barrier(2, timeout=5), []
+
+        def fetch(url, timeout=None):
+            asked.append(url)
+            if "wkaa-4ccv" in url:
+                return []
+            both.wait()  # 不是同时问的，这里就会超时
+            return [{"business_id": "PR1", "name": "A"}] if "vuw7-jmjk" in url else [{"inpsection_id": "D1", "date": "20260105", "result": "G"}]
+        with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch("bayarea_health.common.http_get_json", fetch), \
+                unittest.mock.patch.dict("os.environ", {"FOOD_HEALTH_INSPECT_CACHE_PATH": f"{tmp}/c.sqlite3"}):
+            out = server.health("scc:PR1")
+        self.assertEqual((out["status"], len(out["inspections"]), len(asked)), ("ok", 1, 3))
+
+    def test_details_are_asked_again_after_a_minute(self):
+        ttl = {c: a.fetcher.settings.cache_ttl for c, a in server.detail_adapters().items()}
+        self.assertEqual((ttl["santa_clara"], ttl["contra_costa"]), (60, 3600))
+
+
 class EstimateTests(unittest.TestCase):
     def one(self, county, insp):
         estimate.annotate(county, [insp])
@@ -459,6 +510,18 @@ class HttpTests(unittest.TestCase):
                                  ("gzip", "text/javascript"))
                 self.assertIn("immutable", r.headers["Cache-Control"])
                 self.assertEqual(len(gzip.decompress(r.read())), 4000)
+
+    def test_unchanged_directory_is_not_sent_again(self):
+        def ask(tag=""):
+            conn = http.client.HTTPConnection("127.0.0.1", self.httpd.server_address[1], timeout=5)
+            self.addCleanup(conn.close)
+            conn.request("GET", "/api/directory?county=marin", headers={"If-None-Match": tag})
+            r = conn.getresponse()
+            return r.status, r.headers["ETag"], len(r.read())
+        code, tag, size = ask()
+        self.assertEqual((code, size > 0), (200, True))
+        self.assertEqual(ask(tag), (304, tag, 0))
+        self.assertEqual(ask('W/"old"'), (200, tag, size))
 
     def test_other_sites_are_refused(self):
         self.assertEqual(self.call("/api/visited", headers={"Host": "evil.example"})[0], 403)

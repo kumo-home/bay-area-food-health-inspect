@@ -19,6 +19,55 @@ export interface Meta {
   has_key: boolean;
   /** 服务器上有 Esri 的 key，可以边打边提示地址。旧版 server.py 没有这一项 */
   suggest?: boolean;
+  /** 能查黄红牌名单以外的店。旧版 server.py 没有这一项 */
+  find?: boolean;
+  /** 能给出全部店名和地址的县，用来提示 */
+  directory?: string[];
+}
+
+/** 官方登记的一家店。id 为空的来自 Overture 地点数据，点开时要先到县里对上编号 */
+export interface Shop {
+  id: string;
+  county: string;
+  name: string;
+  address: string;
+  city: string;
+  zip: string;
+  lat: number | null;
+  lng: number | null;
+  /** 最近一次检查的年月或日期，有的县没有 */
+  last: string;
+  /** 店名来自地图数据：2 县里这个地址登记的是别的名字，3 县里这个地址没有登记，4 同 2 但地图没有确认它还在营业 */
+  sign?: number;
+}
+
+export interface FindItem {
+  id: string;
+  county: string;
+  name: string;
+  address: string;
+  city: string;
+  postal_code: string;
+  lat: number | null;
+  lng: number | null;
+  last: string | null;
+  /** 许可证已经关闭 */
+  closed?: boolean;
+  /** 名字和要找的那家对得上 */
+  same?: boolean;
+}
+
+export interface FindResult {
+  county: string;
+  status: string;
+  items: FindItem[];
+  more: boolean;
+  /** 没有同名的，这些只是名字相近 */
+  near: boolean;
+}
+
+export interface Directory {
+  rows: [id: string, name: string, address: string, city: string, zip: string, lat: number | null, lng: number | null, last: string][];
 }
 
 export interface RecentEvent {
@@ -95,6 +144,12 @@ export interface Health {
   message: string | null;
   restaurant: { name?: string; address?: string; city?: string; postal_code?: string | null; county?: string; latitude?: number | null; longitude?: number | null } | null;
   inspections: Inspection[];
+  /** 坐标是按地址估的 */
+  approx?: boolean;
+  /** 向官方取到这份记录的时间 */
+  fetched_at?: string | null;
+  /** 官方网站连不上，这是以前存下的记录 */
+  stale?: boolean;
   source_links: { date: string | null; kind: string; url: string }[];
 }
 

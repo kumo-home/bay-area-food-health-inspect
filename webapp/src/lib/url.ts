@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HOSTED } from './api';
 
 /** 网址里只放公开名单的县和店。“我去过的”和搜索词是私人内容，不写进网址，也就不会留在浏览历史里 */
@@ -16,9 +16,13 @@ const inDetail = () => !!(history.state as { detail?: boolean } | null)?.detail;
 /** 刷新后还在原来的店；打开明细算一步，按返回键（手机上滑动返回）就关掉它 */
 export function useUrl(isPublic: boolean, county: string | null, shop: string | null, onShop: (key: string | null) => void) {
   const [pops, setPops] = useState(0);
+  const now = useRef(shop);
+  now.current = shop;
   useEffect(() => {
     const pop = () => {
-      onShop(inDetail() ? readUrl().shop : null);
+      const next = inDetail() ? readUrl().shop : null;
+      // 关掉明细时网址自己退一步，也会走到这里；那时已经选好了，别把刚点出来的小卡片又关掉
+      if (next !== now.current) onShop(next);
       setPops((n) => n + 1);
     };
     addEventListener('popstate', pop);

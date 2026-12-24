@@ -46,16 +46,16 @@ export function GradeTag({ kind, children }: { kind: Kind; children: ReactNode }
   return <Tag kind={kind} icon={<span className="mark" aria-hidden><Glyph size={12} /></span>}>{children}</Tag>;
 }
 
-export function Segmented<T extends string>({ value, onChange, options, label, small }: { value: T; onChange: (v: T) => void; options: [T, ReactNode][]; label: string; small?: boolean }) {
+export function Segmented<T extends string>({ value, onChange, options, label, small, tight }: { value: T; onChange: (v: T) => void; options: [T, ReactNode][]; label: string; small?: boolean; /** 设置里一行一项用的矮版本 */ tight?: boolean }) {
   return (
-    <ToggleGroup.Root type="single" value={value} onValueChange={(v) => v && onChange(v as T)} aria-label={label} className="flex rounded-xl bg-sunken p-1">
+    <ToggleGroup.Root type="single" value={value} onValueChange={(v) => v && onChange(v as T)} aria-label={label} className={clsx('flex bg-sunken', tight ? 'rounded-lg p-0.5' : 'rounded-xl p-1')}>
       {options.map(([v, text]) => (
         <ToggleGroup.Item
           key={v}
           value={v}
           className={clsx(
-            'flex-1 rounded-lg whitespace-nowrap text-muted transition-colors hover:text-ink data-[state=on]:bg-surface data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:shadow-sm',
-            small ? 'h-9 px-2 text-[13px]' : 'h-9 px-3',
+            'flex-1 whitespace-nowrap text-muted transition-colors hover:text-ink data-[state=on]:bg-surface data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:shadow-sm',
+            tight ? 'h-7 rounded-md px-1 text-[13px] max-md:h-8' : small ? 'h-9 rounded-lg px-2 text-[13px]' : 'h-9 rounded-lg px-3',
           )}
         >
           {text}
@@ -66,13 +66,13 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
 }
 
 /** 附近范围：设置里和搜索栏里是同一个设置 */
-export function Miles({ value, onChange }: { value: string; onChange(v: string): void }) {
-  return <Segmented small label={t('附近范围（英里）', 'Nearby range (miles)')} value={value} onChange={onChange} options={['0.5', '1', '3', '5', '10'].map((m) => [m, m])} />;
+export function Miles({ value, onChange, tight }: { value: string; onChange(v: string): void; tight?: boolean }) {
+  return <Segmented small tight={tight} label={t('附近范围（英里）', 'Nearby range (miles)')} value={value} onChange={onChange} options={['0.5', '1', '3', '5', '10'].map((m) => [m, m])} />;
 }
 
-export function Switch({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+export function Switch({ checked, onChange, children, end }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; /** 开关放在右边 */ end?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 py-1 text-[13px]">
+    <label className={clsx('flex cursor-pointer items-center gap-2 text-[13px]', end ? 'min-h-8 flex-row-reverse justify-between max-md:min-h-9' : 'py-1')}>
       <RadixSwitch.Root checked={checked} onCheckedChange={onChange} className="h-5 w-8.5 shrink-0 rounded-full bg-gray-card/50 p-0.5 transition-colors data-[state=checked]:bg-ink">
         <RadixSwitch.Thumb className="block size-4 rounded-full bg-surface transition-transform data-[state=checked]:translate-x-3.5" />
       </RadixSwitch.Root>

@@ -10,6 +10,12 @@
       "excludeFiles": "{data,benchmark,docs,scripts,.claude,bay-area-food-health-inspect-mcp,tools/health-map,webapp/src,webapp/public,webapp/dist,webapp/node_modules,webapp/tests}/**"
     }
   },
+  "crons": [
+    {
+      "path": "/api/warm",
+      "schedule": "0 13 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

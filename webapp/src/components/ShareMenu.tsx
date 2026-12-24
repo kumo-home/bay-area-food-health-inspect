@@ -2,7 +2,7 @@ import { IconCopy, IconLink, IconMapPin, IconNavigation, IconShare2, IconShare3,
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
-import { copyText } from '../lib/copy';
+import { copyToast } from '../lib/copy';
 import { t } from '../lib/lang';
 import { googleMaps, mapLink, yelp } from '../lib/open-in';
 import type { Place } from '../lib/types';
@@ -12,11 +12,7 @@ import { IconButton } from './ui';
 const ROW = 'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-sunken active:bg-sunken';
 
 function Copy({ icon, text, done, children }: { icon: ReactNode; text: string; done: string; children: ReactNode }) {
-  const copy = async () => {
-    if (await copyText(text)) toast(done);
-    else toast.error(t('浏览器不让复制，请长按文字手动复制。', 'Your browser blocked copying. Press and hold the text to copy it.'));
-  };
-  return <Popover.Close className={ROW} onClick={copy}>{icon}{children}</Popover.Close>;
+  return <Popover.Close className={ROW} onClick={() => copyToast(text, done)}>{icon}{children}</Popover.Close>;
 }
 
 function Open({ icon, href, children }: { icon: ReactNode; href: string; children: ReactNode }) {

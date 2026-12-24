@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import hmac
 import ipaddress
 import json
@@ -45,11 +46,12 @@ for extra in (HERE, REPO / "skills/restaurant-health-inspection/scripts", REPO /
 
 import demo  # noqa: E402
 import estimate  # noqa: E402
+import finder  # noqa: E402
 import matching  # noqa: E402
 import report  # noqa: E402
 import timeline_restaurants as timeline  # noqa: E402
 from bayarea_health import service  # noqa: E402
-from bayarea_health.adapters import alameda  # noqa: E402
+from bayarea_health.adapters import alameda, santa_clara  # noqa: E402
 from bayarea_health.common import CachedFetcher, Settings, SourceError, date_value, http_get_json, number  # noqa: E402
 
 STATIC = HERE.parent / "dist"
@@ -70,7 +72,7 @@ COUNTY_NOTES = {
     "san_mateo": "没有官方分数；≈ 是估算分。只能列出“最新结果仍是黄/红牌”的店，已复查通过的不会出现。",
     "marin": "没有官方分数；≈ 是按严重违规标记算的估算分。常缺现场描述。",
     "alameda": "没有分数，信息太少也不估算。只收录有违规的检查，所以查不到不代表没检查过。不含 Berkeley。",
-    "contra_costa": "没有分数。县网站不允许批量查询，这里只给官方查询链接。",
+    "contra_costa": "没有分数。县网站不允许批量查询，所以不列名单，只能在搜索栏里一家一家查。",
 }
 COUNTY_BY_PREFIX = {"sf": "san_francisco", "smc": "san_mateo", "marin": "marin"}
 PORTALS = {"contra_costa": report.CONTRA_COSTA_PORTAL}
@@ -398,26 +400,40 @@ class RecentStore:
 
     有快照就马上返回；过期的标 stale，网页随后用 fresh=1 再取一次新的。县网站连不上时继续用旧快照。"""
 
-    def __init__(self, folder: Path, load, clock=time.time, name: str = "recent", ttl: float = SNAPSHOT_TTL) -> None:
+    def __init__(self, folder: Path, load, clock=time.time, name: str = "recent", ttl: float = SNAPSHOT_TTL,
+                 max_age: float = float("inf")) -> None:
+        """max_age：比这更旧的快照当作没有。"""
         self.folder, self.load, self.clock, self.name, self.ttl = folder, load, clock, name, ttl
+        self.max_age = max_age
         self.locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
     def _path(self, county: str) -> Path:
         return self.folder / f"{self.name}_{county}.json"
 
+    counties = service.RECENT_COUNTIES
+
+    def _usable(self, snap) -> dict | None:
+        try:
+            ok = isinstance(snap["saved_at"], (int, float)) and isinstance(snap["data"], dict)
+            return snap if ok and self.clock() - snap["saved_at"] <= self.max_age else None
+        except (KeyError, TypeError):
+            return None
+
     def _read(self, county: str) -> dict | None:
         try:
-            snap = json.loads(self._path(county).read_text(encoding="utf-8"))
-            return snap if isinstance(snap["saved_at"], (int, float)) and isinstance(snap["data"], dict) else None
-        except (OSError, ValueError, KeyError, TypeError):
+            return self._usable(json.loads(self._path(county).read_text(encoding="utf-8")))
+        except (OSError, ValueError):
             return None
 
     def _write(self, county: str, data: dict) -> None:
+        self._save(county, {"version": API_VERSION, "saved_at": self.clock(), "data": data})
+
+    def _save(self, county: str, snap: dict) -> None:
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
             path = self._path(county)
             tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"version": API_VERSION, "saved_at": self.clock(), "data": data}, ensure_ascii=False), encoding="utf-8")
+            tmp.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
             tmp.replace(path)
         except OSError:
             pass  # 存不了快照只是下次慢一点
@@ -430,7 +446,7 @@ class RecentStore:
                 "refresh_failed": failed}
 
     def get(self, county: str, fresh: bool = False) -> dict:
-        if county not in service.RECENT_COUNTIES:
+        if county not in self.counties:
             raise BadRequest("这个县不能按日期列出名单。")
         snap = self._read(county)
         if snap and (not fresh or not self._wrap(snap)["stale"]):
@@ -457,6 +473,33 @@ class RecentStore:
             print(f"{county}: {type(exc).__name__}: {exc}", file=sys.stderr)
 
 
+class DirectoryStore(RecentStore):
+    """各县的店名和地址，搜索栏边打边提示用。"""
+    counties = finder.DIRECTORY
+
+
+def etag(directory: dict) -> str:
+    """店名没变时浏览器就用自己存的那份，不用再下载几百 KB。每次仍然先来问一声，所以不会用到旧的。"""
+    if directory.get("status") != "ok":
+        return ""
+    rows = json.dumps(directory["rows"], ensure_ascii=False).encode()
+    return f'W/"{hashlib.sha256(rows).hexdigest()[:20]}"'
+
+
+# ---------- find any restaurant ----------
+
+
+def find_place(body, instances: dict | None = None) -> dict:
+    """一次查一个县，网页同时问六个县，哪个先回来就先显示。"""
+    body = body if isinstance(body, dict) else {}
+    text, county, name = body.get("text"), body.get("county"), body.get("name") or ""
+    if not isinstance(text, str) or not isinstance(name, str) or not text.strip() or len(text) > 150 or len(name) > 150:
+        raise BadRequest("请写店名，或者门牌号和街名。")
+    if county not in service.ADAPTERS:
+        raise BadRequest("参数不对。")
+    return {"county": county, **finder.find(text, county, name, instances)}
+
+
 # ---------- inspection details ----------
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -473,18 +516,80 @@ def redact(value):
     return value
 
 
-def health(rid: str, instances: dict | None = None) -> dict:
-    if rid.startswith("cc:"):
-        raise BadRequest("Contra Costa 请到官方网站查询。")
-    out = service.health(rid, HISTORY, instances)
+DETAIL_TTL = 60  # 点开一家店就去问官方，一分钟内重复点开才用刚查到的
+PORTAL_TTL = 3600  # Contra Costa 的网站不欢迎程序，同一家一小时内不重复问
+
+
+def detail_adapters() -> dict:
+    out = {}
+    for county, adapter in service.ADAPTERS.items():
+        settings = Settings()
+        settings.cache_ttl = PORTAL_TTL if county == "contra_costa" else DETAIL_TTL
+        out[county] = adapter(CachedFetcher(settings))
+    return out
+
+
+class Ahead:
+    """Santa Clara 要问三张表：门店、检查、违规。前两张只看编号，同时问就少等一轮。
+    结果照常交给 adapter，每张表仍然只问一次。别的县没有能提前问的。"""
+
+    def __init__(self, fetcher: CachedFetcher, rid: str, history: int) -> None:
+        self.fetcher, self.settings, self.asked = fetcher, fetcher.settings, {}
+        mine = f"business_id={santa_clara.literal(rid.split(':', 1)[1])}"
+        jobs = [("businesses", {"$select": santa_clara.BUSINESS_FIELDS, "$where": mine, "$limit": 1}),
+                ("inspections", {"$select": santa_clara.INSPECTION_FIELDS, "$where": mine,
+                                 "$order": "date DESC,inpsection_id DESC", "$limit": history + 1})]
+        pool = ThreadPoolExecutor(len(jobs))
+        for table, params in jobs:
+            url = santa_clara.url(table, params)
+            self.asked[url] = pool.submit(fetcher.get, url, f"{santa_clara.COUNTY}.{table}")
+        pool.shutdown(wait=False)
+
+    def get(self, url: str, label: str, **more):
+        early = self.asked.pop(url, None)
+        return early.result() if early else self.fetcher.get(url, label, **more)
+
+
+def real_dates(inspections: list[dict]) -> list[dict]:
+    """SF 有的记录日期写到了几年以后，会冒充最近一次检查；同一天的两次检查编号相同，要分开。"""
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    out, seen = [], defaultdict(int)
+    for i in inspections:
+        if (i.get("date") or "") > tomorrow:
+            continue
+        iid = i.get("inspection_id")
+        seen[iid] += 1
+        out.append(i if seen[iid] == 1 else {**i, "inspection_id": f"{iid}~{seen[iid]}"})
+    return out
+
+
+def health(rid: str, instances: dict | None = None, geocoder: Geocoder | None = None) -> dict:
+    """geocoder：官方没给坐标时按地址估一个。只有从搜索或链接打开的店需要，名单里的已经有了。"""
+    if instances is None:
+        instances = detail_adapters()
+        if re.fullmatch(r"scc:PR\d+", rid):
+            adapter = instances["santa_clara"]
+            adapter.fetcher = Ahead(adapter.fetcher, rid, HISTORY + 3)
+    out = service.health(rid, HISTORY + 3, instances)
     if out["status"] == "invalid_argument":
         raise BadRequest(out.get("message", ""))
-    inspections = out.get("inspections") or []
+    found = real_dates(out.get("inspections") or [])
+    inspections = found[:HISTORY]
+    more = len(found) > HISTORY or bool(out.get("has_more_history"))
     county = (out.get("restaurant") or {}).get("county") or COUNTY_BY_PREFIX.get(rid.split(":")[0], "")
-    estimate.annotate(county, inspections, bool(out.get("has_more_history")))
+    estimate.annotate(county, inspections, more)
+    place, approx = out.get("restaurant"), False
+    if geocoder and place and not in_bay(place.get("latitude"), place.get("longitude")):
+        point = geocoder.locate(place.get("address") or "", place.get("city") or "")
+        if point:
+            place, approx = {**place, "latitude": point[0], "longitude": point[1]}, True
+    sources = out.get("sources") or []
     keep = ("inspection_id", "date", "type", "result", "score", "estimate", "comment", "violations", "report_url")
     return {
-        "status": out["status"], "message": out.get("message"), "restaurant": out.get("restaurant"),
+        "status": out["status"], "message": out.get("message"), "restaurant": place, "approx": approx,
+        # 向官方取到数据的时间。stale：官方网站连不上，这是以前存下的
+        "fetched_at": min((s["retrieved_at"] for s in sources if s.get("retrieved_at")), default=None),
+        "stale": any(s.get("cache_status") == "stale" for s in sources),
         "inspections": [redact({k: i.get(k) for k in keep}) for i in inspections],
         "source_links": out.get("source_links") or [],
     }
@@ -638,7 +743,7 @@ def lookup(row: dict, instances: dict | None = None) -> dict:
 class App:
     def __init__(self, demo_mode: bool = False, instances: dict | None = None,
                  geocoder: Geocoder | None = None, store: RecentStore | None = None,
-                 archive: RecentStore | None = None) -> None:
+                 archive: RecentStore | None = None, names: DirectoryStore | None = None) -> None:
         self.demo, self.instances = demo_mode, instances
         self.geocoder = geocoder or Geocoder()
         self.store = store or RecentStore(
@@ -647,6 +752,9 @@ class App:
         self.archive = archive or RecentStore(
             Settings().cache_path.parent / "webapp",
             lambda county: recent(county, None, self.geocoder, self.instances), name="history", ttl=ARCHIVE_TTL)
+        self.names = names or DirectoryStore(
+            Settings().cache_path.parent / "webapp",
+            lambda county: finder.directory(county, self.instances), name="directory", ttl=ARCHIVE_TTL)
 
     def warm(self) -> None:
         """启动时在后台刷新各县名单。全部历史要查得久一些，选过“不限”的人才需要，所以只更新已有的。"""
@@ -655,6 +763,8 @@ class App:
             self.archive.warm_one(county, only_saved=True)
         for county in service.RECENT_COUNTIES:
             threading.Thread(target=one, args=(county,), daemon=True).start()
+        for county in self.names.counties:
+            threading.Thread(target=self.names.warm_one, args=(county, True), daemon=True).start()
 
     def meta(self) -> dict:
         counties = [{"id": c, "name": a.display_name, "has_score": a.capabilities["has_score"],
@@ -663,6 +773,7 @@ class App:
         counties.sort(key=lambda c: list(COUNTY_NOTES).index(c["id"]) if c["id"] in COUNTY_NOTES else 99)
         return {"version": API_VERSION, "demo": self.demo, "counties": counties,
                 "has_key": not self.demo and bool(api_key()),
+                "find": True, "directory": finder.DIRECTORY,
                 "suggest": not self.demo and bool(arcgis_key()),
                 "local_csv": not self.demo and (DATA / "timeline_restaurants.csv").exists()}
 
@@ -679,7 +790,13 @@ class App:
             # 网页靠 all 认出旧版服务：旧版会忽略这个参数，只给 90 天
             return {**out, "all": everything}
         if path == "/api/health":
-            return demo.health(q.get("id", "")) if self.demo else health(q.get("id", ""), self.instances)
+            if self.demo:
+                return demo.health(q.get("id", ""))
+            return health(q.get("id", ""), self.instances, self.geocoder if q.get("point") == "1" else None)
+        if path == "/api/directory":
+            county = q.get("county", "")
+            # 过期就等新的取完；取不到时旧的店名照样能用
+            return demo.directory(county) if self.demo else self.names.get(county, fresh=True)
         if path == "/api/visited":
             return demo.visited() if self.demo else local_csv()
         raise KeyError(path)
@@ -689,6 +806,8 @@ class App:
             if not isinstance(body, dict):
                 raise BadRequest("格式不对。")
             return demo.lookup(body) if self.demo else lookup(body, self.instances)
+        if path == "/api/find":
+            return demo.find(body) if self.demo else find_place(body, self.instances)
         if path == "/api/places":
             if self.demo:
                 raise BadRequest("演示模式不读取真实时间线，请去掉 --demo 再导入。")
@@ -763,7 +882,7 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
         def log_message(self, *args) -> None:  # 店名不进终端日志
             pass
 
-        def _send(self, code: int, body: bytes, ctype: str, cache: str = "no-store") -> None:
+        def _send(self, code: int, body: bytes, ctype: str, cache: str = "no-store", tag: str = "") -> None:
             zipped = len(body) > 1024 and not ctype.startswith("font/") and "gzip" in self.headers.get(
                 "Accept-Encoding", "")
             if zipped:
@@ -774,6 +893,8 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
                 self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache)
+            if tag:
+                self.send_header("ETag", tag)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy", CSP)
             self.end_headers()
@@ -782,8 +903,15 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-        def _json(self, code: int, data: dict) -> None:
-            self._send(code, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+        def _json(self, code: int, data: dict, tag: str = "") -> None:
+            if tag and self.headers.get("If-None-Match") == tag:
+                self.send_response(304)
+                self.send_header("ETag", tag)
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                return
+            self._send(code, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8",
+                       "no-cache" if tag else "no-store", tag)
 
         def _allowed(self) -> bool:
             """本机直接放行；其他设备要有访问码。Host 可以伪造，所以本机还要看连接来自哪里。"""
@@ -823,9 +951,10 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
         def _has_code(self, given: str) -> bool:
             return hmac.compare_digest(given.encode("utf-8", "replace"), (code or "").encode())
 
-        def _run(self, call) -> None:
+        def _run(self, call, tag=lambda _: "") -> None:
             try:
-                self._json(200, call())
+                out = call()
+                self._json(200, out, tag(out))
             except BadRequest as exc:
                 self._json(400, {"error": str(exc)})
             except KeyError:
@@ -840,7 +969,7 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
             url = urlparse(self.path)
             if url.path.startswith("/api/"):
                 q = {k: v[-1] for k, v in parse_qs(url.query).items()}
-                self._run(lambda: app.get(url.path, q))
+                self._run(lambda: app.get(url.path, q), etag if url.path == "/api/directory" else lambda _: "")
                 return
             target = (STATIC / (url.path.lstrip("/") or "index.html")).resolve()
             if STATIC not in target.parents or not target.is_file():

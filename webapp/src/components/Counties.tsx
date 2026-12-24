@@ -8,7 +8,7 @@ import { t } from '../lib/lang';
 import { serverText } from '../lib/server-text';
 
 /** 2026-12-03 -> 12/2026 */
-const monthYear = (date: string) => date.replace(/^(\d{4})-(\d\d).*/, '$2/$1');
+export const monthYear = (date: string) => date.replace(/^(\d{4})-(\d\d).*/, '$2/$1');
 
 const snapshotTime = (seconds: number) => new Date(seconds * 1000).toLocaleString(t('zh-CN', 'en-US'), {
   timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'short',
@@ -153,7 +153,7 @@ export function DataNotes({ counties, states, days, latest }: { counties: County
               return (
                 <li key={c.id} className="space-y-1 py-3">
                   <h3 className="text-sm font-semibold">{c.name}</h3>
-                  {last && <p>{t('官方最新检查日期', 'Latest official inspection')} · {last}</p>}
+                  {last && <p>{t('官方最新检查日期', 'Latest official inspection')} · {formatDate(last)}</p>}
                   {recent?.saved_at && <p>{t('近期名单保存于', 'Recent snapshot')} {snapshotTime(recent.saved_at)}</p>}
                   {days === null && data?.saved_at && <p>{t('历史名单保存于', 'History snapshot')} {snapshotTime(data.saved_at)}</p>}
                   {more && <p>{more}</p>}

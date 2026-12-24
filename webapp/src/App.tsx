@@ -10,26 +10,29 @@ import { Filters } from './components/Filters';
 import { Mine } from './components/Mine';
 import { DETAIL, fitWidth, LIST, needsSinglePanel, Panel, type Size } from './components/Panel';
 import { PlaceList } from './components/PlaceList';
-import { SearchBar } from './components/SearchBar';
+import { type Official, SearchBar } from './components/SearchBar';
 import { PickBar } from './components/PickBar';
 import { Settings } from './components/Settings';
 import { Sheet, type Snap, snapHeight } from './components/Sheet';
 import { Count, IconButton, Segmented, Switch } from './components/ui';
-import { API_VERSION, getHealth, getMeta, HOSTED } from './lib/api';
+import { API_VERSION, getHealth, getMeta, HOSTED, lastHealth } from './lib/api';
+import { type Entry, loadDirectory, type Loaded, type Point } from './lib/directory';
+import { remember } from './lib/find';
 import { useLang, useMedia, useMine, useRecent, useStored, useWindowSize } from './lib/hooks';
 import { count, t } from './lib/lang';
 import { filterNear, type Near, nearName } from './lib/near';
-import { type Later, linkedPlace, mergeHistory, recentPlaces, visitedPlaces } from './lib/places';
+import { type Later, linkedPlace, mergeHistory, openingHealth, recentPlaces, visitedPlaces, withPoint } from './lib/places';
 import { countyCounts, DEFAULT_DAYS, forCounty, inBounds, matchPlaces } from './lib/results';
-import type { County, Health, Meta, Place, RecentState } from './lib/types';
+import type { County, Health, Meta, Place, RecentState, Shop } from './lib/types';
 import { readUrl, useUrl } from './lib/url';
 import { filterByZip, loadZips, type Zips, zipText } from './lib/zips';
 import type { Bounds } from './map/engine';
-import { fetchStyle, type Theme } from './map/style';
+import { fetchStyle, type Look, type Theme } from './map/style';
 
 const MapCanvas = lazy(() => import('./components/MapCanvas'));
 const NONE: County[] = [];
 const NOTHING: Place[] = [];
+const NO_SHOPS: Shop[] = [];
 type View = 'recent' | 'mine';
 
 /** 浏览器不支持 WebGL 时地图出错，列表和明细仍然能用 */
@@ -56,8 +59,10 @@ export function App() {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [selected, setSelected] = useState<string | null>(() => readUrl().shop);
   const openingLink = useRef(selected);
-  /** 打开分享链接时单独取的那家店，它不一定在名单里 */
+  /** 从搜索或分享链接打开的一家店，它不一定在名单里。关掉明细就从地图上拿走 */
   const [link, setLink] = useState<{ id: string; health: Health | null } | 'loading' | null>(selected ? 'loading' : null);
+  const [directory, setDirectory] = useState<{ entries: Entry[]; state: Loaded }>({ entries: [], state: 'loading' });
+  const [searched, setSearched] = useStored<Shop[]>('searched', NO_SHOPS);
   const [hovered, setHovered] = useState<string | null>(null);
   /** 手机上点了地图图标的店，先出小卡片，再点才进明细 */
   const [carded, setCarded] = useState<string | null>(null);
@@ -74,6 +79,7 @@ export function App() {
   const [miles, setMiles] = useStored('miles', '1');
   const [snap, setSnap] = useState<Snap>('half');
   const [chosen, setChosen] = useStored<Theme | null>('theme', null);
+  const [look, setLook] = useStored<Look>('look', 'plain');
   const systemDark = useMedia('(prefers-color-scheme: dark)');
   const phone = useMedia('(max-width: 767px)');
   const theme: Theme = chosen ?? (systemDark ? 'dark' : 'light');
@@ -95,7 +101,7 @@ export function App() {
   useEffect(loadMeta, [loadMeta]);
   useEffect(() => {
     const id = openingLink.current;
-    if (id) getHealth(id).then((health) => setLink({ id, health }), () => setLink({ id, health: null }));
+    if (id) getHealth(id, true).then((health) => setLink({ id, health }), () => setLink({ id, health: null }));
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
@@ -103,8 +109,8 @@ export function App() {
   }, [lang]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    fetchStyle(theme).catch(() => {});
-  }, [theme]);
+    fetchStyle(theme, look).catch(() => {});
+  }, [theme, look]);
 
   // 文件没拖准时，别让浏览器把页面换成那个文件
   useEffect(() => {
@@ -126,6 +132,11 @@ export function App() {
   const mine = useMine();
   const listing = view === 'recent' || !!mine.imported && (mine.imported.places.length > 0 || !mine.imported.unresolved);
   const showSearch = barOn && listing;
+  // 打开搜索栏才取店名表，之后打字都在浏览器里比对
+  const canFind = !!meta?.find && view === 'recent';
+  useEffect(() => {
+    if (canFind && barOn && meta?.directory) return loadDirectory(meta.directory, !meta.demo, (entries, state) => setDirectory({ entries, state }));
+  }, [canFind, barOn, meta]);
   const window = days === 'all' ? null : Number(days);
 
   // ---------- 要显示的店 ----------
@@ -157,15 +168,30 @@ export function App() {
   )));
 
   // ---------- 操作 ----------
+  const linkedNow = useRef<{ id: string; health: Health | null } | null>(null);
+  linkedNow.current = link === 'loading' ? null : link;
   const select = useCallback((key: string | null) => {
     openingLink.current = null;
     setSelected(key);
+    setLink((l) => (l && l !== 'loading' && l.id !== key ? null : l));
     setHovered(null);
     setCarded(null);
     if (key) setSnap((s) => (s === 'peek' ? 'half' : s));
   }, []);
+  /** 从搜索里打开一家店。名单里没有的，明细开着时才画在地图上 */
+  const openFound = (s: Shop) => {
+    select(s.id);
+    setSearched(remember(searched, s));
+    if (onMap.some((p) => p.key === s.id)) return;
+    const shown = lastHealth(s.id);
+    setLink({ id: s.id, health: shown ? withPoint(shown, s) : openingHealth(s) });
+    const update = (h: Health) => h.restaurant?.name && setLink((l) => (l && l !== 'loading' && l.id === s.id ? { id: s.id, health: withPoint(h, s) } : l));
+    getHealth(s.id, true).then(update, () => {}); // 失败由明细里显示
+  };
   const tapPin = useCallback((key: string | null) => {
     select(null);
+    // 点的是搜出来的那家自己的图标：从明细换成小卡片，图标还要在
+    if (key) setLink((l) => l ?? (linkedNow.current?.id === key ? linkedNow.current : null));
     setCarded(key);
     if (key) setSnap('peek'); // 抽屉收低，给卡片让位置
   }, [select]);
@@ -186,7 +212,7 @@ export function App() {
     const box = detailBox.current;
     const done = () => {
       // 窄窗口里列表要先换回来，才能接住键盘焦点
-      flushSync(() => setSelected((now) => (now === key ? null : now)));
+      flushSync(() => { setSelected((now) => (now === key ? null : now)); setLink((l) => (l && l !== 'loading' && l.id === key ? null : l)); });
       requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-place="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true, focusVisible: byKey } as FocusOptions));
     };
     if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -324,6 +350,7 @@ export function App() {
         <div className="mt-3 flex flex-wrap justify-center gap-x-4 text-ink">
           {hasRange && <button type="button" className="min-h-10 underline underline-offset-4" onClick={clearRange}>{t('清除地点限制', 'Clear location filters')}</button>}
           {view === 'recent' && days !== 'all' && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setDays('all')}>{t('查全部历史', 'Search all time')}</button>}
+          {canFind && filterText && <button type="button" className="min-h-10 underline underline-offset-4" onClick={showBar}>{t('查官方登记的所有店', 'Search all registered places')}</button>}
           {filterText && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setQuery('')}>{t('清除关键词', 'Clear search')}</button>}
         </div>
       </>;
@@ -357,6 +384,15 @@ export function App() {
       {outdated && <b className="block font-semibold whitespace-normal text-alarm">{t('server.py 还是旧版，这里只有最近 90 天。请在电脑上重启它，再刷新。', 'server.py is an old version, so only the last 90 days are shown. Restart it on the computer, then reload.')}</b>}
     </p>
   );
+  const official: Official | null = canFind ? {
+    counties,
+    entries: directory.entries,
+    loaded: meta?.directory ? directory.state : 'ready',
+    center: (): Point | null => bounds && [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2],
+    history: searched,
+    onClearHistory: () => setSearched(NO_SHOPS),
+    onOpen: openFound,
+  } : null;
   const bar = (
     <SearchBar
       ref={search}
@@ -377,6 +413,7 @@ export function App() {
       inMap={inMap}
       onInMap={(v) => choosePlace({ inMap: v })}
       onHide={() => setBar(false)}
+      official={official}
     />
   );
   const own = (part?: 'action' | 'rest') => meta && <Mine meta={meta} mine={mine} part={part} problemsOnly={problemsOnly} onProblemsOnly={setProblemsOnly} onImported={() => { setFolded(false); setFitKey((k) => k + 1); }} />;
@@ -434,7 +471,7 @@ export function App() {
     <main className="relative h-full overflow-hidden" style={{ '--map-right': phone ? '0px' : `${rightRoom}px`, '--map-bottom': phone ? `${Math.min(snapHeight(snap), snapHeight('half'))}px` : '0px' } as React.CSSProperties}>
       <MapBoundary>
         <Suspense>
-          <MapCanvas places={pins} selected={selected} hovered={hovered} carded={carded} phone={phone} theme={theme} language={lang} padding={padding} zips={zips} picked={picked} picking={picking} near={around} fitKey={fitKey} onMoved={() => { refit.current = false; }} onZip={toggleZip} onOpen={select} onSelect={phone ? tapPin : select} onBounds={setBounds} onBaseMapFailed={() => toast(t('底图没有加载出来，店的位置仍然准确。', 'The base map did not load. Place locations are still accurate.'))} onLocateFailed={() => toast(t('拿不到你的位置，请在浏览器里允许这个页面使用位置。', 'Your location is not available. Allow this page to use it in your browser.'))} />
+          <MapCanvas places={pins} selected={selected} hovered={hovered} carded={carded} phone={phone} theme={theme} look={look} language={lang} padding={padding} zips={zips} picked={picked} picking={picking} near={around} fitKey={fitKey} onMoved={() => { refit.current = false; }} onZip={toggleZip} onOpen={select} onSelect={phone ? tapPin : select} onBounds={setBounds} onBaseMapFailed={() => toast(t('底图没有加载出来，店的位置仍然准确。', 'The base map did not load. Place locations are still accurate.'))} onLocateFailed={() => toast(t('拿不到你的位置，请在浏览器里允许这个页面使用位置。', 'Your location is not available. Allow this page to use it in your browser.'))} />
         </Suspense>
       </MapBoundary>
       {phone ? (
@@ -466,7 +503,7 @@ export function App() {
         <div className={clsx('float-spot', showSearch && 'under-bar', showSearch && phone && snap === 'full' && 'hidden')}>
           <div className={clsx('glass divide-ink/15 rounded-xl', phone && snap === 'full' ? 'flex divide-x' : 'divide-y')}>
             {listing && !barOn && <button type="button" aria-label={t('显示搜索栏', 'Show search bar')} title={t('搜索（/）', 'Search (/)')} className="float-button flex size-10 items-center justify-center" onClick={showBar}><IconSearch size={20} /></button>}
-            <Settings language={chosenLang} onLanguage={chooseLang} miles={miles} onMiles={changeMiles} theme={chosen} onTheme={setChosen} barFirst={barFirst} onBarFirst={setBarFirst} estimates={estimates} onEstimates={setEstimates} />
+            <Settings language={chosenLang} onLanguage={chooseLang} miles={miles} onMiles={changeMiles} theme={chosen} onTheme={setChosen} look={look} onLook={setLook} barFirst={barFirst} onBarFirst={setBarFirst} estimates={estimates} onEstimates={setEstimates} />
           </div>
         </div>
       )}

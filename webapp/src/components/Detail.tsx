@@ -2,11 +2,13 @@ import { IconAlertTriangleFilled, IconArrowLeft, IconExternalLink, IconFileText,
 import clsx from 'clsx';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { getHealth } from '../lib/api';
+import { getHealth, lastHealth } from '../lib/api';
 import { estimateText, formatDate, fullAddress, label, points, readable, short } from '../lib/places';
 import { googleMaps } from '../lib/open-in';
 import type { County, Health, Inspection, Kind, Place, Violation } from '../lib/types';
+import { HoldToCopy } from './HoldToCopy';
 import { ShareMenu } from './ShareMenu';
+import { monthYear } from './Counties';
 import { Button, CARD, GradeTag, IconButton, Out, Tag } from './ui';
 import { count, lang, t } from '../lib/lang';
 import { REDACTED, serverText } from '../lib/server-text';
@@ -207,10 +209,22 @@ function Candidates({ place, onChoose }: { place: Place; onChoose(id: string): P
   );
 }
 
+/** 什么时候向官方查的。今天的写几点，更早的写日期 */
+function askedAt(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return '';
+  const zh = lang() === 'zh';
+  const time = d.toLocaleTimeString(zh ? 'zh-CN' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return zh ? `今天 ${time} ` : `today at ${time}`;
+  return zh ? `${d.getMonth() + 1}月${d.getDate()}日 ${time} ` : `on ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${time}`;
+}
+
 const linkText = (kind: string) => (kind === 'facility_page' ? t('官方门店页（全部检查）', 'Official page (all inspections)') : kind === 'portal_search' ? t('到官方网站查这家店', 'Find it on the official site') : t('官方查询页', 'Official search page'));
 
 export function Detail({ place, county, estimates, sheet, onClose, onChoose }: { place: Place; county: County | undefined; estimates: boolean; sheet: boolean; onClose(byKey: boolean): void; onChoose(id: string): Promise<void> }) {
-  const [health, setHealth] = useState<Health | null>(null);
+  const [health, setHealth] = useState<Health | null>(() => (place.id ? lastHealth(place.id) : null));
+  /** 正在向官方要新的，先显示上次看到的 */
+  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const close = useRef<HTMLButtonElement>(null);
@@ -219,9 +233,23 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
 
   useEffect(() => {
     let live = true;
-    setHealth(null);
+    const old = id ? lastHealth(id) : null;
+    setHealth(old);
     setError('');
-    if (id) getHealth(id).then((h) => live && setHealth(h), (e: Error) => live && setError(e.message));
+    setUpdating(!!old);
+    if (id) {
+      getHealth(id).then((h) => {
+        if (!live) return;
+        setUpdating(false);
+        // 官方暂时没给，就留着上次的，并写明是什么时候的
+        setHealth(old && h.status !== 'ok' ? { ...old, stale: true } : h);
+      }, (e: Error) => {
+        if (!live) return;
+        setUpdating(false);
+        if (old) setHealth({ ...old, stale: true });
+        else setError(e.message);
+      });
+    }
     return () => { live = false; };
   }, [id, attempt]);
 
@@ -233,6 +261,9 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
   const address = health?.restaurant?.address?.trim();
   const sameAddress = !address || (place.where.toLowerCase() + ',').startsWith(address.toLowerCase() + ',');
   const showRegistration = official && (!sameAddress || official.trim().toLowerCase() !== place.name.trim().toLowerCase());
+  const [first, second] = list;
+  const unclear = !!second && first!.date === second.date && first!.result !== second.result;
+  const asked = askedAt(health?.fetched_at);
   const where = [fullAddress(place, health), !sheet && county && !place.where.includes(county.name) && county.name.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
   const plainAddress = fullAddress(place, health).replaceAll('\u00a0', ' ');
   // 链接和来源说明：电脑上在记录前面，手机上放到最后
@@ -247,6 +278,7 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
         {showRegistration && <p>{t('官方登记名：', 'Registered as: ')}{official}{address && `${t('，', ', ')}${address}`}</p>}
         {!sheet && place.warning && id && <p>{place.warning}</p>}
         {county && <p>{serverText(county.note)}</p>}
+        {id && asked && !health?.stale && <p className="text-muted">{updating ? t('正在向官方核对最新记录…', 'Checking the official source for updates…') : t(`${asked}向官方查到的记录`, `Checked with the official source ${asked}`)}</p>}
       </div>
     </>
   );
@@ -255,14 +287,14 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
       <header className={clsx('flex items-start gap-2 px-4', sheet ? 'pb-2' : 'pt-4 pb-3')}>
         {sheet && <IconButton ref={close} label={t('返回列表', 'Back to list')} onClick={(e) => onClose(e.detail === 0)} className="-mt-1 -ml-2"><IconArrowLeft size={20} /></IconButton>}
         <div className="min-w-0 flex-1">
-          {/* 手机上长按时一次选中整个店名或整条地址，用系统自带的“拷贝”。抽屉在有选中文字时不会跟着手指动 */}
-          <h2 className={clsx('text-xl leading-snug font-bold text-balance', sheet ? 'select-all' : 'pt-1')}>{place.name}</h2>
-          <p className="mt-1 text-sm text-ink/85"><span className={sheet ? 'select-all' : undefined}>{where}</span>{place.approx && t(' · 位置按地址估算', ' · Location estimated from the address')}</p>
+          <h2 className={clsx('text-xl leading-snug font-bold text-balance', !sheet && 'pt-1')}>{sheet ? <HoldToCopy text={place.name} label={t('复制店名', 'Copy name')} done={t('店名已复制', 'Name copied')}>{place.name}</HoldToCopy> : place.name}</h2>
+          <p className="mt-1 text-sm text-ink/85">{sheet ? <HoldToCopy text={plainAddress} label={t('复制地址', 'Copy address')} done={t('地址已复制', 'Address copied')}>{where}</HoldToCopy> : where}{place.approx && t(' · 位置按地址估算', ' · Location estimated from the address')}</p>
         </div>
         {sheet && <ShareMenu place={place} address={plainAddress} />}
         {!sheet && <IconButton ref={close} label={t('关闭', 'Close')} onClick={(e) => onClose(e.detail === 0)} className="-mr-2"><IconX size={20} /></IconButton>}
       </header>
       <div className="scroller min-h-0 flex-1 px-4 pb-6">
+        {health?.stale && <p role="status" className="mb-3 rounded-lg bg-sunken px-3 py-2 text-[13px]">{t(`官方网站现在连不上，这是${asked ? `${asked}` : '之前'}查到的记录，可能不是最新的。`, `The official site is not responding. These records were fetched ${asked || 'earlier'} and may be out of date.`)}</p>}
         {!id && place.candidates.length ? <Candidates place={place} onChoose={onChoose} />
           : !id ? <p>{place.summary}</p>
           : error ? <div className="space-y-3"><p>{t('检查记录没有读到：', 'Inspections could not be loaded: ')}{error}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('重试', 'Retry')}</Button></div>
@@ -273,18 +305,19 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
         {list.length > 1 && (
           <ol aria-label={t('历次结果，从新到旧', 'Results, newest first')} className={clsx('-mx-0.5 flex gap-2 overflow-x-auto p-0.5 pb-1', sheet ? 'mt-2' : 'mt-3')}>
             {list.map((i, n) => (
-              <li key={i.inspection_id} className="min-w-24 flex-1">
+              <li key={i.inspection_id} className="min-w-max flex-1">
                 <button type="button" aria-controls={prefix + n}
-                  aria-label={[i.date ?? formatDate(null), i.type && inspectionType(i.type), label(i.result), i.score != null && points(i.score)].filter(Boolean).join(' · ')}
+                  aria-label={[formatDate(i.date), i.type && inspectionType(i.type), label(i.result), i.score != null && points(i.score)].filter(Boolean).join(' · ')}
                   onClick={() => goToInspection(prefix + n)} className={clsx('tone w-full rounded-lg px-1 py-1.5 transition-opacity hover:opacity-80', `tone-${i.result}`)}>
                   <span className="block text-[13px] font-semibold">{short(i.result)}{i.score != null && t(` ${i.score} 分`, ` ${i.score}/100`)}</span>
-                  <span className="block text-[13px]">{i.date ?? formatDate(null)}</span>
+                  <span className="block text-[13px]">{i.date ? monthYear(i.date) : t('不明', 'Unknown')}</span>
                 </button>
               </li>
             ))}
           </ol>
         )}
 
+        {unclear && <p className="mt-2 text-[13px] text-muted">{t('最近一天有几条结果不同的记录，官方没有写明先后。', 'The latest day has several records with different results. The official data does not say which came first.')}</p>}
         {sheet && place.warning && id && <p className="mt-2 text-[13px] text-muted">{place.warning}</p>}
         {!sheet && about}
 

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { getNames, getRecent, lookupPlace } from './api';
+import { getNames, getRecent, HOSTED, lookupPlace } from './api';
 import { needsLookup } from './places';
 import { toResult, unnamed, type Stay } from './timeline';
-import type { County, ImportResult, Lookup, PlaceName, RecentState, VisitedPlace } from './types';
+import type { County, ImportResult, Lookup, PlaceName, RecentResponse, RecentState, VisitedPlace } from './types';
 import { browserLang, type Lang, setLang, t } from './lang';
 import { serverText } from './server-text';
 
@@ -53,6 +53,10 @@ export function useWindowSize(): void {
 }
 
 const HOUR = 60 * 60 * 1000;
+/** 名单多久算过期，和服务器快照的有效期一致（server.py、cloud.py） */
+const listLife = (all: boolean) => (all ? (HOSTED ? 6 : 24) : 1) * HOUR;
+/** CDN 会先给过期的名单，里面的 stale 是存进去那一刻的，所以按保存时间再判断一次 */
+export const isStale = (r: Pick<RecentResponse, 'stale' | 'saved_at'>, all: boolean, now = Date.now()) => r.stale || (HOSTED && r.saved_at !== null && now - r.saved_at * 1000 > listLife(all));
 
 /** 每个县各自加载：先拿快照马上显示，过期的再在后台换成新的。all：全部历史，用到时才取。
  *  页面开着放很久再切回来时，在后台重取，旧名单先留着 */
@@ -75,9 +79,10 @@ export function useRecent(counties: County[], all = false) {
         if (quiet) throw new Error(first.status);
         return put({ phase: 'error' });
       }
-      put({ phase: 'ready', refreshing: first.stale, data: first });
+      const stale = isStale(first, all);
+      put({ phase: 'ready', refreshing: stale, data: first });
       shown = true;
-      if (first.stale) put({ phase: 'ready', refreshing: false, data: await getRecent(id, true, all) });
+      if (stale) put({ phase: 'ready', refreshing: false, data: await getRecent(id, true, all) });
     } catch {
       if (!shown) put({ phase: 'error' });
       else if (started.current.get(id) === at) setState((old) => {
@@ -93,7 +98,7 @@ export function useRecent(counties: County[], all = false) {
     }
     const back = () => {
       if (document.visibilityState !== 'visible') return;
-      const old = Date.now() - (all ? 24 : 1) * HOUR; // 和服务器快照的有效期一致
+      const old = Date.now() - listLife(all);
       for (const c of counties) if ((started.current.get(c.id) ?? Infinity) < old) void load(c.id, true);
     };
     document.addEventListener('visibilitychange', back);

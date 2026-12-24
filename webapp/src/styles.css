@@ -140,6 +140,9 @@ button:disabled { cursor: default; }
 /* 屏幕外的那一截补成空白，最后几行也能滚到看得见的地方 */
 .sheet .scroller::after { content: ''; display: block; height: var(--below); }
 
+/* 长按弹出我们自己的复制按钮，所以关掉系统的选字和菜单 */
+.hold { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
 .scroller { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
 @keyframes slide-in { from { opacity: 0; transform: translateX(12px); } }

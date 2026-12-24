@@ -73,6 +73,21 @@ def health(rid: str) -> dict:
             "inspections": inspections, "source_links": []}
 
 
+def _where(shop: tuple) -> str:
+    return f"{SHOPS.index(shop) + 1} Demo St"
+
+
+def directory(county: str) -> dict:
+    return {"status": "ok", "rows": [[s[0], s[1], _where(s), s[2], "", s[4], s[5], _day(s[6][0][0])[:7]] for s in SHOPS if s[3] == county]}
+
+
+def find(body: dict) -> dict:
+    text, county = str(body.get("text") or "").strip().lower(), body.get("county")
+    items = [{"id": s[0], "county": county, "name": s[1], "address": _where(s), "city": s[2], "postal_code": "", "lat": s[4], "lng": s[5],
+              "last": _day(s[6][0][0])} for s in SHOPS if s[3] == county and (text in s[1].lower() or _where(s).lower() in text)]
+    return {"county": county, "status": "ok", "items": items, "more": False, "near": False}
+
+
 def visited() -> dict:
     places = [{"key": s[0], "name": s[1], "street": s[0], "city": s[2], "address": f"（虚构地址），{s[2]}",
                "lat": s[4], "lng": s[5], "visits": VISITS[s[0]], "last_visit": _day(20)}
