@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { Switch as RadixSwitch, ToggleGroup } from 'radix-ui';
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
 import type { Kind } from '../lib/types';
+import { t } from '../lib/lang';
 
 export const CARD: Record<Kind, string> = {
   closure: 'bg-red-card text-white',
@@ -21,7 +22,7 @@ export function Mark({ kind, badge = '', done, past, guess, small }: { kind: Kin
     <span
       aria-hidden
       className={clsx(
-        'mark tnum inline-flex shrink-0 items-center justify-center font-semibold',
+        'mark inline-flex shrink-0 items-center justify-center font-semibold',
         small ? 'h-5 min-w-5 text-xs' : 'h-8 min-w-8 text-[13px]',
         badge.length > 2 && 'px-1',
         kind === 'closure' ? (small ? 'rounded-md' : 'rounded-lg') : 'rounded-full',
@@ -37,7 +38,7 @@ export function Mark({ kind, badge = '', done, past, guess, small }: { kind: Kin
 }
 
 /** 牌色小标签：淡底深字，和旁边的实心图标分开主次。icon 只在旁边没有图标时用 */
-export function Tag({ kind, icon, children }: { kind: Kind; icon?: ReactNode; children: ReactNode }) {
+export function Tag({ kind, icon, children }: { kind: Kind | 'major'; icon?: ReactNode; children: ReactNode }) {
   return <span className={clsx('tone inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 align-top text-xs font-semibold whitespace-nowrap', `tone-${kind}`)}>{icon}{children}</span>;
 }
 export function GradeTag({ kind, children }: { kind: Kind; children: ReactNode }) {
@@ -66,7 +67,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
 
 /** 附近范围：设置里和搜索栏里是同一个设置 */
 export function Miles({ value, onChange }: { value: string; onChange(v: string): void }) {
-  return <Segmented small label="附近范围（英里）" value={value} onChange={onChange} options={['0.5', '1', '3', '5', '10'].map((m) => [m, m])} />;
+  return <Segmented small label={t('附近范围（英里）', 'Nearby range (miles)')} value={value} onChange={onChange} options={['0.5', '1', '3', '5', '10'].map((m) => [m, m])} />;
 }
 
 export function Switch({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {

@@ -1,12 +1,14 @@
 import type { Estimate, Health, Inspection, Kind, Lookup, Place, RecentItem, RecentResponse, Violation, VisitedPlace } from './types';
+import { count, lang, t } from './lang';
+import { serverText } from './server-text';
 
-export const LABEL: Record<Kind, string> = {
-  closure: '红牌，关停',
-  conditional_pass: '黄牌，有条件通过',
-  pass: '绿牌，通过',
-  unknown: '没有牌色结果',
-};
-export const SHORT: Record<Kind, string> = { closure: '红牌', conditional_pass: '黄牌', pass: '绿牌', unknown: '无结果' };
+export const label = (kind: Kind) => ({
+  closure: t('红牌，关停', 'Red, closed'),
+  conditional_pass: t('黄牌，有条件通过', 'Yellow, conditional pass'),
+  pass: t('绿牌，通过', 'Green, pass'),
+  unknown: t('没有牌色结果', 'No placard result'),
+})[kind];
+export const short = (kind: Kind) => ({ closure: t('红牌', 'Red'), conditional_pass: t('黄牌', 'Yellow'), pass: t('绿牌', 'Green'), unknown: t('无结果', 'None') })[kind];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -18,9 +20,11 @@ export function windowStart(days: number | null, today = new Date()): string {
 
 export function formatDate(date: string | null | undefined, today = new Date()): string {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date ?? '');
-  if (!m) return '日期不明';
-  const short = `${Number(m[2])}月${Number(m[3])}日`;
-  return Number(m[1]) === today.getFullYear() ? short : `${m[1]}年${short}`;
+  if (!m) return t('日期不明', 'Date unknown');
+  const thisYear = Number(m[1]) === today.getFullYear();
+  if (lang() === 'en') return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: thisYear ? undefined : 'numeric' });
+  const day = `${Number(m[2])}月${Number(m[3])}日`;
+  return thisYear ? day : `${m[1]}年${day}`;
 }
 
 /** 带邮编的完整地址，用在小卡片和明细里。列表只有一行，放不下 */
@@ -31,9 +35,11 @@ export function fullAddress(p: Pick<Place, 'where' | 'zip'>, health?: Health | n
 }
 const zip5 = (code: string | null | undefined) => /^\d{5}/.exec(code ?? '')?.[0] ?? '';
 
+export const points = (score: number) => t(`${score} 分`, `Score ${score}`);
+
 /** 估算分始终带 ≈，不和官方分数混在一起 */
 export function estimateText(e: Estimate): string {
-  return `≈${e.score}${e.low !== e.high ? `（${e.low}–${e.high}）` : ''}`;
+  return `≈${e.score}${e.low !== e.high ? t(`（${e.low}–${e.high}）`, ` (${e.low}–${e.high})`) : ''}`;
 }
 
 /** 小卡片里的违规：取和图标同一种结果的最近一次检查，严重的排前面。没有明细时为 null */
@@ -104,10 +110,10 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
         guess: false,
         passedOn: it.passed_on,
         past: false,
-        tag: SHORT[top.result],
-        summary: [formatDate(top.date, today), top.score == null ? '' : `${top.score} 分`].filter(Boolean).join(' · '),
-        extra: events.length > 1 ? `${filter.days === null ? '' : '这段时间'}共 ${events.length} 次黄/红牌` : '',
-        warning: it.lat == null ? '没有坐标，只在列表里显示' : '',
+        tag: short(top.result),
+        summary: [formatDate(top.date, today), top.score == null ? '' : points(top.score)].filter(Boolean).join(' · '),
+        extra: events.length > 1 ? t(`${filter.days === null ? '' : '这段时间'}共 ${events.length} 次黄/红牌`, `${events.length} yellow/red results${filter.days === null ? '' : ' in this period'}`) : '',
+        warning: it.lat == null ? t('没有坐标，只在列表里显示', 'No coordinates, shown in the list only') : '',
         link: it.link,
         candidates: [],
       },
@@ -120,12 +126,12 @@ const FAILED = new Set(['error', 'source_unavailable']);
 export const lookupFailed = (h: Lookup | undefined) => !!h && FAILED.has(h.status);
 export const needsLookup = (h: Lookup | undefined) => !h || lookupFailed(h);
 
-const NO_RESULT: Record<string, string> = {
-  not_found: '按地址和店名都没找到登记，不代表没检查过',
-  no_inspections: '公开数据里没有检查记录',
-  unsupported_county: '这个地区还不支持',
-  unknown_city: '认不出这个城市',
-};
+const noResult = (status: string): string | undefined => ({
+  not_found: t('按地址和店名都没找到登记，不代表没检查过', 'No registration found by address or name. It may still have been inspected'),
+  no_inspections: t('公开数据里没有检查记录', 'No inspections in the public data'),
+  unsupported_county: t('这个地区还不支持', 'This area is not supported yet'),
+  unknown_city: t('认不出这个城市', 'City not recognized'),
+} as Record<string, string>)[status];
 
 export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<string, Lookup>, problemsOnly: boolean, estimates = true, today = new Date()): Place[] {
   const out: Place[] = [];
@@ -149,15 +155,16 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
     };
     if (!ok) {
       const other = h?.candidates?.length;
-      const text = other ? `没找到同名登记，有 ${other} 家可能的门店，点开核对` : !h ? `去过 ${p.visits} 次` : NO_RESULT[h.status] ?? (h.status === 'skipped' || h.status === 'ambiguous' ? h.note : '') ?? '';
-      out.push({ ...base, id: null, kind: 'unknown', badge: '', guess: false, past: false, extra: '', tag: '', warning: h?.candidates?.length ? h.note ?? '' : '', summary: text || '暂时查不到，稍后再试' });
+      const note = serverText(h?.note ?? '');
+      const text = other ? t(`没找到同名登记，有 ${other} 家可能的门店，点开核对`, `No exact name match. Open to check ${count(other, 'possible place')}`) : !h ? t(`去过 ${p.visits} 次`, `Visited ${count(p.visits, 'time')}`) : noResult(h.status) ?? (h.status === 'skipped' || h.status === 'ambiguous' ? note : '');
+      out.push({ ...base, id: null, kind: 'unknown', badge: '', guess: false, past: false, extra: '', tag: '', warning: other ? note : '', summary: text || t('暂时查不到，稍后再试', 'Not available right now, try again later') });
       continue;
     }
     const kind = h.result ?? 'unknown';
     const est = estimates && h.score == null && h.estimate?.score != null ? h.estimate : null;
     // 复查没有分数。分数不是这一次的，就只在文字里写明日期，不放进图标
-    const onDay = (d: string | null | undefined) => (d === h.date ? '' : `（${formatDate(d, today)}）`);
-    const score = h.score != null ? `${h.score} 分${onDay(h.score_date)}` : est ? `估算 ${estimateText(est)}${onDay(h.estimate_date)}` : '';
+    const onDay = (d: string | null | undefined) => (d === h.date ? '' : t(`（${formatDate(d, today)}）`, ` (${formatDate(d, today)})`));
+    const score = h.score != null ? `${points(h.score)}${onDay(h.score_date)}` : est ? `${t('估算', 'Estimate')} ${estimateText(est)}${onDay(h.estimate_date)}` : '';
     const guess = !!est && h.estimate_date === h.date;
     out.push({
       ...base,
@@ -166,10 +173,10 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
       badge: h.score != null && h.score_date === h.date ? String(Math.round(h.score)) : guess ? `≈${est.score}` : '',
       guess,
       past: kind === 'pass' && problems > 0,
-      tag: SHORT[kind],
+      tag: short(kind),
       summary: [formatDate(h.date, today), score].filter(Boolean).join(' · '),
-      extra: problems ? `最近 ${h.checked} 次检查里有 ${problems} 次黄/红牌` : '',
-      warning: h.note ?? '',
+      extra: problems ? t(`最近 ${h.checked} 次检查里有 ${problems} 次黄/红牌`, `${problems} of the last ${h.checked} inspections were yellow or red`) : '',
+      warning: serverText(h.note ?? ''),
     });
   }
   return out;

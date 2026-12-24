@@ -287,6 +287,9 @@ class SanFranciscoTests(unittest.TestCase):
         self.assertTrue(split_violations(a)[1]["description"].startswith("Food, equipment"))
         b = "1114149-114149.3 - Provide adequate ventilation, 114130 - Clean walls"
         self.assertEqual([v["code"] for v in split_violations(b)], ["1114149-114149.3", "114130"])
+        # Brackets, a stray ")", a named prefix and a missing comma must not glue two violations together.
+        c = "114047 [d-e] - Store food off the floor, 113953) - Provide soap, SF Health Code Section 440.5 - Post the placard, 114259 114259.1 - Remove vermin"
+        self.assertEqual([v["description"] for v in split_violations(c)], ["Store food off the floor", "Provide soap", "Post the placard", "Remove vermin"])
         self.assertEqual(split_violations("Just text"), [{"code": None, "description": "Just text", "critical": None, "comment": None}])
         self.assertEqual(split_violations(None), [])
 

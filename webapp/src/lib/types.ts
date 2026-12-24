@@ -74,6 +74,8 @@ export interface Violation {
   description: string | null;
   critical: boolean | null;
   comment: string | null;
+  /** 对应的检查表项目，对不上时为 null */
+  form_item?: { item: number; title: string } | null;
 }
 
 export interface Inspection {

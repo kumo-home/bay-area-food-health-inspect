@@ -1,0 +1,71 @@
+import { lang } from './lang';
+
+/** 服务器只说中文，英文版在这里对照。server-text.test.ts 会检查有没有漏掉的 */
+const EXACT: Record<string, string> = {
+  // 各县说明
+  '唯一有百分制分数的县。牌色只看严重违规，和分数是两回事。只保留最近两年。': 'The only county with a 100-point score. Placard color depends on major violations only, not on the score. Covers the last two years.',
+  '没有官方分数，只有通过 / 有条件通过 / 关停；≈ 是估算分。2025 年 7 月后公开记录明显变少，近期名单可能不全。': 'No official score, only pass / conditional pass / closure; ≈ marks an estimate. Far fewer records have been published since July 2025, so the recent list may be incomplete.',
+  '没有官方分数；≈ 是估算分。只能列出“最新结果仍是黄/红牌”的店，已复查通过的不会出现。': 'No official score; ≈ marks an estimate. Only places whose latest result is still yellow or red can be listed, so places that have since passed do not appear.',
+  '没有官方分数；≈ 是按严重违规标记算的估算分。常缺现场描述。': 'No official score; ≈ is an estimate based on the major-violation flags. Inspector findings are often missing.',
+  '没有分数，信息太少也不估算。只收录有违规的检查，所以查不到不代表没检查过。不含 Berkeley。': 'No score, and too little detail to estimate one. Only inspections with violations are published, so no record does not mean no inspection. Berkeley is not included.',
+  '没有分数。县网站不允许批量查询，这里只给官方查询链接。': 'No score. The county site does not allow bulk lookups, so only the official search link is given here.',
+  // 不估分的原因
+  '红牌/关停不估分': 'red placards and closures are not estimated',
+  '没有牌色结果': 'no placard result',
+  '违规明细不完整': 'violation details are incomplete',
+  '有多条违规对不上检查项目': 'several violations do not match an inspection item',
+  '没写明哪条是严重违规': 'the record does not say which violation was major',
+  '列出的违规和黄牌对不上': 'the listed violations do not fit a yellow placard',
+  '不是例行检查，不估分': 'not a routine inspection',
+  '可能是复查或其他检查，不估分': 'this may be a re-inspection or another kind of visit',
+  '没写检查类型，也没有违规明细，不估分': 'no inspection type and no violation details',
+  // 查去过的店
+  '这是你选的登记门店': 'This is the registered place you chose',
+  '这个地址没有同名的登记，可能换过店名或用公司名登记': 'No registration with this name at this address. It may have been renamed or registered under a company name',
+  'Contra Costa 不批量查询，请单独问或打开官方查询页': 'Contra Costa does not allow bulk lookups. Please use the official search page',
+  'Contra Costa 不批量查询，请打开官方查询页': 'Contra Costa does not allow bulk lookups. Please use the official search page',
+  '缺少城市，请补齐 city 后再批量查询': 'The city is missing, so this place cannot be looked up',
+  '今天查店名的次数用完了，剩下的地点明天可以接着查。': 'Today’s name lookups are used up. You can continue with the rest tomorrow.',
+  // 错误
+  '请写门牌号、街名和城市。': 'Please enter the street number, street and city.',
+  '这个县不能按日期列出名单。': 'This county cannot be listed by date.',
+  'Contra Costa 请到官方网站查询。': 'Please look up Contra Costa on the official site.',
+  'Contra Costa 只能到官方网站查。': 'Contra Costa can only be looked up on the official site.',
+  '地点编号的格式不对。': 'The place IDs are not valid.',
+  '没有找到 GOOGLE_MAPS_API_KEY，请先写进仓库根目录的 .env。': 'GOOGLE_MAPS_API_KEY was not found. Add it to .env in the repository root first.',
+  '没有找到 data/timeline_restaurants.csv。': 'data/timeline_restaurants.csv was not found.',
+  '缺少店名。': 'The restaurant name is missing.',
+  '门店编号不对。': 'The place ID is not valid.',
+  '格式不对。': 'The request format is not valid.',
+  '参数不对。': 'The request parameters are not valid.',
+  '演示模式不读取真实时间线，请去掉 --demo 再导入。': 'Demo mode does not read real timelines. Restart without --demo to import yours.',
+  '演示模式不联网查地址。': 'Demo mode does not look up addresses.',
+  '县里的网站暂时没有回应，请稍后再试。': 'The county site is not responding. Please try again later.',
+  '操作太频繁，请过十分钟再试。': 'Too many requests. Please try again in ten minutes.',
+  '没有这个地址。': 'Not found.',
+  '没有这个文件。': 'File not found.',
+  '只能从本机打开。': 'This page can only be opened on this computer.',
+  '请用电脑终端里显示的完整地址打开（带 ?k= 的那个）。': 'Please open the full address shown in the terminal on the computer (the one with ?k=).',
+  '访问码不对，请用电脑终端里显示的完整地址重新打开。': 'Wrong access code. Please open the full address shown in the terminal on the computer.',
+  '网页还没有构建：在 webapp/ 里运行 npm install && npm run build。': 'The page has not been built. Run npm install && npm run build in webapp/.',
+  '内部错误，详情见终端。': 'Internal error. See the terminal for details.',
+  '服务器出错了，请稍后再试。': 'Server error. Please try again later.',
+  '请从本页面操作。': 'Please use this page to do that.',
+  '请求太大或是空的。': 'The request is empty or too large.',
+};
+const PATTERNS: [RegExp, string][] = [
+  [/^地点太多了，一次最多 (\d+) 个。$/, 'Too many places. The limit is $1 at a time.'],
+  [/^这个地址有 (\d+) 个名字相近的许可证，只列了一个$/, 'This address has $1 permits with similar names; only one is shown'],
+  [/^门牌号没对上，县里登记的地址是 (.*)，请核对$/, 'The street number does not match. The county lists $1, please check'],
+  [/^找到 (\d+) 家同名门店，门牌号都没对上$/, 'Found $1 places with this name, but none has this street number'],
+];
+export const REDACTED = '[邮箱已隐藏]';
+
+/** 没有对照的原样返回，总比不显示好 */
+export function serverText(zh: string): string {
+  if (lang() === 'zh') return zh;
+  const hit = EXACT[zh];
+  if (hit) return hit;
+  for (const [re, en] of PATTERNS) if (re.test(zh)) return zh.replace(re, en);
+  return zh.replaceAll(REDACTED, '[email hidden]');
+}

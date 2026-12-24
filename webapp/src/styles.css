@@ -54,6 +54,14 @@
 .tone-conditional_pass { --tone: #d99a00; --tone-ink: #654800; }
 .tone-pass { --tone: var(--color-green-card); --tone-ink: #14593a; }
 .tone-unknown { --tone: var(--color-gray-card); --tone-ink: #48525b; }
+/* 检查员备注里标出的词：灰红是查到的问题，灰蓝是实测的数字和时间 */
+.note-issue { color: #96504a; }
+.note-measure { color: #486482; }
+[data-theme='dark'] .note-issue { color: #d8a49e; }
+[data-theme='dark'] .note-measure { color: #a2b8d0; }
+/* 严重违规的标签：和备注里的灰红一个色系，比红牌淡，免得满屏红 */
+.tone-major { --tone: #a8554d; --tone-ink: #864039; }
+[data-theme='dark'] .tone-major { --tone-ink: #e3b1ab; }
 [data-theme='dark'] .tone { background: color-mix(in srgb, var(--tone) 24%, transparent); }
 [data-theme='dark'] .tone-closure { --tone-ink: #f7b3ac; }
 [data-theme='dark'] .tone-conditional_pass { --tone-ink: #eccd82; }
@@ -84,19 +92,19 @@ button:disabled { cursor: default; }
   --muted: #14191e;
   --thick: 58%;
   --thin: 46%;
-  --shine: rgb(255 255 255 / 0.95);
+  --shine: rgb(255 255 255 / 0.7);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: none !important;
-  box-shadow: 0 0 0 1px rgb(20 25 30 / 0.2), 0 1px 2px rgb(10 16 22 / 0.2), 0 12px 28px -8px rgb(10 16 22 / 0.42) !important;
+  box-shadow: 0 0 0 1px rgb(20 25 30 / 0.14), 0 10px 32px -10px rgb(10 16 22 / 0.28) !important;
 }
 [data-theme='dark'] :is(.glass, .maplibregl-map .maplibregl-ctrl-group, .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact) {
   --muted: #eef2f5;
   --thick: 56%;
   --thin: 46%;
-  --shine: rgb(255 255 255 / 0.42);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -8px rgb(0 0 0 / 0.75) !important;
+  --shine: rgb(255 255 255 / 0.16);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 10px 32px -10px rgb(0 0 0 / 0.6) !important;
 }
 /* 模糊层比控件大一圈再裁掉，不然边缘会漏出没模糊的字 */
 .glass::before, .maplibregl-ctrl-group::before, .maplibregl-ctrl-attrib.maplibregl-compact::before {
@@ -105,14 +113,13 @@ button:disabled { cursor: default; }
   -webkit-backdrop-filter: blur(6px) var(--glass-filter);
   backdrop-filter: blur(6px) var(--glass-filter);
 }
-/* 受光的亮边：上沿最亮，下沿有一点反光 */
+/* 只在上沿留一条细亮边。四边都发亮、阴影又重，看着像塑料按键 */
 .glass::after, .maplibregl-ctrl-group::after, .maplibregl-ctrl-attrib.maplibregl-compact::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: inset 0 1.5px 1px -0.5px var(--shine), inset 1px 0 1px -0.5px var(--shine), inset -1px 0 1px -0.5px var(--shine), inset 0 -1px 1px -0.5px var(--shine);
+  box-shadow: inset 0 1px 0 var(--shine);
 }
 .glass .bg-sunken { background: color-mix(in srgb, var(--ink) 11%, transparent); }
 @media (prefers-reduced-transparency: reduce) { .glass, .maplibregl-map .maplibregl-ctrl-group, .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { --thick: 100% !important; --thin: 100% !important; } }
-@utility tnum { font-variant-numeric: tabular-nums; }
 
 /* 列表里的一行。底色画在圆角块上，四周留一点空，不碰分隔线；选中时加深并描边 */
 .row { position: relative; isolation: isolate; outline: none; }
@@ -148,17 +155,28 @@ button:disabled { cursor: default; }
 .skeleton { background: var(--sunken); border-radius: 8px; animation: shimmer 1.2s ease-in-out infinite; }
 
 /* 地图控件跟着页面主题走 */
-.maplibregl-map { font: inherit; }
+.maplibregl-map.maplibregl-map { font: inherit; }
 .maplibregl-ctrl-group { border-radius: 12px !important; }
 .maplibregl-map .maplibregl-ctrl-group button { width: 40px; height: 40px; background-color: transparent; }
 .maplibregl-map .maplibregl-ctrl-group button:hover, .float-button:hover { background-color: color-mix(in srgb, var(--ink) 9%, transparent); }
 .maplibregl-ctrl-group button + button { border-top-color: color-mix(in srgb, var(--ink) 20%, transparent) !important; }
 .maplibregl-ctrl-attrib { color: var(--muted) !important; font-size: 11px; }
+/* 提示条默认用系统字体和另一种圆角，改成和页面一样 */
+[data-sonner-toaster][data-sonner-toaster] { font-family: var(--font-sans); --border-radius: 12px !important; --normal-bg: var(--surface) !important; --normal-border: var(--line) !important; --normal-text: var(--ink) !important; }
+[data-sonner-toast] [data-title] { text-wrap: balance; }
 .maplibregl-ctrl-attrib a { color: inherit !important; }
+/* 地图按钮换成和全站同一套线条图标（Tabler），粗细一致 */
+.maplibregl-map .maplibregl-ctrl .maplibregl-ctrl-icon { background-size: 20px; }
+.maplibregl-map .maplibregl-ctrl button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314191e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
+.maplibregl-map .maplibregl-ctrl button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314191e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
+.maplibregl-map .maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate .maplibregl-ctrl-icon { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314191e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 2v2M12 20v2M20 12h2M2 12h2'/%3E%3C/svg%3E"); }
+.maplibregl-map .maplibregl-ctrl button:disabled .maplibregl-ctrl-icon { opacity: 0.4; }
 /* ⓘ 和上面的缩放、定位按钮同宽、同间距、同一条中线。展开时向左伸长，图标不动 */
-.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { margin: 0 10px 10px; padding: 0 40px 0 0; min-height: 40px; line-height: 40px; border-radius: 12px; }
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { margin: 0 10px 10px; padding: 0 40px 0 0; min-height: 40px; border-radius: 12px; }
+/* 一行时正好 40px 高；窄手机上折成两行也不会撑得很高 */
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { padding: 12px 0; line-height: 16px; }
 .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding-left: 12px; }
-.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button.maplibregl-ctrl-attrib-button { width: 40px; height: 40px; background-color: transparent !important; background-position: center; background-repeat: no-repeat; opacity: 1; }
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button.maplibregl-ctrl-attrib-button { width: 40px; height: 40px; background-color: transparent !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314191e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1'/%3E%3C/svg%3E"); background-size: 20px; background-position: center; background-repeat: no-repeat; opacity: 1; }
 .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus:not(:focus-visible) { box-shadow: none; }
 [data-theme='dark'] .maplibregl-ctrl-icon, [data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 /* 右上角的搜索和设置，和右下角的地图按钮对齐成一列 */

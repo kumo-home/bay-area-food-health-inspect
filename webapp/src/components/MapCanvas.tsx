@@ -6,6 +6,7 @@ import type { Place } from '../lib/types';
 import type { Near } from '../lib/near';
 import type { Zips } from '../lib/zips';
 import { PlaceCard } from './PlaceCard';
+import type { Lang } from '../lib/lang';
 
 interface Props {
   places: Place[];
@@ -15,6 +16,7 @@ interface Props {
   carded: string | null;
   phone: boolean;
   theme: Theme;
+  language: Lang;
   padding: Padding;
   zips: Zips | null;
   picked: string[];
@@ -31,7 +33,7 @@ interface Props {
   onOpen(key: string): void;
 }
 
-export default function MapCanvas({ places, selected, hovered, carded, phone, theme, padding, zips, picked, picking, near, fitKey, onSelect, onBounds, onBaseMapFailed, onLocateFailed, onMoved, onZip, onOpen }: Props) {
+export default function MapCanvas({ places, selected, hovered, carded, phone, theme, language, padding, zips, picked, picking, near, fitKey, onSelect, onBounds, onBaseMapFailed, onLocateFailed, onMoved, onZip, onOpen }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<MapEngine | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -59,6 +61,7 @@ export default function MapCanvas({ places, selected, hovered, carded, phone, th
   const shown = key ? places.find((p) => p.key === key) : undefined;
   // 顺序有意义：先换数据和留白，再缩放和高亮
   useEffect(() => engine.current?.setTheme(theme), [theme]);
+  useEffect(() => engine.current?.relabel(), [language]);
   useEffect(() => engine.current?.setPadding(padding), [padding]);
   useEffect(() => engine.current?.setPlaces(places), [places]);
   useEffect(() => engine.current?.setZips(zips, picked, picking), [zips, picked, picking]);

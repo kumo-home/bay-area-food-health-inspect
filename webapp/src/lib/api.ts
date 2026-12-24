@@ -1,4 +1,6 @@
 import type { AddressResult, AddressStatus, Health, ImportResult, Lookup, Meta, NamesResult, RecentResponse, Suggestion, VisitedPlace } from './types';
+import { t } from './lang';
+import { serverText } from './server-text';
 
 /** 部署在网上的版本（见 vercel.json），不是在自己电脑上运行的 */
 export const HOSTED = import.meta.env.VITE_HOSTED === '1';
@@ -11,11 +13,11 @@ async function request<T>(path: string, body?: string): Promise<T> {
   try {
     r = await fetch(path, body === undefined ? undefined : { method: 'POST', headers: { 'X-Health-Map': '1', 'Content-Type': 'application/json' }, body });
   } catch {
-    throw new Error(HOSTED ? '连不上服务器，请检查网络后再试。' : '本机服务没有响应，请确认 server.py 还在运行。');
+    throw new Error(HOSTED ? t('连不上服务器，请检查网络后再试。', 'Cannot reach the server. Check your connection and try again.') : t('本机服务没有响应，请确认 server.py 还在运行。', 'The local server is not responding. Check that server.py is still running.'));
   }
   const data = await r.json().catch(() => null);
-  if (!HOSTED && r.status === 404 && (path === '/api/places' || path === '/api/geocode')) throw new Error('server.py 还是旧版，请重启后再试。');
-  if (!r.ok || data === null) throw new Error(data?.error ?? (r.status === 429 ? '操作太频繁，请过十分钟再试。' : '请求失败'));
+  if (!HOSTED && r.status === 404 && (path === '/api/places' || path === '/api/geocode')) throw new Error(t('server.py 还是旧版，请重启后再试。', 'server.py is an old version. Restart it and try again.'));
+  if (!r.ok || data === null) throw new Error(data?.error ? serverText(data.error) : r.status === 429 ? t('操作太频繁，请过十分钟再试。', 'Too many requests. Please try again in ten minutes.') : t('请求失败', 'Request failed'));
   return data as T;
 }
 

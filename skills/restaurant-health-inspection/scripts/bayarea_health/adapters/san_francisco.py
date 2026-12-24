@@ -60,8 +60,9 @@ HISTORY_NOTE = (
 )
 
 # A code: optional prefix (SFHC), digits, optional .n and "(a)" / " (a, b, D)" parts.
-CODE = r"(?:[A-Z]{2,6}\s+)?\d{2,7}(?:\.\d+)?(?:\s?\([A-Za-z0-9,\s]{1,20}\))*"
-VIOLATION_START = re.compile(r"(?:^|,\s*)(?P<codes>" + CODE + r"(?:\s*[,-]\s*" + CODE + r")*)?\s*-\s+")
+# The city also writes "[d-e]", leaves a stray ")" and sometimes forgets the comma between codes.
+CODE = r"(?:[A-Z]{2,6}\s+|SF Health Code Section\s+)?\d{2,7}(?:\.\d+)?(?:\s?(?:\([A-Za-z0-9,\s-]{1,20}\)|\[[A-Za-z0-9,\s-]{1,20}\]))*\)?"
+VIOLATION_START = re.compile(r"(?:^|,\s*)(?P<codes>" + CODE + r"(?:(?:\s*[,-]\s*|\s+(?=\d{6}))" + CODE + r")*)?\s*-\s+")
 
 
 def literal(value: str) -> str:

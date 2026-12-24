@@ -1,6 +1,7 @@
 /** Google Maps 时间线在浏览器里解析：文件、到访时间、家和公司的位置都不会离开这个页面。
  *  规则和命令行工具 tools/timeline-restaurants/timeline_restaurants.py 一致，改一边要同时改另一边。 */
 import type { ImportResult, PlaceName, VisitedPlace } from './types';
+import { t } from './lang';
 
 type Row = Record<string, any>;
 
@@ -29,7 +30,6 @@ export interface Stay {
 const MAX_FILE = 200 * 1024 * 1024;
 /** 湾区大致范围：南到 Gilroy，北到 Santa Rosa / Napa，东到 Livermore / Tracy */
 const BAY = { south: 36.95, north: 38.6, west: -123.1, east: -121.2 };
-const UNKNOWN_FILE = '看不懂这个文件：需要 Google Maps 时间线导出的 JSON。';
 
 function parseTime(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
@@ -88,15 +88,15 @@ export function parseExport(data: any): Visit[] {
   if (Array.isArray(data)) return fromSegments(data);
   if (Array.isArray(data?.semanticSegments)) return fromSegments(data.semanticSegments);
   if (Array.isArray(data?.timelineObjects)) return fromTakeout(data.timelineObjects);
-  throw new Error(UNKNOWN_FILE);
+  throw new Error(t('看不懂这个文件：需要 Google Maps 时间线导出的 JSON。', 'This file is not recognized. A JSON export of your Google Maps Timeline is needed.'));
 }
 
 /** 旧版 Takeout 每月一个文件，可以一次选多个 */
 export async function readTimeline(files: File[]): Promise<Visit[]> {
-  if (files.reduce((n, f) => n + f.size, 0) > MAX_FILE) throw new Error('文件超过 200 MB，太大了。');
+  if (files.reduce((n, f) => n + f.size, 0) > MAX_FILE) throw new Error(t('文件超过 200 MB，太大了。', 'The file is over 200 MB, which is too large.'));
   const all: any[] = [];
   for (const f of files) all.push(JSON.parse(await f.text()));
-  if (all.length > 1 && !all.every((d) => Array.isArray(d?.timelineObjects))) throw new Error('一次选多个文件只支持旧版 Takeout 的月份文件。');
+  if (all.length > 1 && !all.every((d) => Array.isArray(d?.timelineObjects))) throw new Error(t('一次选多个文件只支持旧版 Takeout 的月份文件。', 'Several files at once only works for the monthly files from the old Takeout format.'));
   return all.flatMap(parseExport);
 }
 

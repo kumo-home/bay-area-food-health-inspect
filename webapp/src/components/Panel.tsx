@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useRef } from 'react';
+import { t } from '../lib/lang';
 
 /** h 为 null 时占满高度 */
 export interface Size { w: number; h: number | null }
@@ -84,11 +85,11 @@ export function Panel({ side, label, limit, size, onSize, className, ref, childr
         role="separator"
         tabIndex={0}
         aria-orientation="vertical"
-        aria-label={`调整${label}宽度`}
+        aria-label={t(`调整${label}宽度`, `Resize ${label.toLowerCase()} width`)}
         aria-valuenow={width}
         aria-valuemin={limit.minW}
         aria-valuemax={widest(limit)}
-        title="拖动调整宽度，双击恢复"
+        title={t('拖动调整宽度，双击恢复', 'Drag to resize, double-click to reset')}
         className={clsx('grip inset-y-4 w-3 cursor-col-resize', inner)}
         {...handle('x')}
         onKeyDown={keys('x')}
@@ -97,11 +98,11 @@ export function Panel({ side, label, limit, size, onSize, className, ref, childr
         role="separator"
         tabIndex={0}
         aria-orientation="horizontal"
-        aria-label={`调整${label}高度`}
+        aria-label={t(`调整${label}高度`, `Resize ${label.toLowerCase()} height`)}
         aria-valuenow={size.h ?? full}
         aria-valuemin={limit.minH}
         aria-valuemax={full}
-        title="拖动调整高度，双击恢复"
+        title={t('拖动调整高度，双击恢复', 'Drag to resize, double-click to reset')}
         className="grip inset-x-4 -bottom-3 h-3 cursor-row-resize"
         {...handle('y')}
         onKeyDown={keys('y')}

@@ -6,6 +6,7 @@ import { formatDate } from '../lib/places';
 import { pieces } from '../lib/search';
 import type { Place } from '../lib/types';
 import { Mark, Tag } from './ui';
+import { t } from '../lib/lang';
 
 interface Props {
   places: Place[];
@@ -54,7 +55,7 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
 
   return (
     <div ref={box} className="scroller min-h-0 flex-1 border-t border-line" onKeyDown={move}>
-      {!places.length && <div className="px-6 py-10 text-center text-muted">{empty}</div>}
+      {!places.length && <div className="px-6 py-10 text-center text-balance text-muted">{empty}</div>}
       <ul className="relative" style={{ height: rows.getTotalSize() }}>
         {rows.getVirtualItems().map((row) => {
           const p = places[row.index]!;
@@ -75,8 +76,8 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
                 <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{show(p.name)}</span>
-                  <span className="tnum block text-[13px] max-md:inline">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}{p.summary}</span>
-                  {p.passedOn && <span className="mt-1 flex items-center gap-1.5 text-[13px]"><Tag kind="pass">已通过</Tag>{formatDate(p.passedOn)}</span>}
+                  <span className="block text-[13px] max-md:inline">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}{p.summary}</span>
+                  {p.passedOn && <span className="mt-1 flex items-center gap-1.5 text-[13px]"><Tag kind="pass">{t('已通过', 'Passed')}</Tag>{formatDate(p.passedOn)}</span>}
                   {p.extra && <span className={clsx('block text-[13px]', !p.passedOn && "max-md:inline max-md:before:content-['_·_']")}>{p.extra}</span>}
                   {p.warning && !p.candidates.length && <span className="line-clamp-2 text-[13px] text-muted">{p.warning}</span>}
                   <span className="block truncate text-[13px] text-muted">{p.away && `${p.away} · `}{show(p.where)}</span>

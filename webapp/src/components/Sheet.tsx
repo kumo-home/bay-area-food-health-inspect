@@ -1,5 +1,6 @@
 import { Drawer } from '@base-ui/react/drawer';
 import { type CSSProperties, type FocusEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { t } from '../lib/lang';
 
 export type Snap = 'peek' | 'half' | 'full';
 const ORDER: Snap[] = ['peek', 'half', 'full'];
@@ -60,7 +61,7 @@ export function Sheet({ snap, onSnap, children }: Props) {
             <Drawer.Popup
               render={<aside />}
               role="region"
-              aria-label="列表和明细"
+              aria-label={t('列表和明细', 'List and details')}
               initialFocus={false}
               finalFocus={false}
               data-settled={settled || undefined}
@@ -77,7 +78,7 @@ export function Sheet({ snap, onSnap, children }: Props) {
                 className="flex h-6 w-full shrink-0 cursor-grab items-center justify-center"
                 onPointerDown={(e) => { pressed.current = e.clientY; }}
               >
-                <button type="button" aria-label={snap === 'full' ? '收起面板' : '展开面板'} onClick={(e) => e.detail === 0 && cycle()} className="pointer-events-none h-1.5 w-11 rounded-full bg-line" />
+                <button type="button" aria-label={snap === 'full' ? t('收起面板', 'Collapse panel') : t('展开面板', 'Expand panel')} onClick={(e) => e.detail === 0 && cycle()} className="pointer-events-none h-1.5 w-11 rounded-full bg-line" />
               </div>
               {children}
             </Drawer.Popup>

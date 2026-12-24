@@ -3,6 +3,8 @@ import { getNames, getRecent, lookupPlace } from './api';
 import { needsLookup } from './places';
 import { toResult, unnamed, type Stay } from './timeline';
 import type { County, ImportResult, Lookup, PlaceName, RecentState, VisitedPlace } from './types';
+import { t } from './lang';
+import { serverText } from './server-text';
 
 export function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
   const [value, setValue] = useState<T>(() => {
@@ -118,14 +120,14 @@ export function useMine() {
         for (const [key, info] of Object.entries(r.names)) names.current.set(key, info);
         if (namingRun.current !== id) return null;
         setImported(toResult(stays.current, names.current));
-        if (r.note) return r.note;
+        if (r.note) return serverText(r.note);
         errors += r.errors;
         if (errors >= 3) break;
       }
     } finally {
       if (namingRun.current === id) setNaming(null);
     }
-    return errors ? 'Google 返回了错误，有些地点没有查到，可以再试一次。' : '';
+    return errors ? t('Google 返回了错误，有些地点没有查到，可以再试一次。', 'Google returned errors, so some places were not found. You can try again.') : '';
   }, []);
 
   const lookupAll = useCallback(async (places: VisitedPlace[]) => {

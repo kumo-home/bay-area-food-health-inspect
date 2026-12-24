@@ -1,4 +1,5 @@
 import type { Place } from './types';
+import { t } from './lang';
 
 export interface Near {
   lat: number;
@@ -16,10 +17,13 @@ export function milesTo(near: Near, p: { lat: number | null; lng: number | null 
   return Math.hypot((p.lng - near.lng) * k, p.lat - near.lat) * 111_320 / M_PER_MILE;
 }
 
+/** 写在界面上的地点名。自己的位置没有地址，换语言时名字也要跟着变 */
+export const nearName = (n: Near) => (n.me ? t('附近', 'Nearby') : n.label);
+
 /** 只留半径内的店，近的在前 */
 export function filterNear(places: Place[], near: Near): Place[] {
   return places.map((p) => ({ p, d: milesTo(near, p) })).filter((x) => x.d <= near.miles).sort((a, b) => a.d - b.d)
-    .map(({ p, d }) => ({ ...p, away: `${d.toFixed(1)} 英里` }));
+    .map(({ p, d }) => ({ ...p, away: t(`${d.toFixed(1)} 英里`, `${d.toFixed(1)} mi`) }));
 }
 
 /** 画在地图上的圆 */

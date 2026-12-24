@@ -8,6 +8,7 @@ import { type Near, ring } from '../lib/near';
 import type { Zips } from '../lib/zips';
 import { drawImage, pinId } from './pins';
 import { blankStyle, fetchStyle, type Theme } from './style';
+import { t } from '../lib/lang';
 
 setWorkerUrl(workerUrl);
 
@@ -27,13 +28,17 @@ export interface Handlers {
 
 const BAY: [[number, number], [number, number]] = [[-122.62, 37.2], [-121.75, 38.02]];
 const ORDER: Record<Kind, number> = { unknown: 0, pass: 1, conditional_pass: 2, closure: 3 };
-const TEXT = {
-  'NavigationControl.ZoomIn': '放大',
-  'NavigationControl.ZoomOut': '缩小',
-  'GeolocateControl.FindMyLocation': '显示我的位置',
-  'GeolocateControl.LocationNotAvailable': '拿不到位置',
-  'AttributionControl.ToggleAttribution': '底图来源',
-};
+const mapText = () => ({
+  'NavigationControl.ZoomIn': t('放大', 'Zoom in'),
+  'NavigationControl.ZoomOut': t('缩小', 'Zoom out'),
+  'GeolocateControl.FindMyLocation': t('显示我的位置', 'Show my location'),
+  'GeolocateControl.LocationNotAvailable': t('拿不到位置', 'Location not available'),
+  'AttributionControl.ToggleAttribution': t('底图来源', 'Map credits'),
+});
+/** 按钮的 class -> 上面的哪一句 */
+const BUTTONS = {
+  'zoom-in': 'NavigationControl.ZoomIn', 'zoom-out': 'NavigationControl.ZoomOut', geolocate: 'GeolocateControl.FindMyLocation', 'attrib-button': 'AttributionControl.ToggleAttribution',
+} as const;
 const EMPTY: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
 const NO_ZIPS: Zips = new Map();
 const ZIP_TEXT = ['Noto Sans Regular'];
@@ -75,7 +80,7 @@ export class MapEngine {
     this.padding = padding;
     const map = new MapLibre({
       container, style: blankStyle(theme), bounds: BAY, fitBoundsOptions: { padding },
-      minZoom: 7, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 120, locale: TEXT,
+      minZoom: 7, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 120, locale: mapText(),
     });
     this.map = map;
     this.resized.observe(this.card);
@@ -130,6 +135,17 @@ export class MapEngine {
     if (theme === this.theme) return;
     this.theme = theme;
     void this.applyStyle(theme);
+  }
+
+  /** MapLibre 只在建按钮时读一次文字，换语言要自己改 */
+  relabel() {
+    const text = mapText();
+    for (const [name, key] of Object.entries(BUTTONS) as [string, keyof typeof text][]) {
+      const button = this.map.getContainer().querySelector<HTMLElement>(`.maplibregl-ctrl-${name}`);
+      if (!button) continue;
+      button.title = text[key];
+      button.setAttribute('aria-label', text[key]);
+    }
   }
 
   private async applyStyle(theme: Theme) {

@@ -1,6 +1,7 @@
 import { IconMapPin, IconX } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
-import { takeZips, type Zips } from '../lib/zips';
+import { noZip, takeZips, type Zips } from '../lib/zips';
+import { t } from '../lib/lang';
 
 interface Props {
   zips: Zips | null;
@@ -29,14 +30,14 @@ export function PickBar({ zips, picked, focus, onAdd, onRemove, onDone }: Props)
     if (known.length) onAdd(known);
     setText(missing.join(' '));
     if (missing.length) {
-      setNote(`没有 ${missing.join('、')} 的边界。可能不在湾区，或者是信箱专用的邮编。`);
+      setNote(noZip(missing));
       requestAnimationFrame(() => input.current?.select());
     }
   };
   const enter = () => {
     if (!text) onDone();
     else if (takeZips(text).found.length) type(text);
-    else setNote('邮编是五位数字。');
+    else setNote(t('邮编是五位数字。', 'A ZIP code has five digits.'));
   };
 
   return (
@@ -50,22 +51,22 @@ export function PickBar({ zips, picked, focus, onAdd, onRemove, onDone }: Props)
           autoFocus={focus}
           onChange={(e) => type(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && enter()}
-          placeholder={zips ? '点地图选，或输入邮编' : '正在加载边界…'}
-          aria-label="输入邮编"
+          placeholder={zips ? t('点地图选，或输入邮编', 'Tap the map or type a ZIP') : t('正在加载边界…', 'Loading boundaries…')}
+          aria-label={t('输入邮编', 'Enter ZIP codes')}
           aria-describedby="pick-note"
           inputMode="numeric"
           autoComplete="off"
-          className="tnum h-full min-w-0 flex-1 bg-transparent !outline-none placeholder:text-muted max-md:text-base"
+          className="h-full min-w-0 flex-1 bg-transparent !outline-none placeholder:text-muted max-md:text-base"
         />
-        <button type="button" onClick={onDone} className="h-9 shrink-0 rounded-xl bg-ink px-4 font-semibold text-surface transition-opacity hover:opacity-88">完成</button>
+        <button type="button" onClick={onDone} className="h-9 shrink-0 rounded-xl bg-ink px-4 font-semibold text-surface transition-opacity hover:opacity-88">{t('完成', 'Done')}</button>
       </div>
-      <p id="pick-note" role="status" className={note ? 'px-5 pb-3 text-[13px]' : 'sr-only'}>{note || (picked.length ? `已选 ${picked.join('、')}` : '')}</p>
+      <p id="pick-note" role="status" className={note ? 'px-5 pb-3 text-[13px]' : 'sr-only'}>{note || (picked.length ? t(`已选 ${picked.join('、')}`, `Selected ${picked.join(', ')}`) : '')}</p>
       {picked.length > 0 && (
         <div className="scroller flex max-h-[108px] flex-wrap gap-2 px-2 pb-2">
           {picked.map((z) => (
-            <span key={z} className="tnum inline-flex h-8 items-center rounded-lg bg-sunken pl-3 text-[13px] font-semibold">
+            <span key={z} className="inline-flex h-8 items-center rounded-lg bg-sunken pl-3 text-[13px] font-semibold">
               {z}
-              <button type="button" aria-label={`去掉 ${z}`} onClick={() => onRemove(z)} className="inline-flex size-8 items-center justify-center text-muted hover:text-ink"><IconX size={16} /></button>
+              <button type="button" aria-label={t(`去掉 ${z}`, `Remove ${z}`)} onClick={() => onRemove(z)} className="inline-flex size-8 items-center justify-center text-muted hover:text-ink"><IconX size={16} /></button>
             </span>
           ))}
         </div>

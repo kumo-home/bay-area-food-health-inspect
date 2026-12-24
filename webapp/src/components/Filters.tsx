@@ -1,14 +1,15 @@
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react';
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { t } from '../lib/lang';
 
 /** changed：和默认不一样的条件有几项，显示在按钮里 */
 export function Filters({ changed, children }: { changed: number; children: ReactNode }) {
   return (
     <Popover.Root>
-      <Popover.Trigger aria-label={changed ? `筛选，改了 ${changed} 项` : undefined} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-line px-3 hover:border-muted data-[state=open]:bg-sunken">
-        <IconAdjustmentsHorizontal size={16} />筛选
-        {changed > 0 && <span className="tnum -mr-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-xs font-semibold text-surface">{changed}</span>}
+      <Popover.Trigger aria-label={changed ? t(`筛选，改了 ${changed} 项`, `Filters, ${changed} changed`) : undefined} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-line px-3 hover:border-muted data-[state=open]:bg-sunken">
+        <IconAdjustmentsHorizontal size={16} />{t('筛选', 'Filters')}
+        {changed > 0 && <span className="-mr-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-xs font-semibold text-surface">{changed}</span>}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={8} collisionPadding={12} className="floating z-50 w-72 space-y-3 rounded-2xl p-4">{children}</Popover.Content>
