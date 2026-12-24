@@ -2,12 +2,14 @@
 
 import gzip
 import http.client
+import io
 import json
 import sys
 import tempfile
 import threading
 import unittest
 import unittest.mock
+from unittest import mock
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -137,6 +139,101 @@ class RecentTests(unittest.TestCase):
         self.assertEqual((out["status"], out["county"]), ("skipped", "contra_costa"))
 
 
+class AddressTests(unittest.TestCase):
+    def match(self, address, x=-122.03, y=37.32):
+        return {"matchedAddress": address, "coordinates": {"x": x, "y": y}}
+
+    def find(self, text, *matches):
+        return server.find_address(text, lambda url: {"result": {"addressMatches": list(matches)}})
+
+    def test_label_is_readable(self):
+        out = self.find("3288 21st st, sf", self.match("3288 21ST ST, SAN FRANCISCO, CA, 94110"))
+        self.assertEqual(out["hits"], [{"label": "3288 21st St, San Francisco", "zip": "94110", "lat": 37.32, "lng": -122.03}])
+
+    def test_wrong_number_and_far_away_are_dropped(self):
+        out = self.find("10 Main St", self.match("12 MAIN ST, CUPERTINO, CA, 95014"),
+                        self.match("10 MAIN ST, FRESNO, CA, 93701", x=-119.8, y=36.7))
+        self.assertEqual(out, {"status": "ok", "hits": []})
+
+    def test_needs_a_house_number(self):
+        for bad in ("Castro St", "95014", "", None, 5, "1 " + "a" * 200):
+            with self.assertRaises(server.BadRequest):
+                self.find(bad)
+
+    def test_outage_is_not_reported_as_not_found(self):
+        def down(url):
+            raise server.SourceError("x")
+        self.assertEqual(server.find_address("10 Main St", down)["status"], "unavailable")
+
+
+class ArcgisTests(unittest.TestCase):
+    def fake(self, **answers):
+        self.asked = []
+
+        def fetch(path, params, key):
+            self.asked.append((path, params))
+            answer = answers[path]
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        return fetch
+
+    def candidate(self, number="10123", score=100, x=-122.01):
+        return {"score": score, "location": {"x": x, "y": 37.33},
+                "attributes": {"ShortLabel": f"{number} N Wolfe Rd", "City": "Cupertino", "Postal": "95014", "AddNum": number}}
+
+    def test_suggestions_keep_only_that_house_number(self):
+        fetch = self.fake(suggest={"suggestions": [
+            {"text": "10123 N Wolfe Rd, Cupertino, CA, 95014, USA", "magicKey": "k", "isCollection": False},
+            {"text": "N Wolfe Rd, Cupertino, CA, USA", "magicKey": "k2", "isCollection": False},
+            {"text": "10123 Coffee", "magicKey": "k3", "isCollection": True}]})
+        out = server.suggest_address(" 10123  N Wol", "secret", fetch)
+        self.assertEqual(out, {"status": "ok", "items": [{"text": "10123 N Wolfe Rd, Cupertino, CA, 95014, USA", "key": "k"}]})
+        self.assertEqual(self.asked[0][1]["text"], "10123 N Wol")
+
+    def test_no_key_or_outage_gives_no_suggestions(self):
+        self.assertEqual(server.suggest_address("10 Main", None)["status"], "unavailable")
+        self.assertEqual(server.suggest_address("10 Main", "k", self.fake(suggest=server.ArcgisError()))["items"], [])
+        with self.assertRaises(server.BadRequest):
+            server.suggest_address("7leaves", "k")
+
+    def test_picked_suggestion_skips_the_census(self):
+        fetch = self.fake(findAddressCandidates={"candidates": [self.candidate()]})
+        out = server.geocode({"address": "10123 N Wolfe Rd, Cupertino", "key": "magic"}, "secret", census=self.fail, fetch=fetch)
+        self.assertEqual(out["hits"], [{"label": "10123 N Wolfe Rd, Cupertino", "zip": "95014", "lat": 37.33, "lng": -122.01}])
+        self.assertEqual(self.asked[0][1]["magicKey"], "magic")
+
+    def test_typed_address_asks_esri_only_when_the_census_has_nothing(self):
+        hit, none = {"status": "ok", "hits": [{"label": "a"}]}, {"status": "ok", "hits": []}
+        fetch = self.fake(findAddressCandidates={"candidates": [self.candidate()]})
+        body = {"address": "10123 N Wolfe Rd, Cupertino"}
+        self.assertEqual(server.geocode(body, "secret", lambda t: hit, fetch), hit)
+        self.assertEqual(server.geocode(body, None, lambda t: none, fetch), none)
+        self.assertEqual(self.asked, [])
+        self.assertEqual(len(server.geocode(body, "secret", lambda t: none, fetch)["hits"]), 1)
+
+    def test_esri_failure_is_not_reported_as_not_found(self):
+        body, none = {"address": "10123 N Wolfe Rd"}, {"status": "ok", "hits": []}
+        for code, status in ((498, "refused"), (403, "refused"), (500, "unavailable"), (0, "unavailable")):
+            fetch = self.fake(findAddressCandidates=server.ArcgisError(code), suggest=server.ArcgisError(code))
+            self.assertEqual(server.geocode(body, "secret", lambda t: none, fetch), {"status": status, "hits": []})
+            self.assertEqual(server.suggest_address("10 Main", "secret", fetch)["status"], status)
+
+    def test_weak_or_far_matches_are_dropped(self):
+        for bad in (self.candidate("10125"), self.candidate(score=80), self.candidate(x=-119)):
+            out = server.arcgis_address("10123 N Wolfe Rd", "k", fetch=self.fake(findAddressCandidates={"candidates": [bad]}))
+            self.assertEqual(out["hits"], [])
+
+    def test_key_travels_in_a_header_and_errors_are_caught(self):
+        for reply, ok in ((b'{"suggestions": []}', True), (b'{"error": {"code": 498}}', False)):
+            with mock.patch.object(server, "urlopen", return_value=io.BytesIO(reply)) as opened:
+                out = server.suggest_address("10 Main", "secret")
+            request = opened.call_args[0][0]
+            self.assertNotIn("secret", request.full_url)
+            self.assertEqual(request.get_header("X-esri-authorization"), "Bearer secret")
+            self.assertEqual(out["status"], "ok" if ok else "refused")
+
+
 class StoreTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -173,6 +270,19 @@ class StoreTests(unittest.TestCase):
         self.assertEqual((archive.get("marin")["items"], self.store.get("marin")["items"]), ([1], [2]))
         self.now += server.SNAPSHOT_TTL + 1
         self.assertEqual((archive.get("marin")["stale"], self.store.get("marin")["stale"]), (False, True))
+
+    def test_snapshot_from_an_older_version_is_refreshed(self):
+        path = self.store.folder / "recent_marin.json"
+        path.write_text(json.dumps({"saved_at": self.now, "data": {"county": "marin", "status": "ok", "items": ["old"]}}))
+        old = self.store.get("marin")
+        self.assertEqual((old["items"], old["stale"], self.calls), (["old"], True, 0))
+        new = self.store.get("marin", fresh=True)
+        self.assertEqual((new["items"], new["stale"]), ([1], False))
+        self.assertFalse(self.store.get("marin")["stale"])
+
+    def test_page_and_server_agree_on_the_version(self):
+        source = Path(server.__file__).parents[1] / "src" / "lib" / "api.ts"
+        self.assertIn(f"API_VERSION = {server.API_VERSION};", source.read_text(encoding="utf-8"))
 
     def test_contra_costa_has_no_list(self):
         with self.assertRaises(server.BadRequest):
@@ -284,6 +394,11 @@ class TimelineTests(unittest.TestCase):
             out = self.ask(resolve=True, fetch=lambda *_: error)
             self.assertEqual((out["errors"], "P_NEW" in out["names"]), (1, False))
             self.assertNotIn("P_NEW", json.loads(self.cache.read_text()))
+
+    def test_stops_after_repeated_errors(self):
+        asked = []
+        out = self.ask(ids=[f"X{i}" for i in range(20)], resolve=True, fetch=lambda pid, *_: asked.append(pid) or {"_error": 500})
+        self.assertEqual((len(asked), out["errors"], out["names"]), (server.NAME_WORKERS, server.NAME_WORKERS, {}))
 
     def test_closed_place_is_remembered(self):
         out = self.ask(resolve=True, fetch=lambda *_: {"_error": 404, "_body": "gone"})

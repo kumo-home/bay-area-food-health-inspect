@@ -10,11 +10,15 @@ export interface County {
 }
 
 export interface Meta {
+  /** 服务的版本。旧版 server.py 没有这一项 */
+  version?: number;
   demo: boolean;
   counties: County[];
   local_csv: boolean;
   /** 服务器上有没有 Google key。key 本身不会发给网页 */
   has_key: boolean;
+  /** 服务器上有 Esri 的 key，可以边打边提示地址。旧版 server.py 没有这一项 */
+  suggest?: boolean;
 }
 
 export interface RecentEvent {
@@ -29,6 +33,8 @@ export interface RecentItem {
   name: string;
   address: string | null;
   city: string | null;
+  /** 旧金山不公布邮编 */
+  postal_code?: string | null;
   /** 这家店在 90 天内的每次黄/红牌检查，从新到旧 */
   events: RecentEvent[];
   link: string;
@@ -85,7 +91,7 @@ export interface Inspection {
 export interface Health {
   status: string;
   message: string | null;
-  restaurant: { name?: string; address?: string } | null;
+  restaurant: { name?: string; address?: string; postal_code?: string | null } | null;
   inspections: Inspection[];
   source_links: { date: string | null; kind: string; url: string }[];
 }
@@ -146,6 +152,15 @@ export interface Candidate {
   address: string;
 }
 
+/** unavailable：查询服务连不上；refused：Esri 不接受这个 key 或额度用完。都不等于没有这个地址 */
+export type AddressStatus = 'ok' | 'unavailable' | 'refused';
+export interface Suggestion { text: string; key: string }
+export interface AddressHit { label: string; zip: string; lat: number; lng: number }
+export interface AddressResult {
+  status: AddressStatus;
+  hits: AddressHit[];
+}
+
 /** 列表和地图共用的一家店 */
 export interface Place {
   key: string;
@@ -153,6 +168,10 @@ export interface Place {
   id: string | null;
   name: string;
   where: string;
+  /** 官方登记的五位邮编。没有就空着，不猜 */
+  zip: string;
+  /** 按地点找店时的距离，比如“0.4 英里” */
+  away?: string;
   county: string;
   lat: number | null;
   lng: number | null;
@@ -165,6 +184,8 @@ export interface Place {
   passedOn: string | null;
   /** 现在通过，但近几次有过黄/红牌 */
   past: boolean;
+  /** 牌色，比如“黄牌”，显示成小标签。没查到结果时为空 */
+  tag: string;
   /** 检查日期、分数等一行摘要 */
   summary: string;
   extra: string;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, mergeHistory, readable, recentPlaces, spread, visitedPlaces, windowStart } from './places';
+import { formatDate, fullAddress, mainViolations, mergeHistory, readable, recentPlaces, spread, visitedPlaces, windowStart } from './places';
 import { searchPlaces } from './search';
-import type { Lookup, RecentItem, RecentResponse, VisitedPlace } from './types';
+import type { Health, Inspection, Lookup, RecentItem, RecentResponse, VisitedPlace } from './types';
 
 const today = new Date(2026, 11, 23);
 const item = (over: Partial<RecentItem>): RecentItem => ({
@@ -10,7 +10,23 @@ const item = (over: Partial<RecentItem>): RecentItem => ({
 });
 const all = { days: 90, closureOnly: false, hidePassed: false };
 const place: VisitedPlace = { key: 'P', name: 'Example', street: '1 Example St', city: 'San Jose', address: '1 Example St, San Jose', lat: 37.3, lng: -121.9, visits: 3, last_visit: '2026-11-01' };
-const visited = (h: Lookup) => visitedPlaces([place], new Map([['P', h]]), false, today)[0]!;
+const visited = (h: Lookup, estimates = true) => visitedPlaces([place], new Map([['P', h]]), false, estimates, today)[0]!;
+
+describe('mainViolations', () => {
+  const v = (description: string, critical: boolean | null) => ({ code: null, description, critical, comment: null });
+  const check = (result: Inspection['result'], violations: Inspection['violations']) => ({ result, violations }) as Inspection;
+  it('uses the inspection the pin shows, serious ones first', () => {
+    const list = [check('pass', [v('later', false)]), check('conditional_pass', [v('a', false), v('b', true), v('c', null)]), check('conditional_pass', [v('old', true)])];
+    const found = mainViolations(list, 'conditional_pass')!;
+    expect(found).toMatchObject({ total: 3, critical: 1 });
+    expect(found.top.map((x) => x.description)).toEqual(['b', 'a']);
+  });
+  it('tells missing details from no violations', () => {
+    expect(mainViolations([check('closure', null)], 'closure')).toBeNull();
+    expect(mainViolations([], 'closure')).toBeNull();
+    expect(mainViolations([check('closure', [])], 'closure')!.total).toBe(0);
+  });
+});
 
 describe('recentPlaces', () => {
   it('counts only inspections inside the window', () => {
@@ -31,6 +47,20 @@ describe('recentPlaces', () => {
   });
 });
 
+describe('fullAddress', () => {
+  const all = { days: null, closureOnly: false, hidePassed: false };
+  const at = (postal_code?: string | null) => fullAddress(recentPlaces([item({ postal_code })], all, today)[0]!);
+  it('adds the official ZIP and never invents one', () => {
+    expect(at('95050-1234')).toBe('1 Example St, San Jose, CA\u00a095050');
+    expect([at(null), at(''), at()]).toEqual(Array(3).fill('1 Example St, San Jose'));
+  });
+  it('falls back to the ZIP from the single-place lookup, without repeating one', () => {
+    const health = { restaurant: { postal_code: '95122' } } as Health;
+    expect(fullAddress({ where: '1 A St, San Jose', zip: '' }, health)).toBe('1 A St, San Jose, CA\u00a095122');
+    expect(fullAddress({ where: '1 A St, San Jose, CA 95050, USA', zip: '' }, health)).toBe('1 A St, San Jose, CA 95050, USA');
+  });
+});
+
 describe('visitedPlaces', () => {
   it('does not put a score from an earlier visit on the pin', () => {
     const p = visited({ status: 'ok', result: 'pass', date: '2026-12-16', score: 74, score_date: '2026-12-13', problems: 1, checked: 3 });
@@ -41,6 +71,10 @@ describe('visitedPlaces', () => {
     const p = visited({ status: 'ok', result: 'pass', date: '2026-12-16', score: null, estimate: { score: 86, low: 83, high: 91 }, estimate_date: '2026-12-16', problems: 0 });
     expect([p.badge, p.guess]).toEqual(['≈86', true]);
     expect(p.summary).toContain('估算 ≈86（83–91）');
+  });
+  it('drops estimates everywhere when they are switched off', () => {
+    const p = visited({ status: 'ok', result: 'pass', date: '2026-12-16', score: null, estimate: { score: 86, low: 83, high: 91 }, estimate_date: '2026-12-16', problems: 0 }, false);
+    expect([p.badge, p.guess, p.summary.includes('≈')]).toEqual(['', false, false]);
   });
   it('explains missing results instead of implying a pass', () => {
     expect(visited({ status: 'not_found' })).toMatchObject({ kind: 'unknown', id: null });

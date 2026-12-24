@@ -1,4 +1,4 @@
-import { IconPlayerStop, IconSearch, IconUpload } from '@tabler/icons-react';
+import { IconCheck, IconPlayerStop, IconSearch, IconUpload } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -19,8 +19,20 @@ interface Props {
   part?: 'action' | 'rest';
 }
 
+function Progress({ done, total, unit, onStop }: { done: number; total: number; unit: string; onStop(): void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <div className="h-1 overflow-hidden rounded-full bg-sunken"><div className="h-full origin-left bg-ink transition-transform" style={{ transform: `scaleX(${done / total})` }} /></div>
+        <p className="tnum mt-1 text-[13px] text-muted">已查 {done} / {total} {unit}</p>
+      </div>
+      <Button onClick={onStop}><IconPlayerStop size={16} />停止</Button>
+    </div>
+  );
+}
+
 export function Mine({ meta, mine, problemsOnly, onProblemsOnly, onImported, part }: Props) {
-  const { stays, names, imported, results, progress } = mine;
+  const { stays, names, naming, imported, results, progress } = mine;
   const [busy, setBusy] = useState('');
   const [over, setOver] = useState(false);
   const [minMinutes, setMinMinutes] = useState(15);
@@ -49,22 +61,24 @@ export function Mine({ meta, mine, problemsOnly, onProblemsOnly, onImported, par
       const found = selectStays(await readTimeline(files), { minMinutes, nearWork });
       // 本机版先看自己电脑上查过的店名；网上的版本在点“查店名”之前什么都不发
       const ids = unnamed(found, names.current);
-      if (!HOSTED && ids.length) await addNames(ids, false);
+      if (!HOSTED && ids.length) {
+        for (const [id, info] of Object.entries((await getNames(ids, false)).names)) names.current.set(id, info);
+      }
       stays.current = found;
       return toResult(found, names.current);
     });
   };
-  const addNames = async (ids: string[], ask: boolean) => {
-    const r = await getNames(ids, ask);
-    for (const [id, info] of Object.entries(r.names)) names.current.set(id, info);
-    return r;
+  const askGoogle = async () => {
+    try {
+      const problem = await mine.nameAll();
+      if (problem === null) return;
+      onImported();
+      if (problem) toast.error(problem);
+      else if (!toResult(stays.current, names.current).places.length) toast('这些地点里没有餐厅，可以放宽筛选条件再试。');
+    } catch (e) {
+      toast.error(`查店名失败：${(e as Error).message}`);
+    }
   };
-  const askGoogle = () => run('正在查店名…', async () => {
-    const r = await addNames(unnamed(stays.current, names.current), true);
-    if (r.note) toast(r.note);
-    else if (r.errors) toast.error('Google 返回了错误，剩下的地点没有查完。');
-    return toResult(stays.current, names.current);
-  });
   // 整个页面都能放文件，不用对准框
   const open = part === 'rest' ? again : !imported || again;
   const take = useRef(pick);
@@ -118,31 +132,34 @@ export function Mine({ meta, mine, problemsOnly, onProblemsOnly, onImported, par
   const failed = known.filter(lookupFailed).length;
   const bad = known.filter((h) => h?.status === 'ok' && h.problems).length;
   const started = todo < places.length;
+  const waiting = !places.length && unresolved > 0;
+  const sent = HOSTED ? '只把地点编号（place ID）经本站服务器发给 Google，不含到访时间和次数。' : '会把地点编号（place ID）发给 Google Places，并占用你的 API 额度。';
+  const noKey = HOSTED ? '现在不能查店名，请稍后再试。' : '要查店名，请先在 .env 里填 GOOGLE_MAPS_API_KEY，再重启 server.py。';
   return (
     <div className="space-y-3">
       {part !== 'action' && <div className="flex items-baseline justify-between gap-3">
-        <p role="status"><b className="tnum text-base">{places.length}</b> 家餐厅{started && <>，<b className="tnum">{bad}</b> 家近几次有过黄/红牌</>}</p>
+        <p role="status">{waiting ? <span className="inline-flex items-center gap-1 font-semibold"><IconCheck size={16} />导入成功</span> : <><b className="tnum text-base">{places.length}</b> 家餐厅</>}{started && <>，<b className="tnum">{bad}</b> 家近几次有过黄/红牌</>}</p>
         <button type="button" className="text-[13px] text-muted underline underline-offset-4 hover:text-ink" onClick={() => setAgain(true)}>重新导入</button>
       </div>}
-      {part !== 'rest' && (progress ? (
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="h-1 overflow-hidden rounded-full bg-sunken"><div className="h-full origin-left bg-ink transition-transform" style={{ transform: `scaleX(${progress.done / progress.total})` }} /></div>
-            <p className="tnum mt-1 text-[13px] text-muted">已查 {progress.done} / {progress.total} 家</p>
-          </div>
-          <Button onClick={mine.stop}><IconPlayerStop size={16} />停止</Button>
+      {/* 店名是第一步：没有店名就不知道哪些是餐厅，所以做成主按钮，手机上也不藏进“更多” */}
+      {part !== 'rest' && waiting && !naming && (
+        <div>
+          <p>{part === 'action' && '导入成功，'}读到 <b className="tnum">{stays.current.length}</b> 个你停留过的地点。时间线里没有店名，查过才知道哪些是餐厅。</p>
+          {meta.has_key && <Button primary className="mt-3 w-full" onClick={() => void askGoogle()}><IconSearch size={16} />查 {unresolved} 个地点的店名</Button>}
+          <p className="mt-2 text-[13px] text-muted">{meta.has_key ? sent : noKey}</p>
         </div>
-      ) : todo > 0 && (
+      )}
+      {part !== 'rest' && naming && <Progress {...naming} unit="个地点" onStop={mine.stopNaming} />}
+      {part !== 'rest' && !naming && (progress ? <Progress {...progress} unit="家" onStop={mine.stop} /> : todo > 0 && (
         <div>
           <Button primary className="w-full" onClick={() => void mine.lookupAll(places)}><IconSearch size={16} />{!started ? '查这些店的卫生检查' : failed === todo ? `重试没查成的 ${todo} 家` : `继续查剩下的 ${todo} 家`}</Button>
           <p className="mt-2 text-[13px] text-muted">会把店名、城市和街道地址发给对应县的官方接口，不含你的到访时间。</p>
         </div>
       ))}
-      {/* 一家都还没有时，查店名就是下一步，手机上不能藏进“更多” */}
-      {unresolved > 0 && (!part || (part === 'action') === !places.length) && (
+      {part !== 'action' && unresolved > 0 && !waiting && !naming && (
         <div className="rounded-xl bg-sunken p-3 text-[13px]">
-          <p>还有 {unresolved} 个地点没有店名，不知道是不是餐厅。{meta.has_key ? `查店名会把这些地点的 place ID ${HOSTED ? '经本站服务器发给 Google Places，不含到访时间和次数。' : '发给 Google Places，并占用你的 API 额度。'}` : HOSTED ? '现在不能查店名。' : '要查店名，请先在 .env 里填 GOOGLE_MAPS_API_KEY。'}</p>
-          {meta.has_key && <button type="button" disabled={!!busy} className="mt-2 font-semibold underline underline-offset-4" onClick={() => void askGoogle()}>{busy || '用 Google 查店名'}</button>}
+          <p>还有 {unresolved} 个地点没有店名，不知道是不是餐厅。{meta.has_key ? sent : noKey}</p>
+          {meta.has_key && <button type="button" className="mt-2 font-semibold underline underline-offset-4" onClick={() => void askGoogle()}>继续查店名</button>}
         </div>
       )}
       {part !== 'action' && started && <Switch checked={problemsOnly} onChange={onProblemsOnly}>只看有过黄/红牌的</Switch>}

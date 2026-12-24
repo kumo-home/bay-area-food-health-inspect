@@ -5,26 +5,28 @@ import { getHealth } from '../lib/api';
 import { formatDate } from '../lib/places';
 import { pieces } from '../lib/search';
 import type { Place } from '../lib/types';
-import { Mark } from './ui';
+import { Mark, Tag } from './ui';
 
 interface Props {
   places: Place[];
   query: string;
   near: boolean;
   selected: string | null;
+  /** 选中的行滚到最上面。手机抽屉收低时，只看得见最上面一两行 */
+  lift: boolean;
   empty: ReactNode;
   onSelect(key: string): void;
   onHover(key: string | null): void;
 }
 
-export const PlaceList = memo(function PlaceList({ places, query, near, selected, empty, onSelect, onHover }: Props) {
+export const PlaceList = memo(function PlaceList({ places, query, near, selected, lift, empty, onSelect, onHover }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const rows = useVirtualizer({ count: places.length, getScrollElement: () => box.current, estimateSize: () => 84, overscan: 8, getItemKey: (i) => places[i]!.key });
 
   useEffect(() => {
     const i = places.findIndex((p) => p.key === selected);
-    if (i >= 0) rows.scrollToIndex(i, { align: 'auto' });
+    if (i >= 0) rows.scrollToIndex(i, { align: lift ? 'start' : 'auto' });
     // 只在选中的店变化时滚动，数据刷新时不动
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
@@ -68,16 +70,16 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
                 onPointerLeave={leave}
                 onFocus={(e) => e.target.matches(':focus-visible') && enter(p)}
                 onBlur={leave}
-                className={clsx('flex w-full gap-3 border-b border-line px-4 py-3 text-left -outline-offset-2 transition-colors', p.key === selected ? 'bg-sunken' : 'hover:bg-sunken/60')}
+                className="row flex w-full gap-3 border-b border-line px-4 py-3 text-left"
               >
                 <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{show(p.name)}</span>
-                  <span className="tnum block text-[13px] max-md:inline">{p.summary}</span>
-                  {p.passedOn && <span className="block text-[13px] text-green-card dark:text-[#6fd3a0]">{formatDate(p.passedOn)}的检查已通过</span>}
+                  <span className="tnum block text-[13px] max-md:inline">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}{p.summary}</span>
+                  {p.passedOn && <span className="mt-1 flex items-center gap-1.5 text-[13px]"><Tag kind="pass">已通过</Tag>{formatDate(p.passedOn)}</span>}
                   {p.extra && <span className={clsx('block text-[13px]', !p.passedOn && "max-md:inline max-md:before:content-['_·_']")}>{p.extra}</span>}
                   {p.warning && !p.candidates.length && <span className="line-clamp-2 text-[13px] text-muted">{p.warning}</span>}
-                  <span className="block truncate text-[13px] text-muted">{show(p.where)}</span>
+                  <span className="block truncate text-[13px] text-muted">{p.away && `${p.away} · `}{show(p.where)}</span>
                 </span>
               </button>
             </li>

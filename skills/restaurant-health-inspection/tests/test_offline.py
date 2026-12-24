@@ -812,9 +812,11 @@ class RecentTests(unittest.TestCase):
                                                "inspection_result": "VIOLFOUND"}]))
         item = marin.recent("2026-12-12", "2026-12-18", None, True)["items"][0]
         self.assertEqual((item["name"], item["result"], item["major_violation_found"]), ("BOCA", "conditional_pass", True))
+        self.assertEqual(item["postal_code"], "94945")
         sf = SF(self.fetcher(lambda u: [{"permit_number": "P1", "dba": "V & J CAFE", "street_address": "1 X ST",
                                          "inspection_date": "2026-12-10T00:00:00.000", "facility_rating_status": "Closure"}]))
         self.assertEqual(sf.recent("2026-12-01", "2026-12-18", None, True)["items"][0]["result"], "closure")
+        self.assertIsNone(sf.recent("2026-12-01", "2026-12-18", None, True)["items"][0]["postal_code"])  # not published
         self.assertEqual(sf.recent("2026-12-01", "2026-12-18", "Oakland", True)["items"], [])
 
     def test_san_mateo_keeps_latest_visit_in_window(self):

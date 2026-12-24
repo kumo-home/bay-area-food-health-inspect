@@ -154,6 +154,7 @@ class RecentItem(Open):
     name: str | None = None
     address: str | None = None
     city: str | None = None
+    postal_code: str | None = None
     date: str | None = None
     result: str
 

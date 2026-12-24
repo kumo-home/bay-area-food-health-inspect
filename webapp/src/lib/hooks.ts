@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { getRecent, lookupPlace } from './api';
+import { getNames, getRecent, lookupPlace } from './api';
 import { needsLookup } from './places';
-import type { Stay } from './timeline';
+import { toResult, unnamed, type Stay } from './timeline';
 import type { County, ImportResult, Lookup, PlaceName, RecentState, VisitedPlace } from './types';
 
 export function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
@@ -76,6 +76,9 @@ export function useRecent(counties: County[], all = false) {
   return { state, retry: load };
 }
 
+/** 一次查几个店名。分批才有进度，中途断了也不用从头来 */
+const NAME_BATCH = 25;
+
 export function useMine() {
   const [imported, setImported] = useState<ImportResult | null>(null);
   const [results, setResults] = useState<ReadonlyMap<string, Lookup>>(new Map());
@@ -84,6 +87,13 @@ export function useMine() {
   /** 刚导入的停留和查到的店名，只在内存里 */
   const stays = useRef<Stay[]>([]);
   const names = useRef(new Map<string, PlaceName>());
+  const [naming, setNaming] = useState<{ done: number; total: number } | null>(null);
+  const namingRun = useRef(0);
+
+  const stopNaming = useCallback(() => {
+    namingRun.current++;
+    setNaming(null);
+  }, []);
 
   const stop = useCallback(() => {
     run.current++;
@@ -92,8 +102,31 @@ export function useMine() {
 
   const show = useCallback((r: ImportResult) => {
     stop();
+    stopNaming();
     setImported(r);
-  }, [stop]);
+  }, [stop, stopNaming]);
+
+  /** 分批问 Google，查到一批就先列出一批。返回没查完的原因；中途停下或重新导入返回 null */
+  const nameAll = useCallback(async (): Promise<string | null> => {
+    const id = ++namingRun.current;
+    const todo = unnamed(stays.current, names.current);
+    let errors = 0;
+    try {
+      for (let done = 0; done < todo.length; done += NAME_BATCH) {
+        setNaming({ done, total: todo.length });
+        const r = await getNames(todo.slice(done, done + NAME_BATCH), true);
+        for (const [key, info] of Object.entries(r.names)) names.current.set(key, info);
+        if (namingRun.current !== id) return null;
+        setImported(toResult(stays.current, names.current));
+        if (r.note) return r.note;
+        errors += r.errors;
+        if (errors >= 3) break;
+      }
+    } finally {
+      if (namingRun.current === id) setNaming(null);
+    }
+    return errors ? 'Google 返回了错误，有些地点没有查到，可以再试一次。' : '';
+  }, []);
 
   const lookupAll = useCallback(async (places: VisitedPlace[]) => {
     const id = ++run.current;
@@ -131,5 +164,5 @@ export function useMine() {
     setResults((old) => new Map(old).set(key, r));
   }, [imported]);
 
-  return { stays, names, imported, results, progress, show, stop, lookupAll, choose };
+  return { stays, names, naming, nameAll, stopNaming, imported, results, progress, show, stop, lookupAll, choose };
 }

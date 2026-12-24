@@ -34,7 +34,9 @@ from datetime import date, timedelta
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.request import Request, urlopen
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -48,13 +50,15 @@ import report  # noqa: E402
 import timeline_restaurants as timeline  # noqa: E402
 from bayarea_health import service  # noqa: E402
 from bayarea_health.adapters import alameda  # noqa: E402
-from bayarea_health.common import CachedFetcher, Settings, SourceError, date_value, number  # noqa: E402
+from bayarea_health.common import CachedFetcher, Settings, SourceError, date_value, http_get_json, number  # noqa: E402
 
 STATIC = HERE.parent / "dist"
 DATA = REPO / "data"
 MAX_BODY = 2 * 1024 * 1024
 HISTORY = 5
 WINDOW_DAYS = 90  # 一次取满 90 天，网页在本地切换 7 / 30 / 90 天
+# 返回给网页的字段有增减时加一：旧快照会自动重取，网页也靠它认出还没重启的旧服务（src/lib/api.ts 里的 API_VERSION 要一起改）
+API_VERSION = 2
 SNAPSHOT_TTL = 3600
 ARCHIVE_TTL = 24 * 3600  # “不限”的全部历史一天更新一次；最近 90 天的部分由网页用上面的名单补上
 SEVERITY = {"closure": 3, "conditional_pass": 2, "pass": 1}
@@ -116,6 +120,129 @@ class Geocoder:
         return (lat, lng) if in_bay(lat, lng) else None
 
 
+def typed_address(text) -> tuple[str, str]:
+    """(整理过的地址, 门牌号)"""
+    text = " ".join(text.split()) if isinstance(text, str) else ""
+    number_given = re.match(r"(\d+)[A-Za-z]?\s+\S", text)
+    if not number_given or len(text) > 150:
+        raise BadRequest("请写门牌号、街名和城市。")
+    return text, number_given[1]
+
+
+ARCGIS = "https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer"
+# 提示和取坐标要用同样的范围和类别，Esri 才能对上同一条
+# 北边到 Marin 为止，再往北就会提示 Sacramento 的地址
+ARCGIS_AREA = {"searchExtent": f"{BBOX[2]},{BBOX[0]},{BBOX[3]},38.35", "category": "Address", "countryCode": "USA", "f": "json"}
+
+
+def arcgis_key() -> str | None:
+    timeline.load_dotenv(REPO / ".env")
+    return os.environ.get("ARCGIS_API_KEY")
+
+
+class ArcgisError(Exception):
+    """Esri 没有给结果。refused：key 不对、没有权限或额度用完，不是网络问题。"""
+
+    def __init__(self, code: int = 0) -> None:
+        super().__init__(f"ArcGIS error {code}")
+        self.status = "refused" if code in (401, 403, 498, 499) else "unavailable"
+        print(f"Esri 地址查询出错：{code or '连不上'}", file=sys.stderr)  # 不记地址
+
+
+def arcgis_get(path: str, params: dict, key: str) -> dict:
+    """key 放在请求头里，不进网址。Esri 出错时也回 200，错误写在内容里。"""
+    request = Request(f"{ARCGIS}/{path}?{urlencode({**ARCGIS_AREA, **params})}",
+                      headers={"Accept": "application/json", "X-Esri-Authorization": f"Bearer {key}"})
+    try:
+        with urlopen(request, timeout=8) as r:
+            data = json.loads(r.read(1_000_000))
+    except HTTPError as exc:
+        raise ArcgisError(exc.code) from exc
+    except (OSError, ValueError) as exc:
+        raise ArcgisError from exc
+    if not isinstance(data, dict):
+        raise ArcgisError
+    if "error" in data:
+        code = data["error"].get("code") if isinstance(data["error"], dict) else 0
+        raise ArcgisError(code if isinstance(code, int) else 0)
+    return data
+
+
+def suggest_address(text, key: str | None, fetch=arcgis_get) -> dict:
+    """边打边提示。Esri 的条款不允许缓存结果，也不允许一次结果给几个人用，所以每次都重新问。"""
+    text, house = typed_address(text)
+    if not key:
+        return {"status": "unavailable", "items": []}
+    try:
+        found = fetch("suggest", {"text": text, "maxSuggestions": 6}, key).get("suggestions") or []
+        items = [{"text": s["text"], "key": s["magicKey"]} for s in found
+                 if not s.get("isCollection") and re.match(rf"{house}\b", s["text"])]
+    except ArcgisError as exc:
+        return {"status": exc.status, "items": []}
+    except (KeyError, TypeError, AttributeError):
+        return {"status": "unavailable", "items": []}
+    return {"status": "ok", "items": items[:5]}
+
+
+def arcgis_address(text, key: str, magic: str = "", fetch=arcgis_get) -> dict:
+    """一条地址 -> 坐标，每次算一次额度。magic 是提示里带的，说明用户选了哪一条。"""
+    text, house = typed_address(text)
+    params = {"SingleLine": text, "outFields": "ShortLabel,City,Postal,AddNum", "maxLocations": 1}
+    if magic:
+        params["magicKey"] = magic
+    try:
+        found = fetch("findAddressCandidates", params, key).get("candidates") or []
+    except ArcgisError as exc:
+        return {"status": exc.status, "hits": []}
+    except AttributeError:
+        return {"status": "unavailable", "hits": []}
+    hits = []
+    for c in found:
+        try:
+            a, lat, lng = c["attributes"], float(c["location"]["y"]), float(c["location"]["x"])
+            label = ", ".join(x for x in (a["ShortLabel"], a.get("City")) if x)
+            if in_bay(lat, lng) and str(a.get("AddNum")) == house and (magic or c["score"] >= 90):
+                hits.append({"label": label, "zip": a.get("Postal") or "", "lat": lat, "lng": lng})
+        except (KeyError, TypeError, ValueError):
+            continue
+    return {"status": "ok", "hits": hits}
+
+
+def geocode(body, key: str | None, census=None, fetch=arcgis_get) -> dict:
+    """选了提示就直接问 Esri；自己写完整的先问免费的人口普查局，查不到再问 Esri。"""
+    body = body if isinstance(body, dict) else {}
+    magic = body.get("key")
+    if key and isinstance(magic, str) and 0 < len(magic) <= 2000:
+        return arcgis_address(body.get("address"), key, magic, fetch)
+    out = (census or find_address)(body.get("address"))
+    if out["hits"] or not key:
+        return out
+    # Esri 出错时照实说，不能当成没有这个地址
+    return arcgis_address(body.get("address"), key, fetch=fetch)
+
+
+def find_address(text, fetch=None) -> dict:
+    """搜索栏里输入的地址 -> 坐标。可能是用户自己的住址，所以不走缓存、不留记录，也不放进网址。"""
+    text, house = typed_address(text)
+    query = urlencode({"address": text, "benchmark": "Public_AR_Current", "format": "json"})
+    try:
+        payload = (fetch or (lambda url: http_get_json(url, 10)))(f"{GEOCODER}?{query}")
+        matches = payload["result"]["addressMatches"]
+    except (SourceError, KeyError, TypeError):
+        return {"status": "unavailable", "hits": []}
+    hits = []
+    for m in matches:
+        try:
+            lat, lng = float(m["coordinates"]["y"]), float(m["coordinates"]["x"])
+            street, city, _, code = [" ".join(w.capitalize() for w in part.split()) for part in m["matchedAddress"].split(",")]
+        except (KeyError, TypeError, ValueError):
+            continue
+        # 对方有时会给出别的门牌或别的城市的同名街道
+        if in_bay(lat, lng) and street.split()[0] == house:
+            hits.append({"label": f"{street}, {city}", "zip": code, "lat": lat, "lng": lng})
+    return {"status": "ok", "hits": hits[:5]}
+
+
 # ---------- view 1: recent problems ----------
 
 
@@ -132,7 +259,7 @@ def group_recent(items: list[dict]) -> list[dict]:
         ok = in_bay(lat, lng)
         out.append({
             "id": rid, "county": top["county"], "name": top.get("name"), "address": top.get("address"),
-            "city": top.get("city"), "date": top.get("date"), "result": top.get("result"),
+            "city": top.get("city"), "postal_code": top.get("postal_code"), "date": top.get("date"), "result": top.get("result"),
             "worst": max((i.get("result") for i in group), key=lambda r: SEVERITY.get(r, 0)),
             "score": top.get("score"), "count": len(group),
             "events": [{"date": i.get("date"), "result": i.get("result"), "score": i.get("score")} for i in group],
@@ -290,15 +417,16 @@ class RecentStore:
             self.folder.mkdir(parents=True, exist_ok=True)
             path = self._path(county)
             tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"saved_at": self.clock(), "data": data}, ensure_ascii=False), encoding="utf-8")
+            tmp.write_text(json.dumps({"version": API_VERSION, "saved_at": self.clock(), "data": data}, ensure_ascii=False), encoding="utf-8")
             tmp.replace(path)
         except OSError:
             pass  # 存不了快照只是下次慢一点
 
     def _wrap(self, snap: dict, failed: bool = False) -> dict:
         age = self.clock() - snap["saved_at"]
+        old = snap.get("version") != API_VERSION  # 旧版存的，字段不全。先拿来显示，马上重取
         return {**snap["data"], "saved_at": int(snap["saved_at"]),
-                "stale": not 0 <= age < self.ttl or not snap["data"].get("later_checked", True),
+                "stale": old or not 0 <= age < self.ttl or not snap["data"].get("later_checked", True),
                 "refresh_failed": failed}
 
     def get(self, county: str, fresh: bool = False) -> dict:
@@ -382,6 +510,7 @@ _places_lock = threading.Lock()
 
 PLACE_ID = re.compile(r"[A-Za-z0-9_-]{1,300}")
 MAX_PLACES = 5000
+NAME_WORKERS = 4  # 同时问 Google 几个；再多容易碰到每分钟的上限
 
 
 def place_gone(got: dict) -> bool:
@@ -409,18 +538,22 @@ def place_names(body, *, cache_path: Path | None = None, key: str | None = None,
             raise BadRequest("没有找到 GOOGLE_MAPS_API_KEY，请先写进仓库根目录的 .env。")
         with _places_lock:
             cache = load_places_cache(cache_path)
-            for pid in dict.fromkeys(ids):
-                if pid in cache:
-                    continue
+            todo = [i for i in dict.fromkeys(ids) if i not in cache]
+
+            def ask(pid: str) -> dict:
                 try:
-                    got = fetch(pid, key, "en")
+                    return fetch(pid, key, "en")
                 except OSError:
-                    got = {"_error": "network"}
-                # 只缓存“查到了”和“地点已不存在”；额度、网络、key 的错误下次可以重试
-                if "_error" not in got or place_gone(got):
-                    cache[pid] = got
-                else:
-                    errors += 1
+                    return {"_error": "network"}
+            with ThreadPoolExecutor(NAME_WORKERS) as pool:
+                for start in range(0, len(todo), NAME_WORKERS):
+                    group = todo[start:start + NAME_WORKERS]
+                    for pid, got in zip(group, pool.map(ask, group)):
+                        # 只缓存“查到了”和“地点已不存在”；额度、网络、key 的错误下次可以重试
+                        if "_error" not in got or place_gone(got):
+                            cache[pid] = got
+                        else:
+                            errors += 1
                     if errors >= 3:
                         break
             cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -528,8 +661,9 @@ class App:
                      "recent": c in service.RECENT_COUNTIES, "note": COUNTY_NOTES.get(c, ""),
                      "portal": PORTALS.get(c, "")} for c, a in service.ADAPTERS.items()]
         counties.sort(key=lambda c: list(COUNTY_NOTES).index(c["id"]) if c["id"] in COUNTY_NOTES else 99)
-        return {"demo": self.demo, "counties": counties,
+        return {"version": API_VERSION, "demo": self.demo, "counties": counties,
                 "has_key": not self.demo and bool(api_key()),
+                "suggest": not self.demo and bool(arcgis_key()),
                 "local_csv": not self.demo and (DATA / "timeline_restaurants.csv").exists()}
 
     def get(self, path: str, q: dict) -> dict:
@@ -559,6 +693,12 @@ class App:
             if self.demo:
                 raise BadRequest("演示模式不读取真实时间线，请去掉 --demo 再导入。")
             return place_names(body, key=api_key())
+        if path == "/api/geocode":
+            if self.demo:
+                raise BadRequest("演示模式不联网查地址。")
+            return geocode(body, arcgis_key())
+        if path == "/api/suggest":
+            return suggest_address(body.get("text") if isinstance(body, dict) else None, None if self.demo else arcgis_key())
         raise KeyError(path)
 
 

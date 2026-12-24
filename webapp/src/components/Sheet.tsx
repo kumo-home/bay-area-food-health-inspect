@@ -1,67 +1,89 @@
-import { type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { Drawer } from '@base-ui/react/drawer';
+import { type CSSProperties, type FocusEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 export type Snap = 'peek' | 'half' | 'full';
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 export const snapHeight = (s: Snap) => Math.round({ peek: 164, half: innerHeight * 0.52, full: innerHeight - 56 }[s]);
 
-/** 手机上的底部抽屉：拖把手，松手吸到最近的一档；点一下把手也能切换 */
-export function Sheet({ snap, onSnap, children }: { snap: Snap; onSnap(s: Snap): void; children: ReactNode }) {
-  const [drag, setDrag] = useState<number | null>(null);
-  const box = useRef<HTMLElement>(null);
-  const shown = useRef(snapHeight(snap));
-  const target = snapHeight(snap);
-  // 换档时只移动 transform：抽屉先排成新高度，再从旧位置滑过去，列表不用每一帧重排
-  useLayoutEffect(() => {
-    if (drag !== null) {
-      shown.current = drag;
-      return;
-    }
-    const dy = target - shown.current;
-    shown.current = target;
-    if (!dy || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    box.current?.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-  }, [drag, target]);
-  const from = useRef({ y: 0, h: 0, t: 0, moved: false });
-  const down = (e: PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    from.current = { y: e.clientY, h: snapHeight(snap), t: e.timeStamp, moved: false };
-    setDrag(from.current.h);
-  };
-  const move = (e: PointerEvent) => {
-    if (drag === null) return;
-    const dy = from.current.y - e.clientY;
-    if (Math.abs(dy) > 4) from.current.moved = true;
-    setDrag(Math.min(snapHeight('full'), Math.max(96, from.current.h + dy)));
-  };
-  const up = (e: PointerEvent) => {
-    if (drag === null) return;
-    const speed = (from.current.y - e.clientY) / Math.max(1, e.timeStamp - from.current.t);
-    setDrag(null);
-    if (!from.current.moved) return;
-    // 快速一划就跳一档，慢慢拖就吸到最近的
-    const at = ORDER.indexOf(snap);
-    if (Math.abs(speed) > 0.5) return onSnap(ORDER[Math.min(2, Math.max(0, at + Math.sign(speed)))]!);
-    onSnap(ORDER.reduce((a, b) => (Math.abs(snapHeight(b) - drag) < Math.abs(snapHeight(a) - drag) ? b : a)));
+interface Props {
+  snap: Snap;
+  onSnap(s: Snap): void;
+  children: ReactNode;
+}
+
+/**
+ * 手机上的底部抽屉，手势交给 Base UI 的 Drawer。
+ * 没拉满时整个抽屉都能拖；拉满后列表自己滚动，滚到顶再往下拉就收起。
+ * 抽屉始终按最高一档排版，换档只移动 transform，拖动时列表不用重排。
+ */
+export function Sheet({ snap, onSnap, children }: Props) {
+  const points = ORDER.map(snapHeight);
+  // 放在页面里，不挂到 body，这样搜索栏和提示仍然盖在抽屉上面
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  // 刚打开时直接出现在该在的位置，之后换档才滑动
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!root) return;
+    const timer = setTimeout(() => setSettled(true), 100);
+    return () => clearTimeout(timer);
+  }, [root]);
+  /** 从把手上按下的位置；从别处按下是 null */
+  const pressed = useRef<number | null>(null);
+  const cycle = () => onSnap(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'peek');
+  /** 用键盘走到屏幕外的那一行时，把抽屉拉满 */
+  const reveal = (e: FocusEvent) => {
+    if (e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) onSnap('full');
   };
   return (
-    <aside
-      ref={box}
-      className="sheet floating absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
-      style={{ height: drag ?? target }}
-    >
-      <button
-        type="button"
-        aria-label={snap === 'full' ? '收起面板' : '展开面板'}
-        className="flex h-6 w-full shrink-0 touch-none items-center justify-center"
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={() => setDrag(null)}
-        onClick={() => !from.current.moved && onSnap(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'peek')}
+    <div ref={setRoot} className="contents">
+      <Drawer.Root
+        open
+        modal={false}
+        disablePointerDismissal
+        snapPoints={points}
+        snapPoint={snapHeight(snap)}
+        onSnapPointChange={(to, e) => {
+          const next = ORDER[points.indexOf(to as number)];
+          // 往下甩过了最低一档，库会当成关闭；这个抽屉不能关，停在最低一档
+          if (!next) e.cancel();
+          onSnap(next ?? 'peek');
+        }}
+        onOpenChange={(_, e) => {
+          e.cancel();
+          e.allowPropagation(); // Esc 留给页面，用来关明细
+          // 安卓的返回手势会先被抽屉接走，还给浏览器
+          if (e.reason === 'close-watcher') history.back();
+        }}
       >
-        <span className="h-1.5 w-11 rounded-full bg-line" />
-      </button>
-      {children}
-    </aside>
+        <Drawer.Portal container={root}>
+          <Drawer.Viewport className="pointer-events-none absolute inset-0 z-10 overflow-clip">
+            <Drawer.Popup
+              render={<aside />}
+              role="region"
+              aria-label="列表和明细"
+              initialFocus={false}
+              finalFocus={false}
+              data-settled={settled || undefined}
+              data-full={snap === 'full' || undefined}
+              className="sheet floating pointer-events-auto absolute inset-x-0 bottom-0 flex h-[calc(100%-56px)] flex-col rounded-t-2xl pb-[env(safe-area-inset-bottom)] outline-none"
+              style={{ '--below': `${snapHeight('full') - snapHeight(snap)}px` } as CSSProperties}
+              onFocus={reveal}
+              onPointerDownCapture={() => { pressed.current = null; }}
+              // 按住鼠标时指针归整个抽屉，点击事件只到这一层
+              onClick={(e) => e.detail > 0 && pressed.current !== null && Math.abs(e.clientY - pressed.current) < 5 && cycle()}
+            >
+              {/* 鼠标不能从 button 上开始拖，所以外面是 div，里面的按钮给键盘和读屏用 */}
+              <div
+                className="flex h-6 w-full shrink-0 cursor-grab items-center justify-center"
+                onPointerDown={(e) => { pressed.current = e.clientY; }}
+              >
+                <button type="button" aria-label={snap === 'full' ? '收起面板' : '展开面板'} onClick={(e) => e.detail === 0 && cycle()} className="pointer-events-none h-1.5 w-11 rounded-full bg-line" />
+              </div>
+              {children}
+            </Drawer.Popup>
+          </Drawer.Viewport>
+        </Drawer.Portal>
+      </Drawer.Root>
+    </div>
   );
 }

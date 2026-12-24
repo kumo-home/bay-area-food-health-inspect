@@ -33,6 +33,8 @@ class FakeApp:
         return dict(self.recent) if path == "/api/recent" else {"status": "ok"}
 
     def post(self, path, q, body):
+        if path == "/api/geocode":
+            return {"status": "ok", "hits": []}
         return {"status": "ok", "name": body["name"]}
 
 
@@ -78,6 +80,8 @@ class CloudTests(unittest.TestCase):
     def test_extra_parameters_and_private_list_are_refused(self):
         self.assertEqual(self.call("/api/recent?county=marin&x=1")[0], 400)
         self.assertEqual(self.call("/api/recent?county=marin&fresh=1")[0], 400)
+        self.assertEqual(self.call("/api/recent?county=marin&v=999")[0], 400)
+        self.assertEqual(self.call(f"/api/recent?county=marin&v={cloud.server.API_VERSION}")[0], 200)
         self.assertEqual(self.call("/api/visited")[0], 404)
         self.assertFalse(self.call("/api/meta")[1]["local_csv"])
 
@@ -115,9 +119,15 @@ class CloudTests(unittest.TestCase):
         self.assertEqual(self.call("/api/places", b"junk")[0], 400)
         self.assertEqual(self.call("/api/lookup", b"{}", X_Health_Map="0")[0], 403)
 
+    def test_address_is_posted_never_cached_and_limited(self):
+        body = json.dumps({"address": "1 Example St, San Jose"})
+        self.assertEqual(self.call("/api/geocode", body), (200, {"status": "ok", "hits": []}, "no-store"))
+        self.assertEqual(self.call("/api/geocode?address=1")[0], 400)
+        self.assertEqual([self.call("/api/geocode", body)[0] for _ in range(60)][-1], 429)
+
     def test_each_ip_has_its_own_limit(self):
-        codes = [self.ask(x_real_ip="1.1.1.1")[0] for _ in range(21)]
-        self.assertEqual((codes[19], codes[20]), (200, 429))
+        codes = [self.ask(x_real_ip="1.1.1.1")[0] for _ in range(61)]
+        self.assertEqual((codes[59], codes[60]), (200, 429))
         self.assertEqual(self.ask(x_real_ip="2.2.2.2")[0], 200)
 
     def test_vercel_json_uses_the_same_csp(self):

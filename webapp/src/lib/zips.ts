@@ -32,6 +32,8 @@ export function indexZips(data: ZipData): Zips {
   }));
 }
 
+export const zipText = (picked: string[]) => (picked.length > 2 ? `${picked.length} 个邮编` : `邮编 ${picked.join('、')}`);
+
 let loading: Promise<Zips> | null = null;
 
 /** 边界文件约 90 KB，用到邮编时才加载 */
@@ -67,14 +69,14 @@ export function inZip(zip: Zip, lng: number, lat: number): boolean {
   return inside;
 }
 
-/** 没有坐标的店看地址末尾的邮编；门牌号也可能是五位数，所以只认州名后面的 */
+/** 没有坐标的店看官方邮编，没有就看地址末尾的；门牌号也可能是五位数，所以只认州名后面的 */
 const written = (address: string) => /\bCA,?\s+(\d{5})\b/.exec(address)?.[1];
 
-export function filterByZip<T extends { lng: number | null; lat: number | null; where: string }>(places: T[], picked: string[], zips: Zips): T[] {
+export function filterByZip<T extends { lng: number | null; lat: number | null; where: string; zip?: string }>(places: T[], picked: string[], zips: Zips): T[] {
   const areas = picked.flatMap((z) => zips.get(z) ?? []);
   return places.filter((p) => (p.lng != null && p.lat != null
     ? areas.some((z) => inZip(z, p.lng!, p.lat!))
-    : picked.includes(written(p.where) ?? '')));
+    : picked.includes(p.zip || written(p.where) || '')));
 }
 
 /** 从输入里取出完整的五位邮编，剩下没打完的留在框里 */

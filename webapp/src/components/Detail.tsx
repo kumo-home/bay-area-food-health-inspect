@@ -1,11 +1,11 @@
-import { IconArrowLeft, IconExternalLink, IconFileText, IconMapPin, IconX } from '@tabler/icons-react';
+import { IconAlertTriangleFilled, IconArrowLeft, IconExternalLink, IconFileText, IconMapPin, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { getHealth } from '../lib/api';
-import { estimateText, formatDate, LABEL, SHORT, readable } from '../lib/places';
+import { estimateText, formatDate, fullAddress, LABEL, SHORT, readable } from '../lib/places';
 import type { County, Health, Inspection, Kind, Place, Violation } from '../lib/types';
-import { Button, CARD, IconButton, Mark, Out } from './ui';
+import { Button, CARD, GradeTag, IconButton, Out, Tag } from './ui';
 
 const BIG: Record<Kind, [string, string]> = {
   closure: ['红牌', '关停'],
@@ -71,7 +71,7 @@ function Clamped({ text }: { text: string }) {
 function ViolationRow({ v }: { v: Violation }) {
   return (
     <li>
-      <p>{v.critical && <b className="mr-2 text-alarm">严重</b>}{v.description || v.code || '未写明'}</p>
+      <p>{v.critical && <span className="mr-2"><Tag kind="closure" icon={<IconAlertTriangleFilled size={12} aria-hidden />}>严重</Tag></span>}{v.description || v.code || '未写明'}</p>
       {v.comment && <Clamped text={v.comment} />}
     </li>
   );
@@ -82,8 +82,9 @@ function InspectionRow({ i }: { i: Inspection }) {
   return (
     <section id={`i-${i.inspection_id}`} className="scroll-mt-4 border-t border-line py-4">
       <h3 className="flex items-center gap-2 font-semibold">
-        <Mark kind={i.result} small />
-        <span className="tnum">{formatDate(i.date)} · {LABEL[i.result]}{i.score != null && ` · ${i.score} 分`}</span>
+        <span className="tnum">{formatDate(i.date)}</span>
+        <GradeTag kind={i.result}>{LABEL[i.result]}</GradeTag>
+        {i.score != null && <span className="tnum">{i.score} 分</span>}
       </h3>
       {i.type && <p className="mt-1 text-[13px] text-muted">{i.type}</p>}
       <Estimated i={i} />
@@ -123,7 +124,7 @@ function Candidates({ place, onChoose }: { place: Place; onChoose(id: string): P
 
 const LINK_TEXT: Record<string, string> = { facility_page: '官方门店页（全部检查）', portal_search: '到官方网站查这家店' };
 
-export function Detail({ place, county, sheet, onClose, onChoose }: { place: Place; county: County | undefined; sheet: boolean; onClose(): void; onChoose(id: string): Promise<void> }) {
+export function Detail({ place, county, estimates, sheet, onClose, onChoose }: { place: Place; county: County | undefined; estimates: boolean; sheet: boolean; onClose(byKey: boolean): void; onChoose(id: string): Promise<void> }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -140,10 +141,10 @@ export function Detail({ place, county, sheet, onClose, onChoose }: { place: Pla
 
   useEffect(() => { close.current?.focus({ preventScroll: true }); }, [place.key]);
 
-  const list = health?.inspections ?? [];
+  const list = (health?.inspections ?? []).map((i) => (estimates ? i : { ...i, estimate: null }));
   const official = health?.restaurant?.name;
-  const where = [place.where, !sheet && county && !place.where.includes(county.name) && county.name].filter(Boolean).join(' · ');
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.where}`)}`;
+  const where = [fullAddress(place, health), !sheet && county && !place.where.includes(county.name) && county.name].filter(Boolean).join(' · ');
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${fullAddress(place, health).replace('\u00a0', ' ')}`)}`;
   // 链接和来源说明：电脑上在记录前面，手机上放到最后
   const about = (
     <>
@@ -162,12 +163,12 @@ export function Detail({ place, county, sheet, onClose, onChoose }: { place: Pla
   return (
     <article aria-label={place.name} className="flex min-h-0 flex-1 flex-col">
       <header className={clsx('flex items-start gap-2 px-4', sheet ? 'pb-2' : 'pt-4 pb-3')}>
-        {sheet && <IconButton ref={close} label="返回列表" onClick={onClose} className="-mt-1 -ml-2"><IconArrowLeft size={20} /></IconButton>}
+        {sheet && <IconButton ref={close} label="返回列表" onClick={(e) => onClose(e.detail === 0)} className="-mt-1 -ml-2"><IconArrowLeft size={20} /></IconButton>}
         <div className="min-w-0 flex-1">
           <h2 className="text-xl leading-snug font-bold text-balance">{place.name}</h2>
           <p className="mt-0.5 text-[13px] text-muted">{where}{place.approx && ' · 位置按地址估算'}</p>
         </div>
-        {!sheet && <IconButton ref={close} label="关闭" onClick={onClose} className="-mt-1 -mr-2"><IconX size={20} /></IconButton>}
+        {!sheet && <IconButton ref={close} label="关闭" onClick={(e) => onClose(e.detail === 0)} className="-mt-1 -mr-2"><IconX size={20} /></IconButton>}
       </header>
       <div className="scroller min-h-0 flex-1 px-4 pb-6">
         {!id && place.candidates.length ? <Candidates place={place} onChoose={onChoose} />
@@ -181,10 +182,9 @@ export function Detail({ place, county, sheet, onClose, onChoose }: { place: Pla
           <ol aria-label="历次结果，从新到旧" className={clsx('flex gap-2 overflow-x-auto p-0.5 pb-1', sheet ? 'mt-2' : 'mt-3')}>
             {list.map((i) => (
               <li key={i.inspection_id} className="min-w-16 flex-1">
-                <button type="button" onClick={() => document.getElementById(`i-${i.inspection_id}`)?.scrollIntoView({ behavior: 'smooth' })} className="w-full rounded-lg bg-sunken px-1 pt-1 pb-1 hover:bg-line">
-                  <span className={clsx('block h-1.5 rounded-full', CARD[i.result])} />
-                  <span className="tnum mt-1 block text-[13px] font-semibold">{i.score ?? SHORT[i.result]}</span>
-                  <span className="tnum block text-xs text-muted">{i.date?.slice(0, 7) ?? '不明'}</span>
+                <button type="button" onClick={() => document.getElementById(`i-${i.inspection_id}`)?.scrollIntoView({ behavior: 'smooth' })} className={clsx('tone w-full rounded-lg px-1 py-1 transition-opacity hover:opacity-80', `tone-${i.result}`)}>
+                  <span className="tnum block text-[13px] font-semibold">{i.score ?? SHORT[i.result]}</span>
+                  <span className="tnum block text-xs">{i.date?.slice(0, 7) ?? '不明'}</span>
                 </button>
               </li>
             ))}

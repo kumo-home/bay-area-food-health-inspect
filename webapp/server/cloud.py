@@ -28,12 +28,13 @@ import server  # noqa: E402
 MAX_BODY = 500_000  # 只有店名和 place ID，用不了多少
 DAY = 86400
 # 路径 -> (每个 IP 的次数, 秒)
-IP_LIMITS = {"/api/places": (20, 600), "/api/lookup": (1500, 600), "/api/health": (600, 600), "/api/recent": (120, 600)}
+IP_LIMITS = {"/api/places": (60, 600), "/api/lookup": (1500, 600), "/api/health": (600, 600), "/api/recent": (120, 600),
+             "/api/geocode": (60, 600), "/api/suggest": (400, 600)}
 GOOGLE_PER_IP = int(os.environ.get("GOOGLE_DAILY_PER_IP", "500"))
 GOOGLE_TOTAL = int(os.environ.get("GOOGLE_DAILY_TOTAL", "1500"))
 # 只认这些参数。多余的参数会绕开 CDN 缓存，直接拒绝
-PARAMS = {"/api/meta": set(), "/api/recent": {"county", "all"}, "/api/health": {"id"},
-          "/api/lookup": set(), "/api/places": set()}
+PARAMS = {"/api/meta": set(), "/api/recent": {"county", "all", "v"}, "/api/health": {"id"},
+          "/api/lookup": set(), "/api/places": set(), "/api/geocode": set(), "/api/suggest": set()}
 
 
 def cdn(fresh: int, stale: int) -> str:
@@ -76,7 +77,8 @@ class Cloud:
         if path == "/api/meta":
             return 200, {**self.app.meta(), "local_csv": False}, cdn(3600, DAY)
         if path == "/api/recent":
-            if q.get("all", "1") != "1":
+            # 参数只收固定的值，不然随便改一个数就能绕过 CDN
+            if q.get("all", "1") != "1" or q.get("v", str(server.API_VERSION)) != str(server.API_VERSION):
                 raise Refused(400, "参数不对。")
             out = self.app.get(path, {**q, "fresh": "1"})
             if out["status"] != "ok":

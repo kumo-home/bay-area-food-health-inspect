@@ -1,4 +1,4 @@
-import type { Estimate, Kind, Lookup, Place, RecentItem, RecentResponse, VisitedPlace } from './types';
+import type { Estimate, Health, Inspection, Kind, Lookup, Place, RecentItem, RecentResponse, Violation, VisitedPlace } from './types';
 
 export const LABEL: Record<Kind, string> = {
   closure: '红牌，关停',
@@ -23,9 +23,25 @@ export function formatDate(date: string | null | undefined, today = new Date()):
   return Number(m[1]) === today.getFullYear() ? short : `${m[1]}年${short}`;
 }
 
+/** 带邮编的完整地址，用在小卡片和明细里。列表只有一行，放不下 */
+export function fullAddress(p: Pick<Place, 'where' | 'zip'>, health?: Health | null): string {
+  // 名单里没有时，用单店查询带回来的官方邮编。Google 的地址以州名和国名结尾，本来就有邮编
+  const zip = p.zip || (/\b(CA|USA)\b/.test(p.where) ? '' : zip5(health?.restaurant?.postal_code));
+  return zip ? `${p.where}, CA\u00a0${zip}` : p.where; // 不换行空格，邮编不会单独掉到下一行
+}
+const zip5 = (code: string | null | undefined) => /^\d{5}/.exec(code ?? '')?.[0] ?? '';
+
 /** 估算分始终带 ≈，不和官方分数混在一起 */
 export function estimateText(e: Estimate): string {
   return `≈${e.score}${e.low !== e.high ? `（${e.low}–${e.high}）` : ''}`;
+}
+
+/** 小卡片里的违规：取和图标同一种结果的最近一次检查，严重的排前面。没有明细时为 null */
+export function mainViolations(inspections: Inspection[], kind: Kind): { total: number; critical: number; top: Violation[] } | null {
+  const list = inspections.find((i) => i.result === kind)?.violations;
+  if (!list) return null;
+  const top = [...list].sort((a, b) => Number(!!b.critical) - Number(!!a.critical)).filter((v) => v.description || v.code).slice(0, 2);
+  return { total: list.length, critical: list.filter((v) => v.critical).length, top };
 }
 
 const KEEP = new Set(['BBQ', 'KBBQ', 'KFC', 'IHOP', 'LLC', 'USA', 'SF', 'SJ', 'II', 'III', 'IV', 'HL', 'IJ', 'JJ', 'DBA', 'LHCF', 'AMC', 'AFC', 'SJS', 'SJSU', 'DTSJ', 'DH', 'DX', 'XL', 'NE', 'NW', 'SE', 'SW']);
@@ -78,6 +94,7 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
         id: it.id,
         name: readable(it.name),
         where: [it.address, it.city].filter(Boolean).map((x) => readable(x!)).join(', '),
+        zip: zip5(it.postal_code),
         county: it.county,
         lat: it.lat,
         lng: it.lng,
@@ -87,7 +104,8 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
         guess: false,
         passedOn: it.passed_on,
         past: false,
-        summary: [SHORT[top.result], formatDate(top.date, today), top.score == null ? '' : `${top.score} 分`].filter(Boolean).join(' · '),
+        tag: SHORT[top.result],
+        summary: [formatDate(top.date, today), top.score == null ? '' : `${top.score} 分`].filter(Boolean).join(' · '),
         extra: events.length > 1 ? `${filter.days === null ? '' : '这段时间'}共 ${events.length} 次黄/红牌` : '',
         warning: it.lat == null ? '没有坐标，只在列表里显示' : '',
         link: it.link,
@@ -109,7 +127,7 @@ const NO_RESULT: Record<string, string> = {
   unknown_city: '认不出这个城市',
 };
 
-export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<string, Lookup>, problemsOnly: boolean, today = new Date()): Place[] {
+export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<string, Lookup>, problemsOnly: boolean, estimates = true, today = new Date()): Place[] {
   const out: Place[] = [];
   for (const p of places) {
     const h = results.get(p.key);
@@ -119,7 +137,8 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
     const base = {
       key: p.key,
       name: p.name,
-      where: p.address,
+      where: p.address, // Google 的地址里已经带邮编
+      zip: '',
       lat: p.lat,
       lng: p.lng,
       approx: false,
@@ -131,11 +150,11 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
     if (!ok) {
       const other = h?.candidates?.length;
       const text = other ? `没找到同名登记，有 ${other} 家可能的门店，点开核对` : !h ? `去过 ${p.visits} 次` : NO_RESULT[h.status] ?? (h.status === 'skipped' || h.status === 'ambiguous' ? h.note : '') ?? '';
-      out.push({ ...base, id: null, kind: 'unknown', badge: '', guess: false, past: false, extra: '', warning: h?.candidates?.length ? h.note ?? '' : '', summary: text || '暂时查不到，稍后再试' });
+      out.push({ ...base, id: null, kind: 'unknown', badge: '', guess: false, past: false, extra: '', tag: '', warning: h?.candidates?.length ? h.note ?? '' : '', summary: text || '暂时查不到，稍后再试' });
       continue;
     }
     const kind = h.result ?? 'unknown';
-    const est = h.score == null && h.estimate?.score != null ? h.estimate : null;
+    const est = estimates && h.score == null && h.estimate?.score != null ? h.estimate : null;
     // 复查没有分数。分数不是这一次的，就只在文字里写明日期，不放进图标
     const onDay = (d: string | null | undefined) => (d === h.date ? '' : `（${formatDate(d, today)}）`);
     const score = h.score != null ? `${h.score} 分${onDay(h.score_date)}` : est ? `估算 ${estimateText(est)}${onDay(h.estimate_date)}` : '';
@@ -147,7 +166,8 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
       badge: h.score != null && h.score_date === h.date ? String(Math.round(h.score)) : guess ? `≈${est.score}` : '',
       guess,
       past: kind === 'pass' && problems > 0,
-      summary: [SHORT[kind], formatDate(h.date, today), score].filter(Boolean).join(' · '),
+      tag: SHORT[kind],
+      summary: [formatDate(h.date, today), score].filter(Boolean).join(' · '),
       extra: problems ? `最近 ${h.checked} 次检查里有 ${problems} 次黄/红牌` : '',
       warning: h.note ?? '',
     });

@@ -4,6 +4,7 @@ import { AttributionControl, type GeoJSONSource, GeolocateControl, LngLatBounds,
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { spread } from '../lib/places';
 import type { Kind, Place } from '../lib/types';
+import { type Near, ring } from '../lib/near';
 import type { Zips } from '../lib/zips';
 import { drawImage, pinId } from './pins';
 import { blankStyle, fetchStyle, type Theme } from './style';
@@ -20,6 +21,8 @@ export interface Handlers {
   /** 用户自己拖动或缩放了地图 */
   moved(): void;
   zip(code: string): void;
+  /** 鼠标停在哪家店上 */
+  hover(key: string | null): void;
 }
 
 const BAY: [[number, number], [number, number]] = [[-122.62, 37.2], [-121.75, 38.02]];
@@ -34,6 +37,10 @@ const TEXT = {
 const EMPTY: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
 const NO_ZIPS: Zips = new Map();
 const ZIP_TEXT = ['Noto Sans Regular'];
+const CREDIT_SEEN = 'creditSeen';
+const creditSeen = () => {
+  try { return localStorage.getItem(CREDIT_SEEN) !== null; } catch { return false; }
+};
 const sum = (kind: Kind) => ['+', ['case', ['==', ['get', 'kind'], kind], 1, 0]];
 
 export class MapEngine {
@@ -44,11 +51,19 @@ export class MapEngine {
   private hovered: string | null = null;
   /** 要显示的店还没加载出来，等有了再移过去 */
   private waiting: string | null = null;
-  private popup = new Popup({ closeButton: false, closeOnClick: false, offset: 20, className: 'pin-tip', maxWidth: '260px' });
+  /** 小卡片的内容由 React 画在这里面 */
+  readonly card = document.createElement('div');
+  private popup = new Popup({ closeButton: false, closeOnClick: false, focusAfterOpen: false, offset: 24, className: 'pin-card', maxWidth: 'none' }).setDOMContent(this.card);
+  private carded: string | null = null;
+  /** 手机上的卡片要能点，也要整张露出来 */
+  private pinned = false;
+  private resized = new ResizeObserver(() => this.placeCard());
   private zips = NO_ZIPS;
   private picked: string[] = [];
+  private near: Near | null = null;
   /** 正在地图上点选邮编，这时点图标不打开店 */
   private picking = false;
+  private creditTimer = 0;
   private theme: Theme;
   private on: Handlers;
   private padding: Padding;
@@ -63,8 +78,10 @@ export class MapEngine {
       minZoom: 7, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 120, locale: TEXT,
     });
     this.map = map;
+    this.resized.observe(this.card);
     map.touchZoomRotate.disableRotation();
     map.addControl(new AttributionControl({ compact: true }), 'bottom-right');
+    if (creditSeen()) this.foldCredit();
     // 浏览器只在 https 或本机地址上给位置；手机走局域网 http 打开时，按钮点了也没用，就不放
     if (isSecureContext) {
       const locate = new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 14 } });
@@ -79,7 +96,11 @@ export class MapEngine {
     map.on('style.load', () => this.addLayers());
     map.on('moveend', () => this.reportBounds());
     map.on('load', () => this.reportBounds());
-    map.on('movestart', (e) => { if (e.originalEvent) this.on.moved(); });
+    map.on('movestart', (e) => {
+      if (!e.originalEvent) return;
+      this.on.moved();
+      this.foldCredit();
+    });
     map.on('click', (e) => {
       if (this.picking) {
         const zip = map.getLayer('zip-area') && map.queryRenderedFeatures(e.point, { layers: ['zip-area'] })[0];
@@ -92,10 +113,12 @@ export class MapEngine {
     for (const layer of ['pins', 'focus']) {
       map.on('click', layer, (e) => {
         const key = this.keyOf(e);
-        if (key && !this.picking) this.on.select(key);
+        if (!key || this.picking) return;
+        this.hover(null);
+        this.on.select(key);
       });
-      map.on('mousemove', layer, (e) => this.tip(this.keyOf(e)));
-      map.on('mouseleave', layer, () => this.tip(null));
+      map.on('mousemove', layer, (e) => this.hover(this.keyOf(e)));
+      map.on('mouseleave', layer, () => this.hover(null));
     }
     map.on('click', 'clusters', (e) => void this.expand(e));
     map.on('mouseenter', 'clusters', () => this.cursor(true));
@@ -116,7 +139,23 @@ export class MapEngine {
     } catch {
       this.on.baseMapFailed();
     }
-    if (theme === this.theme) this.map.setStyle(style, { diff: false });
+    if (theme !== this.theme) return;
+    this.map.setStyle(style, { diff: false });
+    // 底图来源第一次打开时显示 5 秒，之后默认收起，只留 ⓘ。这是 OpenStreetMap 署名指南允许的做法
+    if (style.glyphs && !creditSeen()) this.map.once('idle', () => {
+      this.creditTimer = window.setTimeout(() => {
+        this.foldCredit();
+        try { localStorage.setItem(CREDIT_SEEN, '1'); } catch { /* 存不了就每次显示 5 秒 */ }
+      }, 5000);
+    });
+  }
+
+  /** 先标成收起，MapLibre 之后就不会自动展开；点 ⓘ 照样能打开 */
+  private foldCredit() {
+    const box = this.map.getContainer().querySelector('.maplibregl-ctrl-attrib');
+    box?.classList.add('maplibregl-compact');
+    box?.classList.remove('maplibregl-compact-show');
+    box?.removeAttribute('open');
   }
 
   setPlaces(places: Place[]) {
@@ -132,6 +171,7 @@ export class MapEngine {
     };
     this.source('places')?.setData(this.data);
     this.drawFocus();
+    this.placeCard();
     if (this.waiting && this.spots.has(this.waiting)) this.show(this.waiting);
   }
 
@@ -146,9 +186,22 @@ export class MapEngine {
     this.picked = picked;
     if (picking !== this.picking) {
       this.picking = picking;
-      this.tip(null);
+      this.hover(null);
     }
     this.drawZips();
+  }
+
+  setNear(near: Near | null) {
+    this.near = near;
+    this.drawNear();
+  }
+
+  private drawNear() {
+    const n = this.near;
+    this.source('near')?.setData({ type: 'FeatureCollection', features: n ? [
+      { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring(n)] }, properties: {} },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [n.lng, n.lat] }, properties: {} },
+    ] : [] });
   }
 
   setPadding(padding: Padding) {
@@ -176,6 +229,7 @@ export class MapEngine {
       const box = this.zips.get(code)?.box;
       if (box) b.extend(box);
     }
+    if (this.near) for (const c of ring(this.near)) b.extend(c);
     if (b.isEmpty()) for (const p of this.spots.values()) b.extend([p.lng, p.lat]);
     if (b.isEmpty()) return;
     // 窗口很窄时，面板之间可能一点空都不剩
@@ -186,6 +240,8 @@ export class MapEngine {
   }
 
   destroy() {
+    clearTimeout(this.creditTimer);
+    this.resized.disconnect();
     this.map.remove();
   }
 
@@ -208,6 +264,11 @@ export class MapEngine {
       id: 'zip-line', type: 'line', source: 'zips', layout: { 'line-join': 'round', 'line-sort-key': ['case', ['get', 'on'], 1, 0] },
       paint: { 'line-color': ink, 'line-width': ['case', ['get', 'on'], 2, 1], 'line-opacity': ['case', ['get', 'on'], 0.9, 0.35] },
     });
+    map.addSource('near', { type: 'geojson', data: EMPTY });
+    map.addLayer({ id: 'near-area', type: 'fill', source: 'near', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ink, 'fill-opacity': 0.07 } });
+    map.addLayer({ id: 'near-line', type: 'line', source: 'near', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'line-color': ink, 'line-width': 1.5, 'line-opacity': 0.7 } });
+    map.addLayer({ id: 'near-dot', type: 'circle', source: 'near', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': ink, 'circle-stroke-width': 3, 'circle-stroke-color': this.theme === 'dark' ? '#1c2126' : '#fff' } });
+    this.drawNear();
     map.addSource('focus', { type: 'geojson', data: EMPTY });
     map.addLayer({
       id: 'clusters', type: 'symbol', source: 'places', filter: ['has', 'point_count'],
@@ -269,18 +330,32 @@ export class MapEngine {
     return (e.features?.[0]?.properties.key as string | undefined) ?? null;
   }
 
-  private tip(key: string | null) {
-    const p = key ? this.spots.get(key) : undefined;
-    this.cursor(!!p);
-    if (!p || this.picking) return void this.popup.remove();
-    // 店名来自外部数据，只用 textContent
-    const box = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = p.place.name;
-    const line = document.createElement('span');
-    line.textContent = p.place.summary;
-    box.append(name, line);
-    this.popup.setLngLat([p.lng, p.lat]).setDOMContent(box).addTo(this.map);
+  private hover(key: string | null) {
+    this.cursor(!!key);
+    this.on.hover(this.picking ? null : key);
+  }
+
+  setCard(key: string | null, pinned: boolean) {
+    this.carded = key;
+    this.pinned = pinned;
+    this.placeCard();
+  }
+
+  /** 内容读出来以后卡片会变高，要重新摆一次 */
+  private placeCard() {
+    const p = this.carded ? this.spots.get(this.carded) : undefined;
+    if (!p) return void this.popup.remove();
+    this.popup.setLngLat([p.lng, p.lat]);
+    if (!this.popup.isOpen()) this.popup.addTo(this.map);
+    if (!this.pinned) return;
+    // 卡片被搜索栏、抽屉或右边的按钮挡住时，把地图挪开一点
+    const outer = this.map.getContainer().getBoundingClientRect();
+    const c = this.card.getBoundingClientRect();
+    if (!c.height) return;
+    const { top, bottom } = this.padding;
+    const x = Math.min(0, c.left - outer.left - 12) || Math.max(0, c.right - outer.right + 60);
+    const y = Math.min(0, c.top - outer.top - top + 20) || Math.max(0, c.bottom - outer.bottom + bottom);
+    if (x || y) this.map.panBy([x, y], { duration: this.motion ? 300 : 0 });
   }
 
   private async expand(e: MapLayerMouseEvent) {

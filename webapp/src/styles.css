@@ -24,6 +24,9 @@
 }
 
 :root {
+  --glass-tint: #ffffff;
+  /* 底图几乎全白，先压暗再拉开对比，路才透得出来 */
+  --glass-filter: saturate(1.8) brightness(0.72) contrast(2);
   --surface: #ffffff;
   --sunken: #f0f2f4;
   --ink: #14191e;
@@ -33,6 +36,9 @@
   color-scheme: light;
 }
 [data-theme='dark'] {
+  --glass-tint: #2b333c;
+  /* 先提亮让路透出来，再封顶，压在白色图标上时字也看得清 */
+  --glass-filter: saturate(1.6) brightness(2) brightness(0.6);
   --surface: #171b20;
   --sunken: #232930;
   --ink: #eef1f4;
@@ -41,6 +47,18 @@
   --alarm: #ff8b80;
   color-scheme: dark;
 }
+
+/* 牌色的低饱和版本：小标签和历次结果的底色与字色 */
+.tone { background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone-ink); }
+.tone-closure { --tone: var(--color-red-card); --tone-ink: #8c2a22; }
+.tone-conditional_pass { --tone: #d99a00; --tone-ink: #654800; }
+.tone-pass { --tone: var(--color-green-card); --tone-ink: #14593a; }
+.tone-unknown { --tone: var(--color-gray-card); --tone-ink: #48525b; }
+[data-theme='dark'] .tone { background: color-mix(in srgb, var(--tone) 24%, transparent); }
+[data-theme='dark'] .tone-closure { --tone-ink: #f7b3ac; }
+[data-theme='dark'] .tone-conditional_pass { --tone-ink: #eccd82; }
+[data-theme='dark'] .tone-unknown { --tone-ink: #bac3cb; }
+[data-theme='dark'] .tone-pass { --tone: #2fa56a; --tone-ink: #9ad9b8; }
 
 html, body, #root { height: 100%; }
 body { overflow: hidden; background: var(--sunken); color: var(--ink); font-size: 14px; line-height: 1.5; line-break: strict; -webkit-font-smoothing: antialiased; }
@@ -60,10 +78,60 @@ button:disabled { cursor: default; }
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line), 0 10px 32px -10px rgb(10 16 22 / 0.28);
 }
+/* 毛玻璃：搜索栏、悬浮的搜索按钮和地图按钮共用。模糊不能太重，要隐约看得见下面的路和图标，才像玻璃；
+   底色薄了，所以里面的字都用接近正文的深色 */
+.glass, .maplibregl-map .maplibregl-ctrl-group, .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact {
+  --muted: #14191e;
+  --thick: 58%;
+  --thin: 46%;
+  --shine: rgb(255 255 255 / 0.95);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: none !important;
+  box-shadow: 0 0 0 1px rgb(20 25 30 / 0.2), 0 1px 2px rgb(10 16 22 / 0.2), 0 12px 28px -8px rgb(10 16 22 / 0.42) !important;
+}
+[data-theme='dark'] :is(.glass, .maplibregl-map .maplibregl-ctrl-group, .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact) {
+  --muted: #eef2f5;
+  --thick: 56%;
+  --thin: 46%;
+  --shine: rgb(255 255 255 / 0.42);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -8px rgb(0 0 0 / 0.75) !important;
+}
+/* 模糊层比控件大一圈再裁掉，不然边缘会漏出没模糊的字 */
+.glass::before, .maplibregl-ctrl-group::before, .maplibregl-ctrl-attrib.maplibregl-compact::before {
+  content: ''; position: absolute; inset: -24px; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--glass-tint) var(--thick), transparent) 24px, color-mix(in srgb, var(--glass-tint) var(--thin), transparent) calc(100% - 24px));
+  -webkit-backdrop-filter: blur(6px) var(--glass-filter);
+  backdrop-filter: blur(6px) var(--glass-filter);
+}
+/* 受光的亮边：上沿最亮，下沿有一点反光 */
+.glass::after, .maplibregl-ctrl-group::after, .maplibregl-ctrl-attrib.maplibregl-compact::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 1.5px 1px -0.5px var(--shine), inset 1px 0 1px -0.5px var(--shine), inset -1px 0 1px -0.5px var(--shine), inset 0 -1px 1px -0.5px var(--shine);
+}
+.glass .bg-sunken { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+@media (prefers-reduced-transparency: reduce) { .glass, .maplibregl-map .maplibregl-ctrl-group, .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { --thick: 100% !important; --thin: 100% !important; } }
 @utility tnum { font-variant-numeric: tabular-nums; }
 
-/* 抽屉往下收时会先高出一截，下面用同色补上，不露出地图 */
+/* 列表里的一行。底色画在圆角块上，四周留一点空，不碰分隔线；选中时加深并描边 */
+.row { position: relative; isolation: isolate; outline: none; }
+.row::before { content: ''; position: absolute; inset: 4px 6px; z-index: -1; border-radius: 12px; transition: background-color 150ms var(--ease), box-shadow 150ms var(--ease); }
+.row:hover::before, .row:focus::before { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.row[aria-current='true']::before { background: color-mix(in srgb, var(--ink) 9%, transparent); box-shadow: inset 0 0 0 1.5px var(--ink), 0 4px 12px -6px rgb(10 16 22 / 0.4); }
+.row:focus-visible::before { box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* 手机抽屉：位置由 Base UI 给的两个变量决定，拖动时跟手，松手后滑到停的那一档 */
+.sheet { transform: translateY(calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y))); will-change: transform; }
+.sheet[data-settled] { transition: transform 300ms var(--ease); }
+.sheet[data-swiping] { transition: none; user-select: none; -webkit-user-select: none; }
+/* 往上拉过头时，下面用同色补上，不露出地图 */
 .sheet::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100vh; background: var(--surface); }
+/* 没拉满时，手指在哪里上下划都是拖抽屉，列表先不滚；横向滚动不受影响 */
+.sheet:not([data-full]), .sheet:not([data-full]) * { touch-action: pan-x; }
+.sheet:not([data-full]) .scroller { overflow-y: hidden; }
+/* 屏幕外的那一截补成空白，最后几行也能滚到看得见的地方 */
+.sheet .scroller::after { content: ''; display: block; height: var(--below); }
 
 .scroller { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
@@ -73,24 +141,35 @@ button:disabled { cursor: default; }
 @keyframes fade { from { opacity: 0; } }
 .rise { animation: rise 300ms var(--ease); }
 .fade { animation: fade 150ms var(--ease); }
+.list-panel { transition: transform 300ms var(--ease), visibility 300ms; }
+/* 收起时只是移出去，不卸载，滚动位置还在 */
+.list-panel.shut { visibility: hidden; transform: translateX(calc(-100% - 24px)); }
 .enter { animation: slide-in 300ms var(--ease); }
 .skeleton { background: var(--sunken); border-radius: 8px; animation: shimmer 1.2s ease-in-out infinite; }
 
 /* 地图控件跟着页面主题走 */
 .maplibregl-map { font: inherit; }
-.maplibregl-ctrl-group { background: var(--surface) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 6px 18px -8px rgb(10 16 22 / 0.3) !important; }
-.maplibregl-ctrl-group button { width: 36px; height: 36px; }
-.maplibregl-ctrl-group button + button { border-top-color: var(--line) !important; }
-.maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--muted) !important; font-size: 11px; }
+.maplibregl-ctrl-group { border-radius: 12px !important; }
+.maplibregl-map .maplibregl-ctrl-group button { width: 40px; height: 40px; background-color: transparent; }
+.maplibregl-map .maplibregl-ctrl-group button:hover, .float-button:hover { background-color: color-mix(in srgb, var(--ink) 9%, transparent); }
+.maplibregl-ctrl-group button + button { border-top-color: color-mix(in srgb, var(--ink) 20%, transparent) !important; }
+.maplibregl-ctrl-attrib { color: var(--muted) !important; font-size: 11px; }
 .maplibregl-ctrl-attrib a { color: inherit !important; }
+/* ⓘ 和上面的缩放、定位按钮同宽、同间距、同一条中线。展开时向左伸长，图标不动 */
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { margin: 0 10px 10px; padding: 0 40px 0 0; min-height: 40px; line-height: 40px; border-radius: 12px; }
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding-left: 12px; }
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button.maplibregl-ctrl-attrib-button { width: 40px; height: 40px; background-color: transparent !important; background-position: center; background-repeat: no-repeat; opacity: 1; }
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus:not(:focus-visible) { box-shadow: none; }
 [data-theme='dark'] .maplibregl-ctrl-icon, [data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+/* 右上角的搜索和设置，和右下角的地图按钮对齐成一列 */
+.float-spot { position: absolute; z-index: 20; top: 12px; right: calc(10px + var(--map-right, 0px)); transition: right 300ms var(--ease); }
+@media (max-width: 767px) { .float-spot { top: 8px; } .float-spot.under-bar { top: 68px; } }
 .maplibregl-ctrl-bottom-right { transition: transform 300ms var(--ease); transform: translate(calc(-1 * var(--map-right, 0px)), calc(-1 * var(--map-bottom, 0px))); }
-.pin-tip { pointer-events: none; }
-.pin-tip .maplibregl-popup-content { background: var(--ink); color: var(--surface); border-radius: 10px; padding: 8px 12px; box-shadow: none; }
-.pin-tip .maplibregl-popup-tip { display: none; }
-.pin-tip strong, .pin-tip span { display: block; }
-.pin-tip strong { font-weight: 600; }
-.pin-tip span { font-size: 12px; opacity: 0.8; }
+/* MapLibre 自己的样式后加载，字体要写明 */
+.maplibregl-map .pin-card { z-index: 3; font: 400 14px/1.5 var(--font-sans); }
+.pin-card:not(:has(button)) { pointer-events: none; }
+.pin-card .maplibregl-popup-content { background: none; padding: 0; box-shadow: none; }
+.pin-card .maplibregl-popup-tip { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
