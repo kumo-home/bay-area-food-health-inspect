@@ -12,7 +12,7 @@ export function Filters({ changed, children }: { changed: number; children: Reac
         {changed > 0 && <span className="-mr-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-xs font-semibold text-surface">{changed}</span>}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} collisionPadding={12} className="floating z-50 w-72 space-y-3 rounded-2xl p-4">{children}</Popover.Content>
+        <Popover.Content align="end" sideOffset={8} collisionPadding={12} className="floating scroller z-50 max-h-[var(--radix-popover-content-available-height)] w-72 space-y-3 rounded-2xl p-4">{children}</Popover.Content>
       </Popover.Portal>
     </Popover.Root>
   );

@@ -51,6 +51,7 @@ const sum = (kind: Kind) => ['+', ['case', ['==', ['get', 'kind'], kind], 1, 0]]
 export class MapEngine {
   private map: MapLibre;
   private data = EMPTY;
+  private places: Place[] = [];
   private spots = new Map<string, { place: Place; lng: number; lat: number }>();
   private selected: string | null = null;
   private hovered: string | null = null;
@@ -175,6 +176,9 @@ export class MapEngine {
   }
 
   setPlaces(places: Place[]) {
+    // 连续输入时可能命中完全相同的店。顺序和内容没变就不必让地图重新聚合。
+    if (this.places.length === places.length && places.every((p, i) => p === this.places[i])) return;
+    this.places = places;
     const points = spread(places);
     this.spots = new Map(points.map((p) => [p.place.key, p]));
     this.data = {
@@ -182,7 +186,8 @@ export class MapEngine {
       features: points.map(({ place, lng, lat }) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [lng, lat] },
-        properties: { key: place.key, kind: place.kind, icon: pinId(place), order: ORDER[place.kind] - (place.passedOn ? 4 : 0) },
+        // 绿圈在聚合里也算通过，单店仍保留当时的牌色和分数。
+        properties: { key: place.key, kind: place.passedOn ? 'pass' : place.kind, icon: pinId(place), order: ORDER[place.kind] - (place.passedOn ? 4 : 0) },
       })),
     };
     this.source('places')?.setData(this.data);
@@ -192,6 +197,7 @@ export class MapEngine {
   }
 
   setFocus(selected: string | null, hovered: string | null) {
+    if (this.waiting !== selected) this.waiting = null;
     this.selected = selected;
     this.hovered = hovered;
     this.drawFocus();
@@ -222,6 +228,7 @@ export class MapEngine {
 
   setPadding(padding: Padding) {
     this.padding = padding;
+    this.reportBounds();
   }
 
   show(key: string) {

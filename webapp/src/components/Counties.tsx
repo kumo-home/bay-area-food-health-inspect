@@ -1,14 +1,18 @@
-import { IconInfoCircle, IconRefresh, IconX } from '@tabler/icons-react';
+import { IconChevronRight, IconRefresh, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { Popover } from 'radix-ui';
 import { formatDate, label, windowStart } from '../lib/places';
 import type { County, RecentState } from '../lib/types';
-import { Count, IconButton, Mark, Out } from './ui';
+import { IconButton, Mark, Out } from './ui';
 import { t } from '../lib/lang';
 import { serverText } from '../lib/server-text';
 
 /** 2026-12-03 -> 12/2026 */
-export const monthYear = (date: string) => date.replace(/^(\d{4})-(\d\d).*/, '$2/$1');
+const monthYear = (date: string) => date.replace(/^(\d{4})-(\d\d).*/, '$2/$1');
+
+const snapshotTime = (seconds: number) => new Date(seconds * 1000).toLocaleString(t('zh-CN', 'en-US'), {
+  timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'short',
+});
 
 export type CountyStates = Record<string, RecentState>;
 
@@ -17,20 +21,39 @@ export function countyStatus(state: RecentState | undefined, days: number | null
   if (state.phase === 'error' && state.outdated) return { text: t('要重启', 'Restart'), more: t('电脑上的 server.py 还是旧版，不支持不限时间。请重启它，再刷新页面。', 'server.py on the computer is an old version without all-time history. Restart it, then reload this page.') };
   if (state.phase === 'error') return { text: t('没连上', 'Failed'), more: t('官方来源这次没有返回数据，列表里缺这个县。', 'The official source returned no data this time, so this county is missing from the list.') };
   const { data } = state;
-  const saved = data.saved_at && new Date(data.saved_at * 1000).toLocaleString(t('zh-CN', 'en-US'), { dateStyle: 'medium', timeStyle: 'short' });
   const more = [
-    data.refresh_failed && t(`这次没更新成功，显示的是 ${saved ?? '之前'} 保存的数据。`, `The update failed. Showing data saved ${saved ?? 'earlier'}.`),
+    data.refresh_failed && t('刷新失败，数据可能过期。', 'Refresh failed. Data may be out of date.'),
+    state.refreshing && t('正在更新。', 'Refreshing.'),
     data.truncated && t('数量太多，没有列全。', 'Too many results, so the list is not complete.'),
     data.later_checked === false && t('这次没查到后续检查，已通过的店可能没有标出来。', 'Later inspections could not be checked, so some places that have since passed may not be marked.'),
   ].filter(Boolean).join(t('', ' '));
-  const last = formatDate(data.latest_inspection_date);
-  if (days === null && data.latest_inspection_date && data.latest_inspection_date < windowStart(30)) {
-    return { text: '', more: t(`公开数据停在 ${last}，之后的情况不知道。${more}`, `Public data stops at ${last}. Nothing is known after that. ${more}`) };
-  }
   if (data.latest_inspection_date && data.latest_inspection_date < windowStart(days)) {
-    return { text: t('停更', 'Stopped'), more: t(`公开数据停在 ${last}。这段时间没有数据，不等于没有问题。${more}`, `Public data stops at ${last}. No data for this period does not mean no problems. ${more}`), stopped: true };
+    const last = formatDate(data.latest_inspection_date);
+    return { text: t('无数据', 'No data'), more: t(`公开数据停在 ${last}。这段时间没有数据，不等于没有问题。${more}`, `Public data stops at ${last}. No data for this period does not mean no problems. ${more}`), stopped: true };
   }
   return { text: '', more };
+}
+
+/** 列表上直接显示覆盖限制。来源日期与本站保存时间不能混用。 */
+export function Coverage({ counties, states, value, days }: Pick<ChipsProps, 'counties' | 'states' | 'value' | 'days'>) {
+  const notes: string[] = [];
+  const since = windowStart(days);
+  const delayed = windowStart(7);
+  let lateStart = '';
+  for (const c of counties) {
+    if (!c.recent || (value && c.id !== value)) continue;
+    const name = c.name.replace(/ County$/, '');
+    const state = states[c.id];
+    if (state?.phase === 'error') notes.push(name + t(' 加载失败', ' unavailable'));
+    if (state?.phase !== 'ready') continue;
+    const { latest_inspection_date: last, truncated, refresh_failed } = state.data;
+    if (last && last < delayed) notes.push(name + t(` 截至 ${formatDate(last)}`, ` through ${formatDate(last)}`));
+    if (since && state.data.since > since && state.data.since > lateStart) lateStart = state.data.since;
+    if (c.id === 'san_mateo') notes.push(name + t(' 仅最新牌色', ' latest only'));
+    if (refresh_failed || truncated) notes.push(name + (refresh_failed ? t(' 刷新失败', ' refresh failed') : t(' 名单不全', ' incomplete')));
+  }
+  if (lateStart) notes.push(t(`部分数据从 ${formatDate(lateStart)} 起`, `Some data starts ${formatDate(lateStart)}`));
+  return notes.length ? <p className="text-[13px] leading-5 text-muted">{notes.join(' · ')}</p> : null;
 }
 
 interface ChipsProps {
@@ -51,18 +74,18 @@ export function CountyChips({ counties, states, counts, days, value, onChange, o
         const { text, stopped, busy } = countyStatus(states[c.id], days);
         const on = value === c.id;
         return (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={on}
-            title={failed ? t('点击重试', 'Click to retry') : undefined}
-            onClick={() => (failed ? onRetry(c.id) : onChange(on ? null : c.id))}
-            className={clsx('inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[13px] whitespace-nowrap transition-colors', on ? 'border-ink bg-ink text-surface' : 'border-line hover:border-muted', stopped && !on && 'border-dashed text-muted')}
-          >
-            {c.name.replace(/ County$/, '')}
-            <span className={clsx('font-semibold', failed && 'text-alarm', busy && 'font-normal')}>{text || <Count value={counts[c.id] ?? 0} />}</span>
-            {failed && <IconRefresh size={16} />}
-          </button>
+          <div key={c.id} className="inline-flex items-center">
+            <button
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? null : c.id)}
+              className={clsx('inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border px-3 text-[13px] whitespace-nowrap transition-colors', on ? 'border-ink bg-ink text-surface' : 'border-line hover:border-muted', stopped && !on && 'border-dashed text-muted')}
+            >
+              {c.name.replace(/ County$/, '')}
+              <span className={clsx('font-semibold', failed && !on && 'text-alarm', busy && 'font-normal')}>{text || (counts[c.id] ?? 0)}</span>
+            </button>
+            {failed && <IconButton label={t(`重试 ${c.name}`, `Retry ${c.name}`)} onClick={() => onRetry(c.id)}><IconRefresh size={16} /></IconButton>}
+          </div>
         );
       })}
     </div>
@@ -87,7 +110,10 @@ export function AllTimeNote({ counties, states }: { counties: County[]; states: 
   );
 }
 
+const group = <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full border-2 border-green-card border-r-yellow-card text-xs font-bold">×8</span>;
+
 const legend = () => [
+  [group, t('×8 表示区域内有 8 家店。外圈按家数分色，后续通过的计入绿色。', '×8 groups eight places. The ring shows their results by count, including later passes in green.')],
   [<Mark key="a" small kind="closure" />, label('closure')],
   [<Mark key="b" small kind="conditional_pass" />, label('conditional_pass')],
   [<Mark key="c" small kind="pass" />, label('pass')],
@@ -98,23 +124,43 @@ const legend = () => [
   [<Mark key="h" small kind="pass" badge="≈86" guess />, t('≈ 虚线：估算分，非官方，只供粗略比较', '≈ dashed: unofficial estimate, for rough comparison only')],
 ] as const;
 
-export function DataNotes({ counties, states, days }: { counties: County[]; states: CountyStates; days: number | null }) {
+export function DataNotes({ counties, states, days, latest }: { counties: County[]; states: CountyStates; days: number | null; latest: CountyStates }) {
   return (
     <Popover.Root>
-      <Popover.Trigger asChild><IconButton label={t('图例和数据说明', 'Legend and data notes')}><IconInfoCircle size={20} /></IconButton></Popover.Trigger>
+      <Popover.Trigger className="flex min-h-9 w-full items-center gap-2 rounded-lg text-[13px] hover:bg-sunken">
+        {group}{t('区域家数', 'Places')}
+        <span className="ml-1 flex items-center gap-1.5"><Mark small kind="conditional_pass" badge="76" />{t('单店分数', 'Score')}</span>
+        <span className="ml-auto flex items-center font-semibold">{t('图例与数据', 'Legend & data')}<IconChevronRight size={16} /></span>
+      </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content collisionPadding={12} sideOffset={8} align="start" className="floating scroller z-50 max-h-[min(640px,var(--radix-popover-content-available-height))] w-[min(380px,calc(100vw-24px))] rounded-2xl p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold">{t('图例', 'Legend')}</h2>
             <Popover.Close asChild><IconButton label={t('关闭', 'Close')} className="-my-1 -mr-2"><IconX size={20} /></IconButton></Popover.Close>
           </div>
-          <ul className="mt-2 space-y-3 text-[13px]">{legend().map(([mark, text]) => <li key={text} className="flex items-center gap-3"><span className="flex w-9 justify-center">{mark}</span>{text}</li>)}</ul>
+          <ul className="mt-2 space-y-3 text-sm">{legend().map(([mark, text]) => <li key={text} className="flex items-center gap-3"><span className="flex w-9 shrink-0 justify-center">{mark}</span>{text}</li>)}</ul>
           <h2 className="mt-6 text-base font-bold">{t('各县数据', 'Data by county')}</h2>
-          <p className="mt-1 text-[13px] text-muted">{t('各县规则不同，不能放在一起比分数。', 'Counties use different rules, so scores cannot be compared across counties.')}</p>
+          <p className="mt-1 text-sm text-muted">{t('各县评分规则不同。本站保存时间按湾区时间显示，与官方检查日期分开列出。', 'Scoring differs by county. Snapshots use Pacific time and are separate from inspection dates.')}</p>
+          {days === null && <div className="mt-3"><AllTimeNote counties={counties} states={states} /></div>}
           <ul className="mt-1 divide-y divide-line text-[13px]">
             {counties.map((c) => {
               const { more } = c.recent ? countyStatus(states[c.id], days) : { more: t('只能单店查，所以不在近期列表里。', 'Single lookups only, so it is not in the recent list.') };
-              return <li key={c.id} className="space-y-1 py-3"><h3 className="text-sm font-semibold">{c.name}</h3>{more && <p>{more}</p>}<p className="text-muted">{serverText(c.note)}</p><Out href={c.portal}>{t('官方查询页', 'Official search page')}</Out></li>;
+              const s = states[c.id];
+              const r = latest[c.id];
+              const data = s?.phase === 'ready' ? s.data : null;
+              const recent = r?.phase === 'ready' ? r.data : null;
+              const last = recent?.latest_inspection_date ?? data?.latest_inspection_date;
+              return (
+                <li key={c.id} className="space-y-1 py-3">
+                  <h3 className="text-sm font-semibold">{c.name}</h3>
+                  {last && <p>{t('官方最新检查日期', 'Latest official inspection')} · {last}</p>}
+                  {recent?.saved_at && <p>{t('近期名单保存于', 'Recent snapshot')} {snapshotTime(recent.saved_at)}</p>}
+                  {days === null && data?.saved_at && <p>{t('历史名单保存于', 'History snapshot')} {snapshotTime(data.saved_at)}</p>}
+                  {more && <p>{more}</p>}
+                  <p className="text-muted">{serverText(c.note)}</p>
+                  <Out href={c.portal}>{t('官方查询页', 'Official search page')}</Out>
+                </li>
+              );
             })}
           </ul>
         </Popover.Content>

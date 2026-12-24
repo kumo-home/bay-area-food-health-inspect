@@ -1,11 +1,12 @@
 import { IconAlertTriangleFilled, IconArrowLeft, IconExternalLink, IconFileText, IconMapPin, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { getHealth } from '../lib/api';
 import { estimateText, formatDate, fullAddress, label, points, readable, short } from '../lib/places';
+import { googleMaps } from '../lib/open-in';
 import type { County, Health, Inspection, Kind, Place, Violation } from '../lib/types';
-import { monthYear } from './Counties';
+import { ShareMenu } from './ShareMenu';
 import { Button, CARD, GradeTag, IconButton, Out, Tag } from './ui';
 import { count, lang, t } from '../lib/lang';
 import { REDACTED, serverText } from '../lib/server-text';
@@ -26,9 +27,9 @@ const big = (kind: Kind): [string, string] => ({
 function Estimated({ i, onCard }: { i: Inspection; onCard?: boolean }) {
   const e = i.estimate;
   if (!e) return null;
-  if (e.score == null) return onCard ? null : <p className="mt-1 text-[13px] text-muted">{t('无估算分：', 'No estimate: ')}{serverText(e.reason ?? '')}</p>;
+  if (e.score == null) return onCard ? null : <p className="mt-2 text-sm text-ink/85">{t('无估算分：', 'No estimate: ')}{serverText(e.reason ?? '')}</p>;
   return (
-    <p className={clsx('text-[13px]', !onCard && 'mt-1 text-muted')}>
+    <p className={clsx('text-sm', !onCard && 'mt-2 rounded-lg bg-sunken px-3 py-2 text-ink/85')}>
       <b>{t('估算', 'Estimate')} {estimateText(e)}</b> {t('非官方。', 'Unofficial. ')}
       {!onCard && (e.basis === 'marked' ? t('按记录里标明的严重违规，套用 Santa Clara 的扣分规则。', 'Santa Clara’s deductions applied to the major violations marked in the record.') : t('县里没标哪条严重，按违规类别和牌色推算。', 'The county does not mark major violations, so this is inferred from violation categories and placard color.'))}
     </p>
@@ -72,7 +73,7 @@ function Clamped({ text, all = false, children }: { text: string; all?: boolean;
   const [open, setOpen] = useState(false);
   const long = !all && text.length > 120;
   return (
-    <div className="mt-0.5 text-[13px] text-muted">
+    <div className="mt-1 text-sm leading-relaxed text-ink/85">
       <p lang={isChinese(text) ? undefined : 'en'} className={long && !open ? 'line-clamp-2' : 'whitespace-pre-line'}>{text}</p>
       <div className="flex flex-wrap gap-x-4 empty:hidden">
         {long && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={LINK}>{open ? t('收起', 'Show less') : t('全文', 'Full text')}</button>}
@@ -91,7 +92,7 @@ function Finding({ text, children }: { text: string; children?: ReactNode }) {
   const long = parts.length > 3 || parts.some((s) => s.text.length > (s.kind === 'found' ? 200 : 110));
   const shown = open ? parts : parts.slice(0, 3);
   return (
-    <div className="mt-2 space-y-2 text-[13px] text-muted">
+    <div className="mt-2 space-y-2 text-sm leading-relaxed text-ink/85">
       {shown.map((s, n) => (
         <p key={n} lang={isChinese(s.text) ? undefined : 'en'} className={clsx(s.kind === 'found' && 'text-sm text-ink', long && !open ? (s.kind === 'found' ? 'line-clamp-4' : 'line-clamp-2') : 'whitespace-pre-line')}>
           {s.kind === 'found' ? highlight(s.text).map((p, k) => (p.tone ? <b key={k} className={clsx('font-semibold', p.tone === 'issue' ? 'note-issue' : 'note-measure')}>{p.text}</b> : p.text))
@@ -132,7 +133,7 @@ function Note({ text, all }: { text: string; all?: boolean }) {
           : <a href={googleLink(text)} target="_blank" rel="noreferrer" className={LINK}>用 Google 翻译打开</a>}
         {failed && <span role="status">浏览器没有翻译成功</span>}
       </>)}
-      {shown && <div className="mt-1 rounded-lg bg-sunken px-3 py-2 text-[13px]"><p className="whitespace-pre-line">{zh}</p><p className="mt-1 text-xs text-muted">浏览器机器翻译，可能不准</p></div>}
+      {shown && <div className="mt-1 rounded-lg bg-sunken px-3 py-2 text-sm"><p className="whitespace-pre-line">{zh}</p><p className="mt-1 text-xs text-muted">浏览器机器翻译，可能不准</p></div>}
     </>
   );
 }
@@ -153,21 +154,29 @@ function ViolationRow({ v }: { v: Violation }) {
 /** 有的县检查类型全是大写（ROUTINE INSPECTION），改成句首大写 */
 const sentence = (s: string) => (/\p{Ll}/u.test(s) ? s : s.charAt(0) + s.slice(1).toLowerCase());
 
-function InspectionRow({ i }: { i: Inspection }) {
+const inspectionType = (type: string) => lang() === 'zh' ? zhType(type) : sentence(type);
+
+function goToInspection(id: string) {
+  const row = document.getElementById(id);
+  row?.focus({ preventScroll: true });
+  row?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
+
+function InspectionRow({ i, id }: { i: Inspection; id: string }) {
   const list = i.violations && [...i.violations].sort((a, b) => Number(!!b.critical) - Number(!!a.critical));
   return (
-    <section id={`i-${i.inspection_id}`} className="scroll-mt-4 border-t border-line py-4">
-      <h3 className="flex items-center gap-2 font-semibold">
+    <section id={id} tabIndex={-1} aria-labelledby={id + '-heading'} className="scroll-mt-4 border-t border-line py-4">
+      <h3 id={id + '-heading'} className="flex flex-wrap items-center gap-2 font-semibold">
         <span>{formatDate(i.date)}</span>
         <GradeTag kind={i.result}>{label(i.result)}</GradeTag>
         {i.score != null && <span>{points(i.score)}</span>}
       </h3>
-      {i.type && <p className="mt-1 text-[13px] text-muted">{lang() === 'zh' ? zhType(i.type) : sentence(i.type)}</p>}
+      {i.type && <p className="mt-1 text-sm text-muted">{inspectionType(i.type)}</p>}
       <Estimated i={i} />
       {!list ? <p className="mt-2 text-muted">{t('违规明细暂时读不到。', 'Violation details are not available right now.')}</p>
         : list.length ? <><h4 className="mt-3 font-semibold">{t(`${list.length} 项要求未达标`, `${count(list.length, 'requirement')} not met`)}</h4><ul className="divide-y divide-line">{list.map((v, n) => <ViolationRow key={n} v={v} />)}</ul></>
           : <p className="mt-2 text-muted">{t('没有列出违规。', 'No violations listed.')}</p>}
-      {i.comment && <details className="mt-3 text-[13px]"><summary className="cursor-pointer text-muted hover:text-ink">{t('检查员备注', 'Inspector’s notes')}</summary><Note text={i.comment} all /></details>}
+      {i.comment && <details className="mt-3 text-sm"><summary className="cursor-pointer text-ink/85 hover:text-ink">{t('检查员备注', 'Inspector’s notes')}</summary><Note text={i.comment} all /></details>}
       <Out href={i.report_url} className="mt-3 text-[13px]"><IconFileText size={16} />{t('官方报告 PDF', 'Official report (PDF)')}</Out>
     </section>
   );
@@ -205,6 +214,7 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const close = useRef<HTMLButtonElement>(null);
+  const prefix = useId();
   const { id } = place;
 
   useEffect(() => {
@@ -215,22 +225,26 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
     return () => { live = false; };
   }, [id, attempt]);
 
-  useEffect(() => { close.current?.focus({ preventScroll: true }); }, [place.key]);
+  // 直接从链接打开时用户还没碰过页面，这时移动焦点会在返回按钮上画出一个黑框
+  useEffect(() => { if (navigator.userActivation?.hasBeenActive !== false) close.current?.focus({ preventScroll: true }); }, [place.key]);
 
   const list = (health?.inspections ?? []).map((i) => (estimates ? i : { ...i, estimate: null }));
   const official = health?.restaurant?.name;
+  const address = health?.restaurant?.address?.trim();
+  const sameAddress = !address || (place.where.toLowerCase() + ',').startsWith(address.toLowerCase() + ',');
+  const showRegistration = official && (!sameAddress || official.trim().toLowerCase() !== place.name.trim().toLowerCase());
   const where = [fullAddress(place, health), !sheet && county && !place.where.includes(county.name) && county.name.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${fullAddress(place, health).replace('\u00a0', ' ')}`)}`;
+  const plainAddress = fullAddress(place, health).replaceAll('\u00a0', ' ');
   // 链接和来源说明：电脑上在记录前面，手机上放到最后
   const about = (
     <>
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
-        <Out href={maps}><IconMapPin size={16} />Google Maps</Out>
+        <Out href={googleMaps(place.name, plainAddress)}><IconMapPin size={16} />Google Maps</Out>
         {(health?.source_links ?? []).filter((s) => s.kind !== 'official_pdf').map((s) => <Out key={s.url} href={s.url}><IconExternalLink size={16} />{linkText(s.kind)}</Out>)}
         {(!id || error) && <Out href={place.link}><IconExternalLink size={16} />{t('官方查询页', 'Official search page')}</Out>}
       </div>
-      <div className="mt-4 space-y-2 text-[13px] text-muted empty:hidden">
-        {official && official !== place.name && <p>{t('官方登记名：', 'Registered as: ')}{official}{health.restaurant?.address && `${t('，', ', ')}${health.restaurant.address}`}</p>}
+      <div className="mt-4 space-y-2 text-sm text-ink/85 empty:hidden">
+        {showRegistration && <p>{t('官方登记名：', 'Registered as: ')}{official}{address && `${t('，', ', ')}${address}`}</p>}
         {!sheet && place.warning && id && <p>{place.warning}</p>}
         {county && <p>{serverText(county.note)}</p>}
       </div>
@@ -241,9 +255,11 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
       <header className={clsx('flex items-start gap-2 px-4', sheet ? 'pb-2' : 'pt-4 pb-3')}>
         {sheet && <IconButton ref={close} label={t('返回列表', 'Back to list')} onClick={(e) => onClose(e.detail === 0)} className="-mt-1 -ml-2"><IconArrowLeft size={20} /></IconButton>}
         <div className="min-w-0 flex-1">
-          <h2 className={clsx('text-xl leading-snug font-bold text-balance', !sheet && 'pt-1')}>{place.name}</h2>
-          <p className="mt-0.5 text-[13px] text-muted">{where}{place.approx && t(' · 位置按地址估算', ' · Location estimated from the address')}</p>
+          {/* 手机上长按时一次选中整个店名或整条地址，用系统自带的“拷贝”。抽屉在有选中文字时不会跟着手指动 */}
+          <h2 className={clsx('text-xl leading-snug font-bold text-balance', sheet ? 'select-all' : 'pt-1')}>{place.name}</h2>
+          <p className="mt-1 text-sm text-ink/85"><span className={sheet ? 'select-all' : undefined}>{where}</span>{place.approx && t(' · 位置按地址估算', ' · Location estimated from the address')}</p>
         </div>
+        {sheet && <ShareMenu place={place} address={plainAddress} />}
         {!sheet && <IconButton ref={close} label={t('关闭', 'Close')} onClick={(e) => onClose(e.detail === 0)} className="-mr-2"><IconX size={20} /></IconButton>}
       </header>
       <div className="scroller min-h-0 flex-1 px-4 pb-6">
@@ -256,11 +272,13 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
 
         {list.length > 1 && (
           <ol aria-label={t('历次结果，从新到旧', 'Results, newest first')} className={clsx('-mx-0.5 flex gap-2 overflow-x-auto p-0.5 pb-1', sheet ? 'mt-2' : 'mt-3')}>
-            {list.map((i) => (
-              <li key={i.inspection_id} className="min-w-16 flex-1">
-                <button type="button" onClick={() => document.getElementById(`i-${i.inspection_id}`)?.scrollIntoView({ behavior: 'smooth' })} className={clsx('tone w-full rounded-lg px-1 py-1 transition-opacity hover:opacity-80', `tone-${i.result}`)}>
-                  <span className="block text-[13px] font-semibold">{i.score ?? short(i.result)}</span>
-                  <span className="block text-xs">{(i.date && monthYear(i.date)) ?? t('不明', 'Unknown')}</span>
+            {list.map((i, n) => (
+              <li key={i.inspection_id} className="min-w-24 flex-1">
+                <button type="button" aria-controls={prefix + n}
+                  aria-label={[i.date ?? formatDate(null), i.type && inspectionType(i.type), label(i.result), i.score != null && points(i.score)].filter(Boolean).join(' · ')}
+                  onClick={() => goToInspection(prefix + n)} className={clsx('tone w-full rounded-lg px-1 py-1.5 transition-opacity hover:opacity-80', `tone-${i.result}`)}>
+                  <span className="block text-[13px] font-semibold">{short(i.result)}{i.score != null && t(` ${i.score} 分`, ` ${i.score}/100`)}</span>
+                  <span className="block text-[13px]">{i.date ?? formatDate(null)}</span>
                 </button>
               </li>
             ))}
@@ -273,7 +291,7 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
         {list.length > 0 && (
           <div className={sheet ? 'mt-3' : 'mt-5'}>
             <h3 className={sheet ? 'sr-only' : 'pb-3 text-base font-bold'}>{t('检查记录', 'Inspections')}</h3>
-            {list.map((i) => <InspectionRow key={i.inspection_id} i={i} />)}
+            {list.map((i, n) => <InspectionRow key={i.inspection_id} id={prefix + n} i={i} />)}
             <p className="border-t border-line pt-4 text-[13px] text-muted">{t('检查记录只反映当时的情况，不代表现在的状况。', 'Inspections describe that visit only, not conditions today.')}{lang() === 'zh' && '违规标题的中文是本站翻译的，以英文原文为准。'}</p>
           </div>
         )}

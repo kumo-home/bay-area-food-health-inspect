@@ -12,13 +12,20 @@ export const short = (kind: Kind) => ({ closure: t('红牌', 'Red'), conditional
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const pacific = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** 检查日期是湾区的日历日。取出年月日再运算，避免设备时区或夏令时改变日期。 */
+export function bayToday(now = new Date()): Date {
+  const parts = Object.fromEntries(pacific.formatToParts(now).map(({ type, value }) => [type, value]));
+  return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day), 12);
+}
 
 /** days 为 null 时不限时间 */
-export function windowStart(days: number | null, today = new Date()): string {
+export function windowStart(days: number | null, today = bayToday()): string {
   return days === null ? '' : iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() - days + 1));
 }
 
-export function formatDate(date: string | null | undefined, today = new Date()): string {
+export function formatDate(date: string | null | undefined, today = bayToday()): string {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date ?? '');
   if (!m) return t('日期不明', 'Date unknown');
   const thisYear = Number(m[1]) === today.getFullYear();
@@ -78,21 +85,25 @@ export function mergeHistory(recent: RecentResponse | null, all: RecentResponse 
   return [...out.values()];
 }
 
+/** 后续检查：不限、之后已通过、还没见到通过记录 */
+export type Later = 'all' | 'passed' | 'open';
+
 export interface RecentFilter {
   days: number | null;
   closureOnly: boolean;
-  hidePassed: boolean;
+  later: Later;
 }
 
-export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = new Date()): Place[] {
+export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = bayToday()): Place[] {
   const since = windowStart(filter.days, today);
   const out: { place: Place; date: string }[] = [];
   for (const it of items) {
     const events = it.events.filter((e) => (e.date ?? '') >= since);
     const top = events[0];
     if (!top) continue;
-    if (filter.closureOnly && !events.some((e) => e.result === 'closure')) continue;
-    if (filter.hidePassed && it.passed_on) continue;
+    const closure = filter.closureOnly && events.find((e) => e.result === 'closure');
+    if (filter.closureOnly && !closure) continue;
+    if (filter.later !== 'all' && (filter.later === 'passed') !== !!it.passed_on) continue;
     out.push({
       date: top.date ?? '',
       place: {
@@ -112,7 +123,8 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
         past: false,
         tag: short(top.result),
         summary: [formatDate(top.date, today), top.score == null ? '' : points(top.score)].filter(Boolean).join(' · '),
-        extra: events.length > 1 ? t(`${filter.days === null ? '' : '这段时间'}共 ${events.length} 次黄/红牌`, `${events.length} yellow/red results${filter.days === null ? '' : ' in this period'}`) : '',
+        extra: closure && closure !== top ? t(`${formatDate(closure.date, today)} 曾关停`, `Closed on ${formatDate(closure.date, today)}`)
+          : events.length > 1 ? t(`${filter.days === null ? '' : '这段时间'}共 ${events.length} 次黄/红牌`, `${events.length} yellow/red results${filter.days === null ? '' : ' in this period'}`) : '',
         warning: it.lat == null ? t('没有坐标，只在列表里显示', 'No coordinates, shown in the list only') : '',
         link: it.link,
         candidates: [],
@@ -120,6 +132,37 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
     });
   }
   return out.sort((a, b) => b.date.localeCompare(a.date)).map((x) => x.place);
+}
+
+/** 分享链接里的店可能不在当前名单里（比如最近都是绿牌），用它自己的检查记录拼出一家店。查不到时为 null */
+export function linkedPlace(id: string, h: Health, today = bayToday()): Place | null {
+  const r = h.restaurant;
+  if (!r?.name) return null;
+  const last = h.inspections[0];
+  const { latitude: lat, longitude: lng } = r;
+  const located = !!lat && !!lng;
+  return {
+    key: id,
+    id,
+    name: readable(r.name),
+    where: [r.address, r.city].map((x) => readable(x?.trim() ?? '')).filter(Boolean).join(', '),
+    zip: zip5(r.postal_code),
+    county: r.county ?? '',
+    lat: located ? lat : null,
+    lng: located ? lng : null,
+    approx: false,
+    kind: last?.result ?? 'unknown',
+    badge: last?.score == null ? '' : String(Math.round(last.score)),
+    guess: false,
+    passedOn: null,
+    past: last?.result === 'pass' && h.inspections.some((i) => i.result === 'closure' || i.result === 'conditional_pass'),
+    tag: last ? short(last.result) : '',
+    summary: last ? [formatDate(last.date, today), last.score == null ? '' : points(last.score)].filter(Boolean).join(' · ') : t('没有检查记录。', 'No inspections on record.'),
+    extra: '',
+    warning: located ? '' : t('官方没有给出坐标，地图上不显示', 'No official coordinates, so it is not on the map'),
+    link: h.source_links[0]?.url ?? '',
+    candidates: [],
+  };
 }
 
 const FAILED = new Set(['error', 'source_unavailable']);
@@ -133,7 +176,7 @@ const noResult = (status: string): string | undefined => ({
   unknown_city: t('认不出这个城市', 'City not recognized'),
 } as Record<string, string>)[status];
 
-export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<string, Lookup>, problemsOnly: boolean, estimates = true, today = new Date()): Place[] {
+export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<string, Lookup>, problemsOnly: boolean, estimates = true, today = bayToday()): Place[] {
   const out: Place[] = [];
   for (const p of places) {
     const h = results.get(p.key);

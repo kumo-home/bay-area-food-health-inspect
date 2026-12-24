@@ -1,27 +1,27 @@
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconSearch } from '@tabler/icons-react';
 import clsx from 'clsx';
-import { Component, lazy, type ReactNode, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { toast, Toaster } from 'sonner';
-import { AllTimeNote, CountyChips, countyStatus, DataNotes } from './components/Counties';
+import { AllTimeNote, CountyChips, countyStatus, Coverage, DataNotes } from './components/Counties';
 import { Detail } from './components/Detail';
 import { FilterSheet } from './components/FilterSheet';
 import { Filters } from './components/Filters';
 import { Mine } from './components/Mine';
-import { DETAIL, fitWidth, LIST, Panel, type Size } from './components/Panel';
+import { DETAIL, fitWidth, LIST, needsSinglePanel, Panel, type Size } from './components/Panel';
 import { PlaceList } from './components/PlaceList';
 import { SearchBar } from './components/SearchBar';
 import { PickBar } from './components/PickBar';
 import { Settings } from './components/Settings';
 import { Sheet, type Snap, snapHeight } from './components/Sheet';
 import { Count, IconButton, Segmented, Switch } from './components/ui';
-import { API_VERSION, getMeta, HOSTED } from './lib/api';
-import { useMedia, useMine, useRecent, useStored, useWindowSize } from './lib/hooks';
-import { count, t, useLang } from './lib/lang';
-import { filterNear, guess, type Near, nearName } from './lib/near';
-import { mergeHistory, recentPlaces, visitedPlaces } from './lib/places';
-import { searchPlaces } from './lib/search';
-import type { County, Meta, Place, RecentState } from './lib/types';
+import { API_VERSION, getHealth, getMeta, HOSTED } from './lib/api';
+import { useLang, useMedia, useMine, useRecent, useStored, useWindowSize } from './lib/hooks';
+import { count, t } from './lib/lang';
+import { filterNear, type Near, nearName } from './lib/near';
+import { type Later, linkedPlace, mergeHistory, recentPlaces, visitedPlaces } from './lib/places';
+import { countyCounts, DEFAULT_DAYS, forCounty, inBounds, matchPlaces } from './lib/results';
+import type { County, Health, Meta, Place, RecentState } from './lib/types';
 import { readUrl, useUrl } from './lib/url';
 import { filterByZip, loadZips, type Zips, zipText } from './lib/zips';
 import type { Bounds } from './map/engine';
@@ -45,15 +45,19 @@ export function App() {
   const { lang, chosen: chosenLang, choose: chooseLang } = useLang();
   const [meta, setMeta] = useState<Meta | null>(null);
   const [view, setView] = useState<View>('recent');
-  const [days, setDays] = useStored('days', '30');
+  const [days, setDays] = useStored<string>('days', DEFAULT_DAYS);
   const [closureOnly, setClosureOnly] = useStored('closureOnly', false);
-  const [hidePassed, setHidePassed] = useStored('hidePassed', false);
+  const [hidePassed] = useStored('hidePassed', false); // 旧版的开关，只用来沿用以前的选择
+  const [later, setLater] = useStored<Later>('later', hidePassed ? 'open' : 'all');
   const [problemsOnly, setProblemsOnly] = useState(false);
   const [pickedCounty, setCounty] = useState<string | null>(() => readUrl().county);
   const [query, setQuery] = useState('');
   const [inMap, setInMap] = useState(false);
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [selected, setSelected] = useState<string | null>(() => readUrl().shop);
+  const openingLink = useRef(selected);
+  /** 打开分享链接时单独取的那家店，它不一定在名单里 */
+  const [link, setLink] = useState<{ id: string; health: Health | null } | 'loading' | null>(selected ? 'loading' : null);
   const [hovered, setHovered] = useState<string | null>(null);
   /** 手机上点了地图图标的店，先出小卡片，再点才进明细 */
   const [carded, setCarded] = useState<string | null>(null);
@@ -90,6 +94,10 @@ export function App() {
   }, []);
   useEffect(loadMeta, [loadMeta]);
   useEffect(() => {
+    const id = openingLink.current;
+    if (id) getHealth(id).then((health) => setLink({ id, health }), () => setLink({ id, health: null }));
+  }, []);
+  useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
     document.title = t('湾区餐厅卫生检查地图', 'Bay Area restaurant inspection map');
   }, [lang]);
@@ -116,6 +124,8 @@ export function App() {
   const history = useRecent(days === 'all' ? counties : NONE, true);
   const { state: recent, retry } = days === 'all' ? history : latest;
   const mine = useMine();
+  const listing = view === 'recent' || !!mine.imported && (mine.imported.places.length > 0 || !mine.imported.unresolved);
+  const showSearch = barOn && listing;
   const window = days === 'all' ? null : Number(days);
 
   // ---------- 要显示的店 ----------
@@ -123,32 +133,32 @@ export function App() {
     if (view === 'mine') return visitedPlaces(mine.imported?.places ?? [], mine.results, problemsOnly, estimates);
     const ready = (s: RecentState | undefined) => (s?.phase === 'ready' ? s.data : null);
     const items = counties.flatMap((c) => (window === null ? mergeHistory(ready(latest.state[c.id]), ready(history.state[c.id])) : ready(latest.state[c.id])?.items ?? []));
-    return recentPlaces(items, { days: window, closureOnly, hidePassed });
-  }, [view, mine.imported, mine.results, problemsOnly, estimates, counties, latest.state, history.state, window, closureOnly, hidePassed, lang]);
+    return recentPlaces(items, { days: window, closureOnly, later });
+  }, [view, mine.imported, mine.results, problemsOnly, estimates, counties, latest.state, history.state, window, closureOnly, later, lang]);
   const all = useMemo(() => (around ? filterNear(matched, around) : zips && picked.length ? filterByZip(matched, picked, zips) : matched), [matched, picked, zips, around, lang]);
-  const counts = useMemo(() => {
-    const n: Record<string, number> = {};
-    for (const p of all) n[p.county] = (n[p.county] ?? 0) + 1;
-    return n;
-  }, [all]);
-  const text = useDeferredValue(query);
-  const { places: onMap, near, filterText } = useMemo(() => {
-    const pool = view === 'recent' && county ? all.filter((p) => p.county === county) : all;
-    const kind = guess(text);
-    const found = searchPlaces(pool, kind === 'zip' ? '' : text);
-    // 正在输入地址时列表先不动，除非有店的名字或地址就是这几个字，比如“7 Leaves”
-    if (kind === 'zip' || (kind === 'address' && (found.near || !found.places.length))) return { places: pool, near: false, filterText: '' };
-    return { ...found, filterText: text.trim() };
-  }, [all, view, county, text]);
-  const listed = useMemo(() => {
-    if (!inMap || !bounds) return onMap;
-    const [w, s, e, n] = bounds;
-    return onMap.filter((p) => p.lng != null && p.lat != null && p.lng >= w && p.lng <= e && p.lat >= s && p.lat <= n);
-  }, [onMap, inMap, bounds]);
-  const current = useMemo(() => all.find((p) => p.key === selected) ?? null, [all, selected]);
+  const { places: hits, near, filterText } = useMemo(() => matchPlaces(all, query), [all, query]);
+  const activeCounty = view === 'recent' ? county : null;
+  const onMap = useMemo(() => forCounty(hits, activeCounty), [hits, activeCounty]);
+  const visible = useMemo(() => inBounds(hits, inMap ? bounds : null), [hits, inMap, bounds]);
+  const counts = useMemo(() => countyCounts(visible), [visible]);
+  const listed = useMemo(() => visible === hits ? onMap : forCounty(visible, activeCounty), [visible, hits, onMap, activeCounty]);
+  const passed = useMemo(() => listed.filter((p) => p.passedOn).length, [listed]);
+  // 拖动地图不会关掉明细，但搜索、县或时间筛选排除的店不能留在屏幕上。
+  // 分享链接打开的店例外，名单里没有也显示，换了筛选条件才拿掉。
+  const linked = useMemo(() => (view === 'recent' && link && link !== 'loading' && link.health ? linkedPlace(link.id, link.health) : null), [view, link, lang]);
+  const pins = useMemo(() => (linked && !onMap.some((p) => p.key === linked.key) ? [...onMap, linked] : onMap), [onMap, linked]);
+  const current = useMemo(() => pins.find((p) => p.key === selected) ?? null, [pins, selected]);
+  const single = !phone && !!current && needsSinglePanel(innerWidth, listRoom, detailWidth);
+  const leftRoom = single ? detailWidth + 12 : listRoom;
+  const rightRoom = current && !single ? detailWidth + 12 : 0;
+  const loading = view === 'recent' && (!meta || counties.some((c) => c.recent && (
+    (recent[c.id]?.phase ?? 'loading') === 'loading' ||
+    (window === null && recent[c.id]?.phase === 'error' && (latest.state[c.id]?.phase ?? 'loading') === 'loading')
+  )));
 
   // ---------- 操作 ----------
   const select = useCallback((key: string | null) => {
+    openingLink.current = null;
     setSelected(key);
     setHovered(null);
     setCarded(null);
@@ -159,18 +169,31 @@ export function App() {
     setCarded(key);
     if (key) setSnap('peek'); // 抽屉收低，给卡片让位置
   }, [select]);
+  useEffect(() => {
+    if (carded && !pins.some((p) => p.key === carded)) setCarded(null);
+    // 直接打开含 shop 的链接时才需等待名单。已显示过的店被筛掉后立即清掉网址。
+    if (current) openingLink.current = null;
+    if (!selected || current) return;
+    if (openingLink.current === selected) {
+      if (loading || link === 'loading') return;
+      toast(t('没能打开链接里的店，请稍后再试。', 'Could not open the place in this link. Please try again later.'));
+    }
+    select(null);
+  }, [selected, current, loading, link, carded, pins, select]);
   useUrl(view === 'recent', county, selected, select);
   const close = useCallback((byKey: boolean) => {
     const key = selected;
     const box = detailBox.current;
-    const done = () => setSelected((now) => (now === key ? null : now));
+    const done = () => {
+      // 窄窗口里列表要先换回来，才能接住键盘焦点
+      flushSync(() => setSelected((now) => (now === key ? null : now)));
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-place="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true, focusVisible: byKey } as FocusOptions));
+    };
     if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const fade = box.animate([{}, { opacity: 0, transform: 'translateX(12px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
       // 淡出时又点了另一家，面板会留着，要把样式还原
       fade.onfinish = () => { done(); requestAnimationFrame(() => fade.cancel()); };
     } else done();
-    // 焦点回到列表里原来那一行；用鼠标或手指关的就不画键盘焦点框
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-place="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true, focusVisible: byKey } as FocusOptions));
   }, [selected]);
   const switchView = (v: View) => {
     setView(v);
@@ -224,7 +247,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const typing = (e.target as HTMLElement).matches('input, textarea');
-      if (e.key === '/' && !typing && !picking) {
+      if (e.key === '/' && !typing && !picking && listing) {
         e.preventDefault();
         showBar();
       } else if (e.key === 'Escape' && picking) stopPicking();
@@ -232,32 +255,43 @@ export function App() {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [close, selected, picking, stopPicking, showBar]);
+  }, [close, selected, picking, stopPicking, showBar, listing]);
 
   const padding = useMemo(() => (phone
-    ? { top: picking ? 130 : barOn ? 76 : 40, right: 30, left: 30, bottom: Math.min(snapHeight(snap), snapHeight('half')) + 20 }
-    : { top: picking ? 130 : barOn ? 88 : 50, bottom: 50, left: listShut ? 60 : listWidth + 50, right: current ? detailWidth + 50 : 60 }), [phone, snap, current, listShut, listWidth, detailWidth, barOn, picking]);
+    ? { top: picking ? 130 : showSearch ? 76 : 40, right: 30, left: 30, bottom: Math.min(snapHeight(snap), snapHeight('half')) + 20 }
+    : { top: picking ? 130 : showSearch ? 88 : 50, bottom: 60, left: listShut && !single ? 60 : leftRoom + 38, right: rightRoom + 60 }), [phone, snap, single, listShut, leftRoom, rightRoom, showSearch, picking]);
 
   // ---------- 面板 ----------
   const countyName = county && counties.find((c) => c.id === county)?.name.replace(/ County$/, '');
-  const when = [phone && view === 'recent' && countyName, view === 'recent' && (days === 'all' ? t('不限时间', 'all time') : t(`${days} 天内`, `last ${days} days`)), view === 'recent' && closureOnly && t('只看关停', 'closures only'), view === 'recent' && hidePassed && t('不含已通过', 'not passed since')].filter(Boolean);
+  const when = [phone && view === 'recent' && countyName, view === 'recent' && (days === 'all' ? t('不限时间', 'all time') : t(`近 ${days} 天`, `last ${days} days`)), view === 'recent' && closureOnly && t('曾关停', 'past closures'), view === 'recent' && later !== 'all' && (later === 'passed' ? t('后续已通过', 'passed later') : t('未见后续通过', 'no later pass'))].filter(Boolean);
   // 搜索栏开着时，地址和搜索词已经写在里面，这里不重复
   const place = [picked.length > 0 && !barOn && zipText(picked), around && (barOn ? '' : `${nearName(around).split(',')[0]} `) + t(`${around.miles} 英里内`, `within ${around.miles} mi`), inMap && !barOn && t('地图范围内', 'map area'), !barOn && filterText && `“${filterText}”`].filter(Boolean);
-  const loading = view === 'recent' && (!meta || counties.some((c) => c.recent && (recent[c.id]?.phase ?? 'loading') === 'loading'));
 
   // ---------- 条件变了，地图缩放到剩下的店 ----------
-  const filters = JSON.stringify([view, view === 'recent' ? [days, closureOnly, hidePassed, county] : problemsOnly, picked, around, filterText]);
+  const filters = JSON.stringify([view, view === 'recent' ? [days, closureOnly, later, county] : problemsOnly, picked, around, filterText]);
   const fitted = useRef<string | null>(null);
+  const linkedUnder = useRef<string | null>(null);
+  useEffect(() => {
+    if (!meta) return;
+    if (linkedUnder.current !== null && linkedUnder.current !== filters) setLink(null);
+    linkedUnder.current = filters;
+  }, [filters, meta]);
   /** 数据还没到齐，到齐后再缩放一次；用户这期间自己动过地图就算了 */
   const refit = useRef(!!county && !selected);
   useEffect(() => {
     if (picking || !meta) return; // 在地图上点选邮编时别乱动，点完再缩放
+    // 输入后马上点了某一家，不能让延迟执行的搜索缩放又把地图拉远。
+    if (current && filterText) {
+      fitted.current = filters;
+      refit.current = false;
+      return;
+    }
     const changed = fitted.current !== null && fitted.current !== filters;
     if (!changed && !(refit.current && !loading)) {
       fitted.current ??= filters;
       return;
     }
-    const typing = !!text.trim() && changed;
+    const typing = !!filterText && changed;
     const timer = setTimeout(() => {
       fitted.current = filters;
       refit.current = loading;
@@ -265,34 +299,60 @@ export function App() {
       if (!inMap) setFitKey((k) => k + 1);
     }, typing ? 500 : 0);
     return () => clearTimeout(timer);
-  }, [filters, loading, picking, meta, inMap]);
-  const stopped = county ? countyStatus(recent[county], window) : null;
+  }, [filters, filterText, current, loading, picking, meta, inMap]);
+  const hasRange = !!activeCounty || inMap || !!around || picked.length > 0;
+  const clearRange = () => {
+    if (view === 'recent') setCounty(null);
+    choosePlace({});
+  };
+  const resetFilters = () => {
+    if (view === 'mine') setProblemsOnly(false);
+    else {
+      setDays(DEFAULT_DAYS);
+      setClosureOnly(false);
+      setLater('all');
+      setCounty(null);
+    }
+  };
+  const stopped = activeCounty ? countyStatus(recent[activeCounty], window) : null;
   const empty = loading ? t('正在查询各县官方数据…', 'Loading official county data…')
     : view === 'mine' && !mine.imported ? t('导入后，这里会列出你去过的店。', 'Places you visited will be listed here after import.')
       : view === 'mine' && !mine.imported?.places.length && mine.imported?.unresolved ? (mine.naming ? t('正在查店名，查到的餐厅会列在这里。', 'Looking up names. Restaurants will appear here.') : t('查完店名，这里会列出其中的餐厅。', 'Restaurants will be listed here once names are looked up.'))
-      : query || inMap || around || picked.length ? t('没有符合条件的店，试试放宽搜索、地点或半径。', 'No matches. Try a wider search, place or range.')
-      : view === 'mine' ? t('没有符合条件的店。', 'No matches.')
-      : stopped?.more || t('这段时间没有列出黄牌或红牌。有的县数据停更，请看图例旁的数据说明。', 'No yellow or red results in this period. Some counties have stopped updating; see the data notes next to the legend.');
+      : <>
+        <p>{view === 'mine' ? t('已导入的餐厅中没有匹配的店。', 'No matches in your imported places.')
+          : stopped?.more || t('当前黄红牌名单没有匹配的店。未列出不代表没有检查记录。', 'No matches in this list of yellow and red inspections. Other inspection records may exist.')}</p>
+        <div className="mt-3 flex flex-wrap justify-center gap-x-4 text-ink">
+          {hasRange && <button type="button" className="min-h-10 underline underline-offset-4" onClick={clearRange}>{t('清除地点限制', 'Clear location filters')}</button>}
+          {view === 'recent' && days !== 'all' && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setDays('all')}>{t('查全部历史', 'Search all time')}</button>}
+          {filterText && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setQuery('')}>{t('清除关键词', 'Clear search')}</button>}
+        </div>
+      </>;
 
   const oldServer = !HOSTED && !!meta && (meta.version ?? 1) < API_VERSION;
   const outdated = view === 'recent' && Object.values(recent).some((s) => s.phase === 'error' && s.outdated);
-  const views = <Segmented small={phone} label={t('视图', 'View')} value={view} onChange={switchView} options={[['recent', t('近期问题', 'Recent issues')], ['mine', t('我去过的', 'My visits')]]} />;
+  const views = <Segmented small={phone} label={t('视图', 'View')} value={view} onChange={switchView} options={[['recent', days === 'all' ? t('历史问题', 'Past issues') : t('近期问题', 'Recent issues')], ['mine', t('我去过的', 'My visits')]]} />;
   const chips = <CountyChips counties={counties} states={recent} counts={counts} days={window} value={county} onChange={setCounty} onRetry={retry} />;
+  const changed = (view === 'recent' ? [days !== DEFAULT_DAYS, closureOnly, later !== 'all', !!county] : [problemsOnly]).filter(Boolean).length;
+  const reset = changed > 0 && <button type="button" className="min-h-9 text-sm font-semibold underline underline-offset-4" onClick={resetFilters}>{t('恢复默认筛选', 'Reset filters')}</button>;
   const conditions = view === 'recent' && (
     <>
       <Segmented small label={t('时间范围', 'Time range')} value={days} onChange={setDays} options={[['7', t('7 天', '7 days')], ['30', t('30 天', '30 days')], ['90', t('90 天', '90 days')], ['all', t('不限', 'All')]]} />
       {days === 'all' && <AllTimeNote counties={counties} states={history.state} />}
-      <Switch checked={closureOnly} onChange={setClosureOnly}>{t('只看关停', 'Closures only')}</Switch>
-      <Switch checked={hidePassed} onChange={setHidePassed}>{t('隐藏之后已通过的', 'Hide places that passed later')}</Switch>
+      <div className="space-y-1">
+        <p className="text-[13px] text-muted">{t('后续检查', 'Later inspection')}</p>
+        <Segmented small label={t('后续检查', 'Later inspection')} value={later} onChange={setLater} options={[['all', t('全部', 'All')], ['passed', t('已通过', 'Passed')], ['open', t('未见通过', 'No pass yet')]]} />
+      </div>
+      <Switch checked={closureOnly} onChange={setClosureOnly}>{t('只看期间曾关停的', 'Closed at least once in this period')}</Switch>
+      {reset}
     </>
   );
-  const changed = (view === 'recent' ? [days !== 'all', closureOnly, hidePassed, phone && !!county] : [phone && problemsOnly]).filter(Boolean).length;
-  // 还没有餐厅可列时，不显示搜索、筛选和“0 家”
-  const listing = view === 'recent' || !!mine.imported && (mine.imported.places.length > 0 || !mine.imported.unresolved);
+  const coverage = view === 'recent' && <Coverage counties={counties} states={recent} value={county} days={window} />;
+  const notes = <DataNotes counties={counties} states={recent} days={window} latest={latest.state} />;
   const status = (
     <p className="text-[13px] text-muted" role="status">
-      <span className="block truncate">{near ? t('没有完全匹配，拼写相近的有 ', 'No exact match. Similar: ') : ''}<Count value={listed.length} still={!!query} /> {t('家', listed.length === 1 ? 'place' : 'places')}{(phone ? [...when, ...place] : when).map((x) => t('，', ', ') + x)}{loading && t('，还在查询…', ', still loading…')}</span>
-      {!phone && place.length > 0 && <span className="block truncate">{place.join(t('，', ', '))}</span>}
+      <span className="block">{near && listed.length > 0 && t('拼写相近的有 ', 'Similar matches: ')}<b className="font-semibold text-ink"><Count value={listed.length} still={!!query} /> {t('家', listed.length === 1 ? 'place' : 'places')}</b>{when.map((x) => ' · ' + x)}{loading && t(' · 查询中…', ' · Loading…')}</span>
+      {place.length > 0 && <span className="block truncate">{place.join(' · ')}</span>}
+      {view === 'recent' && later === 'all' && passed > 0 && <span className="block">{t(`其中 ${passed} 家后续已通过`, `${passed} passed a later inspection`)}</span>}
       {oldServer && !outdated && <b className="block font-semibold whitespace-normal text-alarm">{t('server.py 还是旧版，有些内容会缺。请在电脑上重启它，再刷新。', 'server.py is an old version, so some details are missing. Restart it on the computer, then reload.')}</b>}
       {outdated && <b className="block font-semibold whitespace-normal text-alarm">{t('server.py 还是旧版，这里只有最近 90 天。请在电脑上重启它，再刷新。', 'server.py is an old version, so only the last 90 days are shown. Restart it on the computer, then reload.')}</b>}
     </p>
@@ -301,6 +361,8 @@ export function App() {
     <SearchBar
       ref={search}
       text={query}
+      issues={view === 'recent'}
+      loading={loading}
       onText={setQuery}
       shops={filterText ? listed : NOTHING}
       suggest={!!meta?.suggest}
@@ -328,16 +390,13 @@ export function App() {
         <div className="flex items-center gap-2">
           {views}
           <span className="flex-1" />
-          <FilterSheet open={folded} onOpen={setFolded} changed={changed} title={t('筛选', 'Filters')} done={t(`看 ${listed.length} 家`, `Show ${count(listed.length, 'place')}`)}>
+          {(view === 'recent' || mine.imported) && <FilterSheet open={folded} onOpen={setFolded} changed={changed} title={t('筛选', 'Filters')} done={t(`看 ${listed.length} 家`, `Show ${count(listed.length, 'place')}`)}>
             {view === 'recent' ? chips : own('rest')}
-            {conditions && <div className="space-y-3">{conditions}</div>}
-            <div className="flex items-center justify-between border-t border-line pt-3 text-[13px]">
-              {t('图例和数据说明', 'Legend and data notes')}<span className="-mr-2 flex"><DataNotes counties={counties} states={recent} days={window} /></span>
-            </div>
-          </FilterSheet>
+            {conditions ? <div className="space-y-3">{conditions}</div> : reset}
+          </FilterSheet>}
         </div>
         {view === 'mine' && own('action')}
-        {listing && status}
+        {listing && <div>{status}{snap !== 'peek' && <>{coverage}{notes}</>}</div>}
       </div>
       {rows}
     </>
@@ -348,7 +407,6 @@ export function App() {
         <header className="flex items-center">
           <h1 className="flex-1 truncate text-base font-bold">{t('湾区餐厅卫生检查', 'Bay Area inspections')}</h1>
           <span className="-mr-2 flex">
-            <DataNotes counties={counties} states={recent} days={window} />
             <IconButton id="list-shut" label={t('收起列表', 'Collapse list')} onClick={(e) => foldList(true, e.detail === 0)}><IconLayoutSidebarLeftCollapse size={20} /></IconButton>
           </span>
         </header>
@@ -356,14 +414,15 @@ export function App() {
         {views}
       </div>
       <div className="scroller max-h-[50%] shrink-0 space-y-3 px-4 pb-3">
-        {view === 'recent' ? chips : own()}
+        {view === 'recent' ? <div className="space-y-2">{chips}{coverage}</div> : own()}
       </div>
       {listing && (
-        <div className="space-y-2 px-4 pb-3">
+        <div className="space-y-1 px-4 pb-1">
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">{status}</div>
             {view === 'recent' && <Filters changed={changed}>{conditions}</Filters>}
           </div>
+          {notes}
         </div>
       )}
       {rows}
@@ -372,10 +431,10 @@ export function App() {
   const detail = current && <Detail key={current.key} place={current} county={counties.find((c) => c.id === current.county)} estimates={estimates} sheet={phone} onClose={close} onChoose={(id) => mine.choose(current.key, id)} />;
 
   return (
-    <main className="relative h-full overflow-hidden" style={{ '--map-right': !phone && current ? `${detailWidth + 12}px` : '0px', '--map-bottom': phone ? `${Math.min(snapHeight(snap), snapHeight('half'))}px` : '0px' } as React.CSSProperties}>
+    <main className="relative h-full overflow-hidden" style={{ '--map-right': phone ? '0px' : `${rightRoom}px`, '--map-bottom': phone ? `${Math.min(snapHeight(snap), snapHeight('half'))}px` : '0px' } as React.CSSProperties}>
       <MapBoundary>
         <Suspense>
-          <MapCanvas places={onMap} selected={selected} hovered={hovered} carded={carded} phone={phone} theme={theme} language={lang} padding={padding} zips={zips} picked={picked} picking={picking} near={around} fitKey={fitKey} onMoved={() => { refit.current = false; }} onZip={toggleZip} onOpen={select} onSelect={phone ? tapPin : select} onBounds={setBounds} onBaseMapFailed={() => toast(t('底图没有加载出来，店的位置仍然准确。', 'The base map did not load. Place locations are still accurate.'))} onLocateFailed={() => toast(t('拿不到你的位置，请在浏览器里允许这个页面使用位置。', 'Your location is not available. Allow this page to use it in your browser.'))} />
+          <MapCanvas places={pins} selected={selected} hovered={hovered} carded={carded} phone={phone} theme={theme} language={lang} padding={padding} zips={zips} picked={picked} picking={picking} near={around} fitKey={fitKey} onMoved={() => { refit.current = false; }} onZip={toggleZip} onOpen={select} onSelect={phone ? tapPin : select} onBounds={setBounds} onBaseMapFailed={() => toast(t('底图没有加载出来，店的位置仍然准确。', 'The base map did not load. Place locations are still accurate.'))} onLocateFailed={() => toast(t('拿不到你的位置，请在浏览器里允许这个页面使用位置。', 'Your location is not available. Allow this page to use it in your browser.'))} />
         </Suspense>
       </MapBoundary>
       {phone ? (
@@ -386,27 +445,27 @@ export function App() {
         </Sheet>
       ) : (
         <>
-          <Panel side="left" label={t('列表', 'List')} limit={LIST} size={listSize} onSize={setListSize} className={clsx('list-panel', listShut && 'shut')}>{panel}</Panel>
-          {listShut && (
+          <Panel side="left" label={t('列表', 'List')} limit={LIST} size={listSize} onSize={setListSize} className={clsx('list-panel', listShut && 'shut', single && 'invisible')}>{panel}</Panel>
+          {listShut && !single && (
             <div className="fade absolute top-3 left-3 z-10"><div className="glass rounded-xl">
               <button id="list-open" type="button" aria-label={listing ? t(`展开列表，${listed.length} 家`, `Show list, ${count(listed.length, 'place')}`) : t('展开列表', 'Show list')} title={t('展开列表', 'Show list')} className="float-button flex h-10 items-center gap-2 px-3 font-semibold" onClick={(e) => foldList(false, e.detail === 0)}>
                 <IconLayoutSidebarLeftExpand size={20} />{listing ? t(`${listed.length} 家`, count(listed.length, 'place')) : t('列表', 'List')}
               </button>
             </div></div>
           )}
-          {detail && <Panel ref={detailBox} side="right" label={t('明细', 'Details')} limit={DETAIL} size={detailSize} onSize={setDetailSize} className="enter">{detail}</Panel>}
+          {detail && <Panel ref={detailBox} side={single ? 'left' : 'right'} label={t('明细', 'Details')} limit={DETAIL} size={detailSize} onSize={setDetailSize} className="enter">{detail}</Panel>}
         </>
       )}
-      {barOn && !picking && (
-        <div className="pointer-events-none absolute top-1 z-30 flex justify-center px-2 md:top-3 md:px-3" style={{ left: phone ? 0 : listRoom, right: phone ? 0 : (current ? detailWidth + 12 : 0) + 50 }}>
+      {showSearch && !picking && (
+        <div className="pointer-events-none absolute top-1 z-30 flex justify-center px-2 md:top-3 md:px-3" style={{ left: phone ? 0 : leftRoom, right: phone ? 0 : rightRoom + 50 }}>
           <div className="fade pointer-events-auto w-full max-w-[520px]">{bar}</div>
         </div>
       )}
       {!picking && (
         // 手机上抽屉拉满时，上面只露出 56px：两个按钮横排；开着搜索栏时放不下，先收起
-        <div className={clsx('float-spot', barOn && 'under-bar', barOn && phone && snap === 'full' && 'hidden')}>
+        <div className={clsx('float-spot', showSearch && 'under-bar', showSearch && phone && snap === 'full' && 'hidden')}>
           <div className={clsx('glass divide-ink/15 rounded-xl', phone && snap === 'full' ? 'flex divide-x' : 'divide-y')}>
-            {!barOn && <button type="button" aria-label={t('显示搜索栏', 'Show search bar')} title={t('搜索（/）', 'Search (/)')} className="float-button flex size-10 items-center justify-center" onClick={showBar}><IconSearch size={20} /></button>}
+            {listing && !barOn && <button type="button" aria-label={t('显示搜索栏', 'Show search bar')} title={t('搜索（/）', 'Search (/)')} className="float-button flex size-10 items-center justify-center" onClick={showBar}><IconSearch size={20} /></button>}
             <Settings language={chosenLang} onLanguage={chooseLang} miles={miles} onMiles={changeMiles} theme={chosen} onTheme={setChosen} barFirst={barFirst} onBarFirst={setBarFirst} estimates={estimates} onEstimates={setEstimates} />
           </div>
         </div>
@@ -418,7 +477,7 @@ export function App() {
           </div>
         </div>
       )}
-      <Toaster theme={theme} position="top-center" offset={{ top: barOn ? 76 : 24 }} mobileOffset={{ top: barOn ? 64 : 16 }} />
+      <Toaster theme={theme} position="top-center" offset={{ top: showSearch ? 76 : 24 }} mobileOffset={{ top: showSearch ? 64 : 16 }} />
     </main>
   );
 }

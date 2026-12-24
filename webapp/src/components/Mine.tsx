@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { getNames, getVisited, HOSTED } from '../lib/api';
 import type { useMine } from '../lib/hooks';
 import { lookupFailed, needsLookup } from '../lib/places';
-import { readTimeline, selectStays, toResult, unnamed } from '../lib/timeline';
+import { importStays } from '../lib/import';
+import { toResult, unnamed } from '../lib/timeline';
 import type { ImportResult, Meta } from '../lib/types';
 import { Button, Switch } from './ui';
 import { count, t } from '../lib/lang';
@@ -41,6 +42,8 @@ export function Mine({ meta, mine, problemsOnly, onProblemsOnly, onImported, par
   const [nearWork, setNearWork] = useState(300);
   const [again, setAgain] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  /** 正在解析的文件，可以取消 */
+  const reading = useRef<AbortController | null>(null);
 
   const run = async (text: string, job: () => Promise<ImportResult>) => {
     setBusy(text);
@@ -51,8 +54,10 @@ export function Mine({ meta, mine, problemsOnly, onProblemsOnly, onImported, par
       onImported();
       if (!r.places.length && !r.unresolved) toast(t('没有找到符合条件的餐厅，可以放宽筛选条件再试。', 'No restaurants match. Try looser import filters.'));
     } catch (e) {
-      toast.error(`${t('导入失败：', 'Import failed: ')}${e instanceof SyntaxError ? t('文件不是有效的 JSON。', 'the file is not valid JSON.') : (e as Error).message}`);
+      if ((e as Error).name === 'AbortError') return;
+      toast.error(`${t('导入失败：', 'Import failed: ')}${(e as Error).message}`);
     } finally {
+      reading.current = null;
       setBusy('');
     }
   };
@@ -60,7 +65,11 @@ export function Mine({ meta, mine, problemsOnly, onProblemsOnly, onImported, par
     if (!files.length) return;
     await run(t('正在解析…', 'Reading file…'), async () => {
       if (meta.demo) throw new Error(serverText('演示模式不读取真实时间线，请去掉 --demo 再导入。'));
-      const found = selectStays(await readTimeline(files), { minMinutes, nearWork });
+      reading.current = new AbortController();
+      const found = await importStays(files, { minMinutes, nearWork }, reading.current.signal, (n) => {
+        if (files.length > 1) setBusy(t(`正在解析 ${n}/${files.length}…`, `Reading ${n} of ${files.length}…`));
+      });
+      reading.current = null; // 后面只查本机已有的店名，很快，不用再取消
       // 本机版先看自己电脑上查过的店名；网上的版本在点“查店名”之前什么都不发
       const ids = unnamed(found, names.current);
       if (!HOSTED && ids.length) {
@@ -112,6 +121,7 @@ export function Mine({ meta, mine, problemsOnly, onProblemsOnly, onImported, par
           className={clsx('rounded-2xl border-2 border-dashed px-4 py-5 text-center transition-colors', over ? 'border-ink bg-sunken' : 'border-line')}
         >
           <Button primary disabled={!!busy} onClick={() => input.current?.click()}><IconUpload size={16} />{busy || t('导入时间线', 'Import Timeline')}</Button>
+          {busy && reading.current && <Button className="ml-2" onClick={() => reading.current?.abort()}>{t('取消', 'Cancel')}</Button>}
           <p className="mt-3 text-[13px] text-balance text-muted">{over ? t('松手就开始导入。', 'Drop to start importing. ') : t('选择 Google Maps 导出的 JSON，或把它拖到页面上。', 'Choose the JSON exported from Google Maps, or drop it on the page. ')}{t('文件只在这个浏览器里解析，不会上传，也不会保存。', 'The file is read only in this browser. It is not uploaded or saved.')}</p>
         </div>
         {(meta.demo || meta.local_csv) && <Button className="w-full" disabled={!!busy} onClick={() => run(t('正在读取…', 'Loading…'), getVisited)}>{meta.demo ? t('载入演示用的足迹', 'Load demo visits') : t('用已整理好的餐厅表', 'Use the prepared restaurant list')}</Button>}

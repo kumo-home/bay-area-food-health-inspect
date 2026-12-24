@@ -27,6 +27,8 @@ export interface Stay {
   last: number;
 }
 
+export interface StayRules { minMinutes: number; nearWork: number }
+
 const MAX_FILE = 200 * 1024 * 1024;
 /** 湾区大致范围：南到 Gilroy，北到 Santa Rosa / Napa，东到 Livermore / Tracy */
 const BAY = { south: 36.95, north: 38.6, west: -123.1, east: -121.2 };
@@ -91,13 +93,18 @@ export function parseExport(data: any): Visit[] {
   throw new Error(t('看不懂这个文件：需要 Google Maps 时间线导出的 JSON。', 'This file is not recognized. A JSON export of your Google Maps Timeline is needed.'));
 }
 
-/** 旧版 Takeout 每月一个文件，可以一次选多个 */
-export async function readTimeline(files: File[]): Promise<Visit[]> {
+/** 旧版 Takeout 每月一个文件，可以一次选多个。onFile：开始读第几个 */
+export async function readTimeline(files: File[], onFile?: (n: number) => void): Promise<Visit[]> {
   if (files.reduce((n, f) => n + f.size, 0) > MAX_FILE) throw new Error(t('文件超过 200 MB，太大了。', 'The file is over 200 MB, which is too large.'));
-  const all: any[] = [];
-  for (const f of files) all.push(JSON.parse(await f.text()));
-  if (all.length > 1 && !all.every((d) => Array.isArray(d?.timelineObjects))) throw new Error(t('一次选多个文件只支持旧版 Takeout 的月份文件。', 'Several files at once only works for the monthly files from the old Takeout format.'));
-  return all.flatMap(parseExport);
+  const visits: Visit[] = [];
+  for (const [n, f] of files.entries()) {
+    onFile?.(n + 1);
+    // 读完一个就只留下停留，不把所有原文件都放在内存里
+    const data = JSON.parse(await f.text());
+    if (files.length > 1 && !Array.isArray(data?.timelineObjects)) throw new Error(t('一次选多个文件只支持旧版 Takeout 的月份文件。', 'Several files at once only works for the monthly files from the old Takeout format.'));
+    for (const v of parseExport(data)) visits.push(v);
+  }
+  return visits;
 }
 
 function meters(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -107,7 +114,7 @@ function meters(lat1: number, lng1: number, lat2: number, lng2: number): number 
 }
 
 /** 去掉家、公司和公司附近、停留太短、湾区以外的，再按地点汇总 */
-export function selectStays(visits: Visit[], opts: { minMinutes: number; nearWork: number }): Stay[] {
+export function selectStays(visits: Visit[], opts: StayRules): Stay[] {
   // 公司通常只有几个地点，却有几千次停留，去重后再比距离
   const work = [...new Map(visits.filter((v) => v.kind === 'work' && v.lat !== null).map((v) => [`${v.lat},${v.lng}`, v])).values()];
   const stays = new Map<string, Stay>();

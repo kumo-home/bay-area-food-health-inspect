@@ -14,6 +14,8 @@ interface Props {
   onText(v: string): void;
   /** 店名或地址里有这些字的店 */
   shops: Place[];
+  issues: boolean;
+  loading: boolean;
   /** 服务器能边打边提示地址 */
   suggest: boolean;
   onShop(key: string): void;
@@ -48,7 +50,7 @@ const failed = (status: Exclude<AddressStatus, 'ok'>) => ({
 })[status];
 
 /** 地图上方的搜索栏：一个地点（地址、附近、邮编或地图范围）加店名 */
-export function SearchBar({ ref, text, onText, shops, suggest, onShop, near, onNear, miles, onMiles, picked, onPicked, onPickOnMap, inMap, onInMap, onHide }: Props) {
+export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, onShop, near, onNear, miles, onMiles, picked, onPicked, onPickOnMap, inMap, onInMap, onHide }: Props) {
   const [open, setOpen] = useState(false);
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [note, setNote] = useState('');
@@ -56,23 +58,20 @@ export function SearchBar({ ref, text, onText, shops, suggest, onShop, near, onN
   /** 等结果时用户又改了字或选了别的，旧结果就不要了 */
   const run = useRef(0);
   const kind = guess(text);
-  const [tips, setTips] = useState<Suggestion[]>([]);
-  /** 最近一次要提示的结果，对应 text 这几个字 */
-  const [asked, setAsked] = useState<{ text: string; status: AddressStatus } | null>(null);
-  const asking = suggest && wantsSuggest(text, shops);
-  // 停一下才问，搜店名时不问。等新提示时先留着旧的，免得一闪一闪
+  const [asked, setAsked] = useState<{ text: string; status: AddressStatus; items: Suggestion[] } | null>(null);
+  const asking = open && suggest && !note && !hits.length && wantsSuggest(text, shops);
+  const tips = asking && asked?.text === text ? asked.items : [];
+  // 停一下才问。改字或关掉菜单时，取消旧请求，也不让人选到上一个地址。
   useEffect(() => {
-    if (!asking) return setTips([]);
-    let live = true;
+    if (!asking) return;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       const done = (status: AddressStatus, items: Suggestion[]) => {
-        if (!live) return;
-        setTips(items);
-        setAsked({ text, status });
+        if (!controller.signal.aborted) setAsked({ text, status, items });
       };
-      suggestAddress(text.trim()).then((r) => done(r.status, r.items), () => done('unavailable', []));
+      suggestAddress(text.trim(), controller.signal).then((r) => done(r.status, r.items), () => done('unavailable', []));
     }, 300);
-    return () => { live = false; clearTimeout(timer); };
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [text, asking]);
 
   const half = kind === 'address' && halfTyped(text);
@@ -163,16 +162,16 @@ export function SearchBar({ ref, text, onText, shops, suggest, onShop, near, onN
 
   const place = near ? nearName(near) : picked.length ? zipText(picked) : inMap ? t('地图范围内', 'Map area') : null;
   const drop = () => {
-    onNear(null);
-    onPicked([]);
-    onInMap(false);
+    if (near) onNear(null);
+    else if (picked.length) onPicked([]);
+    else onInMap(false);
   };
   return (
     <div ref={box} role="search" className="relative" onKeyDown={keys} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <div className="floating glass flex h-12 items-center gap-2 rounded-2xl pr-1.5 pl-5 has-[input:focus]:outline-2 has-[input:focus]:outline-ink">
         <IconSearch size={20} className="mr-1 shrink-0 text-muted" />
         {place && (
-          <span className={clsx('inline-flex h-8 shrink-0 items-center rounded-lg bg-sunken pl-3 text-[13px] font-semibold md:max-w-[60%]', text ? 'max-w-[36%]' : 'max-w-[48%]')}>
+          <span className={clsx('inline-flex h-8 shrink-0 items-center rounded-lg bg-sunken pl-3 text-[13px] font-semibold', text ? 'max-w-[34%]' : 'max-w-[46%]')}>
             <span className="truncate">{place}</span>
             <button type="button" aria-label={t(`去掉${place}`, `Remove ${place}`)} onClick={drop} className="inline-flex size-8 shrink-0 items-center justify-center text-muted hover:text-ink"><IconX size={16} /></button>
           </span>
@@ -184,14 +183,14 @@ export function SearchBar({ ref, text, onText, shops, suggest, onShop, near, onN
           onClick={() => setOpen(true)}
           onChange={(e) => type(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && enter()}
-          placeholder={place ? t('再搜店名', 'Name') : t('店名、地址或邮编', 'Name, address or ZIP')}
+          placeholder={place ? t('再搜店名', 'Name') : t('筛选店名、地址或邮编', 'Name, address or ZIP')}
           aria-label={t('搜店名、地址或邮编', 'Search by name, address or ZIP')}
           autoComplete="off"
           enterKeyHint="search"
           className="h-full min-w-0 flex-1 bg-transparent !outline-none placeholder:text-muted max-md:text-base"
         />
         <span className="flex shrink-0">
-          {text && <IconButton label={t('清除', 'Clear')} onClick={() => type('')}><IconX size={20} /></IconButton>}
+          {text && <IconButton label={t('清除', 'Clear')} onClick={finish}><IconX size={20} /></IconButton>}
           <IconButton label={t('隐藏搜索栏', 'Hide search bar')} onClick={onHide}><IconChevronUp size={20} /></IconButton>
         </span>
       </div>
@@ -200,6 +199,10 @@ export function SearchBar({ ref, text, onText, shops, suggest, onShop, near, onN
         <div data-menu className="floating fade scroller absolute inset-x-0 top-14 max-h-[60vh] rounded-2xl p-2" onMouseDown={(e) => e.preventDefault()}>
           {kind === 'empty' && (
             <>
+              <p className="px-3 py-2 text-[13px] text-muted">
+                {issues ? t('按店名筛选当前黄红牌名单。', 'Names filter the current yellow and red results.') : t('按店名筛选已导入的餐厅。', 'Names filter your imported places.')}
+                {suggest && t('输入街道地址时会向 Esri 请求地址建议。', ' Street addresses are sent to Esri for suggestions as you type.')}
+              </p>
               {near && (
                 <div className="space-y-2 px-3 pt-1 pb-3">
                   <p className="text-[13px] text-muted">{t('附近范围（英里）', 'Nearby range (miles)')}</p>
@@ -226,8 +229,12 @@ export function SearchBar({ ref, text, onText, shops, suggest, onShop, near, onN
           })}
           {kind === 'address' && !half && !hits.length && !tips.length && <Row icon={<IconMapSearch size={20} />} title={<>{t('找', 'Places near')} <b className="font-semibold">{text.trim()}</b>{t(' 附近的店', '')}</>} note={suggest ? t('地址会发给美国人口普查局，查不到再问 Esri', 'Sent to the US Census Bureau, then Esri if not found') : t('地址会发给美国人口普查局查坐标', 'Sent to the US Census Bureau to get coordinates')} onClick={() => void find()} />}
           {hits.map((h) => <Row key={`${h.lat},${h.lng}`} icon={<IconMapPin size={20} />} title={`${h.label} ${h.zip}`} onClick={() => goTo(h)} />)}
-          {shops.slice(0, 5).map((s) => <Row key={s.key} icon={<Mark small kind={s.kind} />} title={s.name} note={s.where} onClick={() => { onShop(s.key); shut(); }} />)}
-          {kind === 'name' && !shops.length && <p className="px-3 py-2 text-[13px] text-muted">{t('这里没有这个店名。要找地址，请写门牌号、街名和城市。', 'No place with this name here. For an address, enter the street number, street and city.')}</p>}
+          {shops.slice(0, 5).map((s) => <Row key={s.key} icon={<Mark small kind={s.kind} done={!!s.passedOn} />} title={s.name} note={[s.where, s.passedOn && t('后续已通过', 'Passed later')].filter(Boolean).join(' · ')} onClick={() => { reset(); onShop(s.key); shut(); }} />)}
+          {kind === 'name' && !shops.length && <p role="status" className="px-3 py-2 text-sm">
+            {loading ? t('正在加载名单…', 'Loading places…') : issues
+              ? t('当前黄红牌名单没有匹配的店。未列出不代表没有检查记录。', 'No matches in this list of yellow and red results. Other inspection records may exist.')
+              : t('已导入的餐厅中没有匹配的店。', 'No matches in your imported places.')}
+          </p>}
           {hint && <p role="status" className="px-3 py-2 text-[13px] text-muted">{hint}</p>}
           {note && <p role="status" className="px-3 py-2 text-[13px]">{note}</p>}
           {/* Esri 要求标注清楚可见。地址结果只在这里出现，所以放在这里 */}

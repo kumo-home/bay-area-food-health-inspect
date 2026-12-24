@@ -21,11 +21,19 @@ function fold(text: string): { s: string; at: number[] } {
 
 const split = (query: string) => fold(query).s.split(/\s+/).filter(Boolean);
 
+// 名单是不可变的。首次搜索时才建索引，换名单后旧索引能随它一起释放。
+const indexes = new WeakMap<Place[], string[]>();
+
 /** 先按原样找；一家都没有时才放宽到拼写相近的，near 会是 true */
 export function searchPlaces(places: Place[], query: string): { places: Place[]; near: boolean } {
   const words = split(query);
   if (!words.length) return { places, near: false };
-  const texts = places.map((p) => fold(`${p.name} ${p.where}`).s);
+  let texts = indexes.get(places);
+  if (!texts) {
+    // 索引只需要文字，原文下标留到可见行高亮时再算。
+    texts = places.map((p) => `${p.name} ${p.where}`.normalize('NFD').replace(/[\p{M}'’]/gu, '').toLowerCase());
+    indexes.set(places, texts);
+  }
   const exact = places.filter((_, i) => words.every((w) => texts[i]!.includes(w)));
   if (exact.length) return { places: exact, near: false };
   const hits = words.map((w) => new Set(fuzzy.filter(texts, w) ?? []));

@@ -93,7 +93,7 @@ export interface Inspection {
 export interface Health {
   status: string;
   message: string | null;
-  restaurant: { name?: string; address?: string; postal_code?: string | null } | null;
+  restaurant: { name?: string; address?: string; city?: string; postal_code?: string | null; county?: string; latitude?: number | null; longitude?: number | null } | null;
   inspections: Inspection[];
   source_links: { date: string | null; kind: string; url: string }[];
 }

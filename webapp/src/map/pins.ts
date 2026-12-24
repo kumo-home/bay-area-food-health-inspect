@@ -1,6 +1,6 @@
 import type { Kind, Place } from '../lib/types';
 
-export const COLOR: Record<Kind, string> = { closure: '#cf3a2f', conditional_pass: '#f4bb24', pass: '#1b7d4b', unknown: '#7c858f' };
+export const COLOR: Record<Kind, string> = { closure: '#cf3a2f', conditional_pass: '#f4bb24', pass: '#1b7d4b', unknown: '#616c77' };
 const INK: Record<Kind, string> = { closure: '#fff', conditional_pass: '#2b2100', pass: '#fff', unknown: '#fff' };
 const RATIO = 2;
 const FONT = '"Instrument Sans Variable", system-ui, sans-serif';
@@ -116,7 +116,76 @@ function drawCluster(counts: [Kind, number][], total: number): ImageData {
   g.font = `650 ${size > 40 ? 14 : 13}px ${FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(String(total), c, c + 0.5);
+  g.fillText('×' + total, c, c + 0.5, size - 14);
+  return read(g);
+}
+
+/** 高速路牌：外形照美国的习惯，颜色压低，不用红和绿 */
+const SHIELD = {
+  light: { fill: '#ffffff', edge: '#8c98a3', ink: '#46515b', interstate: '#5b7590', interstateInk: '#ffffff' },
+  dark: { fill: '#333d46', edge: '#74818d', ink: '#d5dce2', interstate: '#3d5670', interstateInk: '#e8eef4' },
+};
+const SPOT = { light: '#5f7488', dark: '#8facc7' };
+const PLANE = 'M12.868 2.504l3.712 6.496h3.42a3 3 0 0 1 0 6h-3.42l-3.712 6.496a1 1 0 0 1 -.868 .504h-3a1 1 0 0 1 -.962 -1.275l1.636 -5.725h-2.26l-1.707 1.707a1 1 0 0 1 -.707 .293h-3a1 1 0 0 1 -.894 -1.447l1.776 -3.553l-1.776 -3.553a1 1 0 0 1 .894 -1.447h3a1 1 0 0 1 .707 .293l1.707 1.707h2.26l-1.636 -5.725a1 1 0 0 1 .962 -1.275h3a1 1 0 0 1 .868 .504';
+
+function drawShield(theme: 'light' | 'dark', network: string, ref: string): ImageData {
+  const c = SHIELD[theme];
+  const inter = network === 'us-interstate';
+  const county = network === 'county';
+  const w = (ref.length > 2 ? 25 : 20) + (inter ? 1 : 0);
+  const h = county ? 15 : 20;
+  const g = canvas(w + 2, h + 2);
+  g.translate(1, 1);
+  g.beginPath();
+  if (county) g.roundRect(0, 0, w, h, 3);
+  else if (network === 'us-state') {
+    // 加州州道的铲形
+    g.moveTo(w / 2, 0);
+    g.bezierCurveTo(w * 0.78, h * 0.12, w, h * 0.42, w, h * 0.72);
+    g.quadraticCurveTo(w, h, w * 0.8, h);
+    g.lineTo(w * 0.2, h);
+    g.quadraticCurveTo(0, h, 0, h * 0.72);
+    g.bezierCurveTo(0, h * 0.42, w * 0.22, h * 0.12, w / 2, 0);
+  } else {
+    g.moveTo(w * 0.16, 0);
+    g.quadraticCurveTo(w * 0.33, h * 0.1, w / 2, h * 0.03);
+    g.quadraticCurveTo(w * 0.67, h * 0.1, w * 0.84, 0);
+    g.lineTo(w * 0.97, h * 0.2);
+    g.bezierCurveTo(w * 1.06, h * 0.62, w * 0.84, h * 0.86, w / 2, h);
+    g.bezierCurveTo(w * 0.16, h * 0.86, w * -0.06, h * 0.62, w * 0.03, h * 0.2);
+  }
+  g.closePath();
+  g.fillStyle = inter ? c.interstate : c.fill;
+  g.fill();
+  g.lineWidth = 1;
+  g.strokeStyle = inter ? c.interstateInk : c.edge;
+  g.stroke();
+  g.fillStyle = inter ? c.interstateInk : c.ink;
+  g.font = `650 10.5px ${FONT}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(ref, w / 2, h / 2 + (network === 'us-state' ? 2 : 0.5), w - 5);
+  return read(g);
+}
+
+function drawSpot(theme: 'light' | 'dark', what: string): ImageData {
+  const g = canvas(16, 16);
+  g.fillStyle = g.strokeStyle = SPOT[theme];
+  if (what === 'plane') {
+    g.translate(8, 8);
+    g.rotate(-Math.PI / 2);
+    g.scale(0.62, 0.62);
+    g.translate(-12, -12);
+    g.fill(new Path2D(PLANE), 'nonzero');
+    return read(g);
+  }
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.ellipse(8, 8, 6.5, 4.5, 0, 0, Math.PI * 2);
+  g.stroke();
+  g.beginPath();
+  g.ellipse(8, 8, 2.6, 1.5, 0, 0, Math.PI * 2);
+  g.fill();
   return read(g);
 }
 
@@ -127,5 +196,7 @@ export function drawImage(id: string): ImageData | null {
     const [red = 0, yellow = 0, green = 0, total = 0] = a.map(Number);
     return drawCluster([['closure', red], ['conditional_pass', yellow], ['pass', green], ['unknown', total - red - yellow - green]], total);
   }
+  if (type === 'shield') return drawShield(a[0] === 'dark' ? 'dark' : 'light', a[1] ?? '', a[2] ?? '');
+  if (type === 'spot') return drawSpot(a[0] === 'dark' ? 'dark' : 'light', a[1] ?? '');
   return null;
 }

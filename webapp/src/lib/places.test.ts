@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, fullAddress, mainViolations, mergeHistory, readable, recentPlaces, spread, visitedPlaces, windowStart } from './places';
+import { bayToday, formatDate, fullAddress, linkedPlace, mainViolations, mergeHistory, readable, recentPlaces, spread, visitedPlaces, windowStart } from './places';
 import { searchPlaces } from './search';
 import type { Health, Inspection, Lookup, RecentItem, RecentResponse, VisitedPlace } from './types';
 
@@ -8,7 +8,7 @@ const item = (over: Partial<RecentItem>): RecentItem => ({
   id: 'scc:A', county: 'santa_clara', name: 'EXAMPLE NOODLE', address: '1 Example St', city: 'San Jose', link: '', lat: 37.3, lng: -121.9,
   approx: false, passed_on: null, events: [{ date: '2026-12-20', result: 'conditional_pass', score: 70 }], ...over,
 });
-const all = { days: 90, closureOnly: false, hidePassed: false };
+const all = { days: 90, closureOnly: false, later: 'all' as const };
 const place: VisitedPlace = { key: 'P', name: 'Example', street: '1 Example St', city: 'San Jose', address: '1 Example St, San Jose', lat: 37.3, lng: -121.9, visits: 3, last_visit: '2026-11-01' };
 const visited = (h: Lookup, estimates = true) => visitedPlaces([place], new Map([['P', h]]), false, estimates, today)[0]!;
 
@@ -34,7 +34,14 @@ describe('recentPlaces', () => {
     expect(recentPlaces([it2], all, today)[0]!.extra).toContain('2 次');
     expect(recentPlaces([it2], { ...all, days: 7 }, today)[0]!.extra).toBe('');
     expect(recentPlaces([it2], { ...all, days: 7, closureOnly: true }, today)).toHaveLength(0);
-    expect(recentPlaces([it2], { ...all, closureOnly: true }, today)).toHaveLength(1);
+    expect(recentPlaces([it2], { ...all, closureOnly: true }, today)).toMatchObject([
+      { kind: 'conditional_pass', extra: '10月5日 曾关停' },
+    ]);
+  });
+  it('keeps the Bay Area calendar day after midnight UTC, including DST changes', () => {
+    expect(windowStart(90, bayToday(new Date('2026-12-24T04:00:00Z')))).toBe('2026-09-25');
+    expect(windowStart(1, bayToday(new Date('2026-03-09T06:59:00Z')))).toBe('2026-03-08');
+    expect(windowStart(1, bayToday(new Date('2026-03-09T07:00:00Z')))).toBe('2026-03-09');
   });
   it('includes today in an N-day window', () => {
     expect(windowStart(7, today)).toBe('2026-12-17');
@@ -43,12 +50,14 @@ describe('recentPlaces', () => {
   it('can hide places that passed later', () => {
     const passed = item({ passed_on: '2026-12-22' });
     expect(recentPlaces([passed], all, today)[0]!.passedOn).toBe('2026-12-22');
-    expect(recentPlaces([passed], { ...all, hidePassed: true }, today)).toHaveLength(0);
+    expect(recentPlaces([passed], { ...all, later: 'open' }, today)).toHaveLength(0);
+    expect(recentPlaces([passed], { ...all, later: 'passed' }, today)).toHaveLength(1);
+    expect(recentPlaces([{ ...passed, passed_on: null }], { ...all, later: 'passed' }, today)).toHaveLength(0);
   });
 });
 
 describe('fullAddress', () => {
-  const all = { days: null, closureOnly: false, hidePassed: false };
+  const all = { days: null, closureOnly: false, later: 'all' as const };
   const at = (postal_code?: string | null) => fullAddress(recentPlaces([item({ postal_code })], all, today)[0]!);
   it('adds the official ZIP and never invents one', () => {
     expect(at('95050-1234')).toBe('1 Example St, San Jose, CA\u00a095050');
@@ -130,5 +139,18 @@ describe('不限时间', () => {
     const items = [item({ events: on('2015-02-20') })];
     expect(recentPlaces(items, { ...all, days: null }, today)[0]!.summary).toContain('2015年');
     expect(recentPlaces(items, all, today)).toHaveLength(0);
+  });
+});
+
+describe('linkedPlace', () => {
+  const health = (restaurant: Health['restaurant'], inspections: Partial<Inspection>[]) => ({ status: 'ok', message: null, restaurant, inspections, source_links: [] }) as unknown as Health;
+  const shop = { name: 'EXAMPLE NOODLE', address: '1 EXAMPLE ST', city: 'SAN JOSE', postal_code: '95112-1234', county: 'santa_clara', latitude: 37.3, longitude: -121.9 };
+  it('builds a place that is not in the yellow and red list', () => {
+    const p = linkedPlace('scc:A', health(shop, [{ date: '2026-12-14', result: 'pass', score: null }, { date: '2026-12-12', result: 'closure', score: null }]), today)!;
+    expect(p).toMatchObject({ key: 'scc:A', id: 'scc:A', name: 'Example Noodle', where: '1 Example St, San Jose', zip: '95112', kind: 'pass', past: true, lat: 37.3, summary: '12月14日' });
+  });
+  it('works without coordinates or inspections, and gives up without a registration', () => {
+    expect(linkedPlace('smc:A', health({ ...shop, latitude: null, longitude: null }, []), today)).toMatchObject({ lat: null, kind: 'unknown', badge: '' });
+    expect(linkedPlace('scc:A', health(null, []), today)).toBeNull();
   });
 });

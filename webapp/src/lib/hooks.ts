@@ -3,7 +3,7 @@ import { getNames, getRecent, lookupPlace } from './api';
 import { needsLookup } from './places';
 import { toResult, unnamed, type Stay } from './timeline';
 import type { County, ImportResult, Lookup, PlaceName, RecentState, VisitedPlace } from './types';
-import { t } from './lang';
+import { browserLang, type Lang, setLang, t } from './lang';
 import { serverText } from './server-text';
 
 export function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
@@ -22,6 +22,14 @@ export function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
     } catch { /* 隐私模式下存不了也不影响使用 */ }
   }, [key]);
   return [value, set];
+}
+
+/** App 最先调用，之后这次渲染里的 t() 都用新语言。chosen 为 null 时跟随浏览器 */
+export function useLang(): { lang: Lang; chosen: Lang | null; choose(l: Lang | null): void } {
+  const [chosen, choose] = useStored<Lang | null>('lang', null);
+  const l = chosen ?? browserLang(navigator.languages);
+  setLang(l);
+  return { lang: l, chosen, choose };
 }
 
 export function useMedia(query: string): boolean {
@@ -44,25 +52,35 @@ export function useWindowSize(): void {
   }, () => `${innerWidth}x${innerHeight}`);
 }
 
-/** 每个县各自加载：先拿快照马上显示，过期的再在后台换成新的。all：全部历史，用到时才取 */
+const HOUR = 60 * 60 * 1000;
+
+/** 每个县各自加载：先拿快照马上显示，过期的再在后台换成新的。all：全部历史，用到时才取。
+ *  页面开着放很久再切回来时，在后台重取，旧名单先留着 */
 export function useRecent(counties: County[], all = false) {
-  const started = useRef(new Set<string>());
+  /** 每个县最近一次开始加载的时间 */
+  const started = useRef(new Map<string, number>());
   const [state, setState] = useState<Record<string, RecentState>>({});
-  const load = useCallback(async (id: string) => {
-    const put = (s: RecentState) => setState((old) => ({ ...old, [id]: s }));
-    put({ phase: 'loading' });
-    let shown = false;
+  const load = useCallback(async (id: string, quiet = false) => {
+    const at = Date.now();
+    started.current.set(id, at);
+    // 又开始了新的一次，旧的结果就不要了
+    const put = (s: RecentState) => { if (started.current.get(id) === at) setState((old) => ({ ...old, [id]: s })); };
+    if (!quiet) put({ phase: 'loading' });
+    let shown = quiet;
     try {
       const first = await getRecent(id, false, all);
       // 旧版服务不认识 all，会把最近 90 天当成全部返回
       if (all && !first.all) return put({ phase: 'error', outdated: true });
-      if (first.status !== 'ok') return put({ phase: 'error' });
+      if (first.status !== 'ok') {
+        if (quiet) throw new Error(first.status);
+        return put({ phase: 'error' });
+      }
       put({ phase: 'ready', refreshing: first.stale, data: first });
       shown = true;
       if (first.stale) put({ phase: 'ready', refreshing: false, data: await getRecent(id, true, all) });
     } catch {
       if (!shown) put({ phase: 'error' });
-      else setState((old) => {
+      else if (started.current.get(id) === at) setState((old) => {
         const s = old[id];
         return s?.phase === 'ready' ? { ...old, [id]: { phase: 'ready', refreshing: false, data: { ...s.data, refresh_failed: true } } } : old;
       });
@@ -71,11 +89,18 @@ export function useRecent(counties: County[], all = false) {
   useEffect(() => {
     for (const c of counties) {
       if (!c.recent || started.current.has(c.id)) continue;
-      started.current.add(c.id);
       void load(c.id);
     }
-  }, [counties, load]);
-  return { state, retry: load };
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      const old = Date.now() - (all ? 24 : 1) * HOUR; // 和服务器快照的有效期一致
+      for (const c of counties) if ((started.current.get(c.id) ?? Infinity) < old) void load(c.id, true);
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [counties, load, all]);
+  const retry = useCallback((id: string) => void load(id), [load]);
+  return { state, retry };
 }
 
 /** 一次查几个店名。分批才有进度，中途断了也不用从头来 */
@@ -85,20 +110,20 @@ export function useMine() {
   const [imported, setImported] = useState<ImportResult | null>(null);
   const [results, setResults] = useState<ReadonlyMap<string, Lookup>>(new Map());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const run = useRef(0);
+  const run = useRef<AbortController | null>(null);
   /** 刚导入的停留和查到的店名，只在内存里 */
   const stays = useRef<Stay[]>([]);
   const names = useRef(new Map<string, PlaceName>());
   const [naming, setNaming] = useState<{ done: number; total: number } | null>(null);
-  const namingRun = useRef(0);
+  const namingRun = useRef<AbortController | null>(null);
 
   const stopNaming = useCallback(() => {
-    namingRun.current++;
+    namingRun.current?.abort();
     setNaming(null);
   }, []);
 
   const stop = useCallback(() => {
-    run.current++;
+    run.current?.abort();
     setProgress(null);
   }, []);
 
@@ -110,28 +135,35 @@ export function useMine() {
 
   /** 分批问 Google，查到一批就先列出一批。返回没查完的原因；中途停下或重新导入返回 null */
   const nameAll = useCallback(async (): Promise<string | null> => {
-    const id = ++namingRun.current;
+    namingRun.current?.abort();
+    namingRun.current = new AbortController();
+    const { signal } = namingRun.current;
     const todo = unnamed(stays.current, names.current);
     let errors = 0;
     try {
       for (let done = 0; done < todo.length; done += NAME_BATCH) {
         setNaming({ done, total: todo.length });
-        const r = await getNames(todo.slice(done, done + NAME_BATCH), true);
+        const r = await getNames(todo.slice(done, done + NAME_BATCH), true, signal);
+        if (signal.aborted) return null;
         for (const [key, info] of Object.entries(r.names)) names.current.set(key, info);
-        if (namingRun.current !== id) return null;
         setImported(toResult(stays.current, names.current));
         if (r.note) return serverText(r.note);
         errors += r.errors;
         if (errors >= 3) break;
       }
+    } catch (error) {
+      if (signal.aborted) return null;
+      throw error;
     } finally {
-      if (namingRun.current === id) setNaming(null);
+      if (!signal.aborted) setNaming(null);
     }
     return errors ? t('Google 返回了错误，有些地点没有查到，可以再试一次。', 'Google returned errors, so some places were not found. You can try again.') : '';
   }, []);
 
   const lookupAll = useCallback(async (places: VisitedPlace[]) => {
-    const id = ++run.current;
+    run.current?.abort();
+    run.current = new AbortController();
+    const { signal } = run.current;
     const todo = places.filter((p) => needsLookup(results.get(p.key)));
     const total = todo.length;
     let done = 0;
@@ -139,16 +171,17 @@ export function useMine() {
     setProgress({ done, total });
     // 结果攒一小会儿再一起画，列表和地图不会一家一家地闪
     const flush = () => {
-      if (!pending.size) return;
+      if (signal.aborted || !pending.size) return;
       const batch = pending;
       pending = new Map();
       setResults((old) => new Map([...old, ...batch]));
-      if (run.current === id) setProgress({ done, total });
+      setProgress({ done, total });
     };
     const timer = setInterval(flush, 250);
     const worker = async () => {
-      for (let p = todo.shift(); p && run.current === id; p = todo.shift()) {
-        const r = await lookupPlace(p).catch((): Lookup => ({ status: 'error' }));
+      for (let p = todo.shift(); p && !signal.aborted; p = todo.shift()) {
+        const r = await lookupPlace(p, '', signal).catch((): Lookup => ({ status: 'error' }));
+        if (signal.aborted) return;
         pending.set(p.key, r);
         done++;
       }
@@ -156,7 +189,7 @@ export function useMine() {
     await Promise.all([worker(), worker(), worker()]);
     clearInterval(timer);
     flush();
-    if (run.current === id) setProgress(null);
+    if (!signal.aborted) setProgress(null);
   }, [results]);
 
   const choose = useCallback(async (key: string, id: string) => {

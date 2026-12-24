@@ -6,6 +6,8 @@
     <meta name="color-scheme" content="light dark" />
     <title>湾区餐厅卫生检查地图</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <!-- 各县名单要等 meta 回来才能请求，所以不等脚本下载完就先取 -->
+    <link rel="preload" href="/api/meta" as="fetch" crossorigin />
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
   </head>
   <body>

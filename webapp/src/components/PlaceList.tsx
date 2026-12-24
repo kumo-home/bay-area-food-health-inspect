@@ -25,6 +25,8 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
   const timer = useRef(0);
   const rows = useVirtualizer({ count: places.length, getScrollElement: () => box.current, estimateSize: () => 84, overscan: 8, getItemKey: (i) => places[i]!.key });
 
+  useEffect(() => () => clearTimeout(timer.current), [places]);
+
   useEffect(() => {
     const i = places.findIndex((p) => p.key === selected);
     if (i >= 0) rows.scrollToIndex(i, { align: lift ? 'start' : 'auto' });

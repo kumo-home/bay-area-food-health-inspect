@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
+import { HOSTED } from './api';
 
 /** 网址里只放公开名单的县和店。“我去过的”和搜索词是私人内容，不写进网址，也就不会留在浏览历史里 */
 export function readUrl(): { county: string | null; shop: string | null } {
   const q = new URLSearchParams(location.search);
   return { county: q.get('county'), shop: q.get('shop') };
 }
+
+/** 别人打不开 127.0.0.1 和局域网地址，所以本机版复制出来的也是线上的链接 */
+const SITE = 'https://food.cloud-kumo-home.com';
+export const shareUrl = (id: string, site = HOSTED ? location.origin : SITE) => `${site}/?shop=${encodeURIComponent(id).replaceAll('%3A', ':')}`;
 
 const inDetail = () => !!(history.state as { detail?: boolean } | null)?.detail;
 

@@ -12,7 +12,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-timing-function: var(--ease);
   --default-transition-duration: 150ms;
-  --color-gray-card: #7c858f;
+  --color-gray-card: #616c77;
 }
 @theme inline {
   --color-surface: var(--surface);
@@ -148,9 +148,11 @@ button:disabled { cursor: default; }
 @keyframes fade { from { opacity: 0; } }
 .rise { animation: rise 300ms var(--ease); }
 .fade { animation: fade 150ms var(--ease); }
-.list-panel { transition: transform 300ms var(--ease), visibility 300ms; }
-/* 收起时只是移出去，不卸载，滚动位置还在 */
-.list-panel.shut { visibility: hidden; transform: translateX(calc(-100% - 24px)); }
+.list-panel { transition: transform 300ms var(--ease); }
+.list-panel.invisible { transition: none; }
+/* 收起时只是移出去，不卸载，滚动位置还在。
+   visibility 只在收起时延后；展开和从明细切回来时立刻可见，键盘焦点才放得回去 */
+.list-panel.shut { transition: transform 300ms var(--ease), visibility 300ms; visibility: hidden; transform: translateX(calc(-100% - 24px)); }
 .enter { animation: slide-in 300ms var(--ease); }
 .skeleton { background: var(--sunken); border-radius: 8px; animation: shimmer 1.2s ease-in-out infinite; }
 
@@ -190,7 +192,8 @@ button:disabled { cursor: default; }
 .pin-card .maplibregl-popup-tip { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* transition 要写 0s：哪怕 0.01ms，visibility 也会一层层各晚一帧，焦点就放不回列表 */
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
 }
 
 /* 面板边上的拖动条：鼠标移到面板上才显出来，触屏上一直显示 */

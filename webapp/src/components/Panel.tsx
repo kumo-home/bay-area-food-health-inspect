@@ -10,6 +10,10 @@ export const LIST: Limit = { w: 380, minW: 320, maxW: 560, minH: 360 };
 export const DETAIL: Limit = { w: 400, minW: 320, maxW: 640, minH: 280 };
 
 const GAP = 12;
+/** 两侧面板之外还要放设置、搜索栏边距和至少 320px 的搜索栏。 */
+export function needsSinglePanel(width: number, listRoom: number, detailWidth: number) {
+  return width - listRoom - (detailWidth + GAP) - 50 - GAP * 2 < 320;
+}
 /** 两块面板都拉到最宽，中间也给地图留 200px */
 const widest = (limit: Limit) => Math.max(limit.minW, Math.min(limit.maxW, Math.floor((innerWidth - GAP * 2 - 200) / 2)));
 export const fitWidth = (w: number, limit: Limit) => Math.min(widest(limit), Math.max(limit.minW, Math.round(w)));

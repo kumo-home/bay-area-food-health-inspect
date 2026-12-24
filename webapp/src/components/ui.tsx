@@ -54,8 +54,8 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
           key={v}
           value={v}
           className={clsx(
-            'flex-1 rounded-lg px-3 whitespace-nowrap text-muted transition-colors hover:text-ink data-[state=on]:bg-surface data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:shadow-sm',
-            small ? 'h-7 text-[13px]' : 'h-9',
+            'flex-1 rounded-lg whitespace-nowrap text-muted transition-colors hover:text-ink data-[state=on]:bg-surface data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:shadow-sm',
+            small ? 'h-9 px-2 text-[13px]' : 'h-9 px-3',
           )}
         >
           {text}
@@ -83,7 +83,7 @@ export function Switch({ checked, onChange, children }: { checked: boolean; onCh
 
 /** 切换条件时数字滚动过去。still：打字搜索时直接换，不然会一直在滚 */
 export function Count({ value, still }: { value: number; still?: boolean }) {
-  return <NumberFlow value={value} animated={!still} transformTiming={{ duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }} />;
+  return still ? <span>{value}</span> : <NumberFlow value={value} transformTiming={{ duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }} />;
 }
 
 export function Button({ primary, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {

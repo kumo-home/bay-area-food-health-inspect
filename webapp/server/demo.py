@@ -68,7 +68,8 @@ def health(rid: str) -> dict:
                             "score": score, "comment": NOTE, "violations": violations, "report_url": None,
                             "major_violation_found": result != G})
     estimate.annotate(shop[3], inspections)
-    return {"status": "ok", "message": None, "restaurant": {"name": shop[1], "address": "（虚构地址）", "city": shop[2]},
+    return {"status": "ok", "message": None, "restaurant": {"name": shop[1], "address": "（虚构地址）", "city": shop[2], "county": shop[3],
+                                                                  "latitude": shop[4], "longitude": shop[5]},
             "inspections": inspections, "source_links": []}
 
 
