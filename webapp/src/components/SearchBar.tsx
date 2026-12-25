@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconBuildingStore, IconChevronRight, IconChevronUp, IconCurrentLocation, IconHistory, IconLoader2, IconMap2, IconMapPin, IconMapSearch, IconSearch, IconX } from '@tabler/icons-react';
+import { IconArrowLeft, IconBuildingStore, IconChevronRight, IconChevronUp, IconCurrentLocation, IconHistory, IconLoader2, IconMap2, IconMapPin, IconMapPinPlus, IconMapSearch, IconSearch, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from 'react';
 import { findAddress, findPlaces, HOSTED, suggestAddress } from '../lib/api';
@@ -29,6 +29,7 @@ interface Props {
   picked: string[];
   onPicked(zips: string[]): void;
   onPickOnMap(): void;
+  onDropPin(): void;
   inMap: boolean;
   onInMap(v: boolean): void;
   onHide(): void;
@@ -61,8 +62,9 @@ function Row({ icon, title, note, more, onClick }: { icon: ReactNode; title: Rea
 }
 
 const at = (s: Shop) => [readable(s.address), readable(s.city)].filter(Boolean).join(', ');
+const former = (now: string) => t(`可能是 ${now} 改名前的登记`, `Possibly registered before it became ${now}`);
 /** 名字来自地图的店，先说明点开会看到什么 */
-const about = (s: Shop) => [at(s), (s.sign === 2 || s.sign === 4) ? t('登记名可能不同', 'May be registered under another name') : s.sign === 3 && t('县里可能没有登记', 'May not be in county records')].filter(Boolean).join(' · ');
+const about = (s: Shop) => [at(s), s.now ? former(s.now) : (s.sign === 2 || s.sign === 4) ? t('登记名可能不同', 'May be registered under another name') : s.sign === 3 && t('县里可能没有登记', 'May not be in county records')].filter(Boolean).join(' · ');
 const store = <IconBuildingStore size={20} />;
 
 const failed = (status: Exclude<AddressStatus, 'ok'>) => ({
@@ -101,7 +103,7 @@ function Found({ live, signs, onOpen, onSign, onRetry, onByName }: { live: Live;
     <>
       {live.pick && done && (same.length > 0 || near.length > 0) && <p className={text}>{t(`县里没有唯一对得上“${live.pick.name}”的登记。这个地址登记的如下，可能是同一家用了别的名字，也可能店已经换了：`, `No single registration matches “${live.pick.name}”. These are registered at this address. It may be the same place under another name, or a different one that replaced it:`)}</p>}
       {same.slice(0, 60).map(row)}
-      {rest && signs.length > 0 && <p className={text}>{t('地图上也叫这个名字的店：', 'Also called this on the map:')}</p>}
+      {rest && signs.length > 0 && <p className={text}>{signs.some((s) => s.now) ? t('登记名可能不同的店：', 'May be registered under another name:') : t('地图上也叫这个名字的店：', 'Also called this on the map:')}</p>}
       {rest && signs.map((s, i) => <Row key={`sign${i}`} icon={store} title={readable(s.name)} note={about(s)} onClick={() => onSign(s)} />)}
       {near.length > 0 && rest && <p className={text}>{same.length ? t('名字相近的', 'Similar names') : !done ? t('还没查到同名的，先列出名字相近的：', 'No exact match so far. Similar names:') : t('没有同名的，名字相近的有：', 'No exact match. Similar names:')}</p>}
       {rest && near.slice(0, 20).map(row)}
@@ -119,7 +121,7 @@ function Found({ live, signs, onOpen, onSign, onRetry, onByName }: { live: Live;
 }
 
 /** 地图上方的搜索栏：一个地点（地址、附近、邮编或地图范围）加店名 */
-export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, onShop, near, onNear, miles, onMiles, picked, onPicked, onPickOnMap, inMap, onInMap, onHide, official }: Props) {
+export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, onShop, near, onNear, miles, onMiles, picked, onPicked, onPickOnMap, onDropPin, inMap, onInMap, onHide, official }: Props) {
   const [open, setOpen] = useState(false);
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [note, setNote] = useState('');
@@ -332,6 +334,7 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
                 <div className="space-y-2 px-3 pt-1 pb-3">
                   <p className="text-[13px] text-muted">{t('附近范围（英里）', 'Nearby range (miles)')}</p>
                   <Miles value={miles} onChange={onMiles} />
+                  <p className="text-[13px] text-muted">{t('拖动地图上的图钉，可以换个地方找。', 'Drag the pin on the map to search somewhere else.')}</p>
                 </div>
               )}
               {picked.length > 1 && (
@@ -343,6 +346,7 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
               )}
               {/* 浏览器只在 https 或本机地址上给位置 */}
               {isSecureContext && !near?.me && <Row icon={<IconCurrentLocation size={20} />} title={t('附近', 'Nearby')} note={t('位置只在浏览器里用，不会发给服务器', 'Your location stays in the browser')} onClick={locate} />}
+              {!near && <Row icon={<IconMapPinPlus size={20} />} title={t('在地图上放图钉', 'Drop a pin on the map')} note={t('拖到哪里，就找哪里附近的店', 'Finds places near wherever you put it')} onClick={() => { finish(); onDropPin(); }} />}
               {!inMap && <Row icon={<IconMap2 size={20} />} title={t('地图范围内', 'Map area')} note={t('拖动地图，列表跟着变', 'The list follows as you move the map')} onClick={() => { onInMap(true); finish(); }} />}
               <Row icon={<IconMapPin size={20} />} title={picked.length ? t('在地图上加减邮编', 'Edit ZIP codes on the map') : t('在地图上选邮编', 'Pick ZIP codes on the map')} onClick={() => { finish(); onPickOnMap(); }} />
             </>

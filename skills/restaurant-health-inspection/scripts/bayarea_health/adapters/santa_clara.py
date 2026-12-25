@@ -22,6 +22,7 @@ from ..common import (
     date_value,
     number,
     response,
+    warn_same_day,
 )
 
 COUNTY = "santa_clara"
@@ -283,12 +284,8 @@ class Adapter:
         inspections = [
             self._inspection(r, grouped[i] if violations_ok else None, complete) for r, i in zip(kept, ids)
         ]
-        newest = inspections[0]["date"]
-        if newest and sum(date_value(r.get("date")) == newest for r in insp_rows) > 1:
-            warnings.append(
-                "Several inspections share the newest date and the feed has no time of day, "
-                "so their order that day is unknown."
-            )
+        warn_same_day(inspections, warnings, "check each report_url",
+                      date_value(insp_rows[history].get("date")) if len(insp_rows) > history else None)
         return response(
             status,
             restaurant=restaurant,

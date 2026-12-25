@@ -18,14 +18,13 @@ def test_search_requires_branch_selection_and_reports_truncation(backend):
 
 def test_name_and_address_filters_are_escaped_literals(backend):
     service, source = backend
-    result = service.search_restaurants("O'Brien", city="Santa Clara", address="100 Example St")
-    assert result.status == "ok"
-    params = parse_qs(urlsplit(source.calls[0]).query)
-    assert params["$where"] == [
-        "contains(upper(name),'O''BRIEN') AND contains(upper(address),'100') "
-        "AND contains(upper(address),'EXAMPLE') AND upper(city)='SANTA CLARA'"
-    ]
-    assert params["$limit"] == ["11"]
+    source.rows["businesses"] = []
+    service.search_restaurants("O'Brien') OR 1=1 --", city="Santa Clara", address="100 Ex'mple St")
+    wheres = [parse_qs(urlsplit(url).query)["$where"][0] for url in source.calls]
+    # by address first, whatever the registered name; then by name, letters and digits only
+    assert "contains(upper(address),'100')" in wheres[0] and "upper(name)" not in wheres[0]
+    names = [w for w in wheres if "upper(name)" in w]
+    assert names and all("--" not in w and "1=1" not in w for w in names)
 
 
 def test_address_only_search_with_city(backend):
@@ -40,7 +39,7 @@ def test_city_routes_to_its_county_and_never_queries_santa_clara(backend, others
     service, source = backend
     result = service.search_restaurants("Example", city="Fremont")
     assert (result.status, result.county) == ("not_found", "alameda")
-    assert others["alameda"].searched == [("Example", "Fremont", None)]
+    assert others["alameda"].searched[0] == ("EXAMPLE", "Fremont", None)
     assert not source.calls
 
 
@@ -196,7 +195,7 @@ def test_same_day_results_warn_that_order_is_unknown(backend, history_limit):
     service, source = backend
     source.rows["inspections"][0]["date"] = source.rows["inspections"][1]["date"]
     result = service.get_restaurant_health("scc:PR100", history_limit=history_limit)
-    assert any("order that day is unknown" in note for note in result.warnings)
+    assert any("is unknown" in note and "2026-12-01" in note for note in result.warnings)
 
 
 def test_history_limit_exposes_more_records(backend):
@@ -268,3 +267,29 @@ def test_recent_lists_problem_placards_with_county(backend):
     params = parse_qs(urlsplit(source.calls[0]).query)
     assert "result in('Y','R')" in params["$where"][0]
     assert all(item.county == "santa_clara" for item in result.items)
+
+
+def test_lookup_keeps_address_when_searching_every_county(backend, others):
+    service, _ = backend
+    result = service.lookup_restaurant("Example Kitchen", address="100 Example Street")
+    assert (result.status, result.match_level) == ("ok", "confirmed")
+    assert result.facilities[0].restaurant.match.address == "same"
+    assert all(o.searched[0][2] == "100 Example Street" for o in others.values())
+
+
+def test_full_address_supplies_the_city(backend, others):
+    service, _ = backend
+    result = service.lookup_restaurant(None, address="100 Example St, Santa Clara, CA 95050")
+    assert (result.status, result.county, result.match_level) == ("ok", "santa_clara", "address")
+    assert not any(o.searched for o in others.values())
+
+
+def test_other_name_at_the_address_is_offered_not_reported(backend):
+    service, _ = backend
+    result = service.lookup_restaurant(
+        "Golden Dragon", city="Santa Clara", address="100 Example St"
+    )
+    assert (result.status, result.match_level) == ("ambiguous", "candidates")
+    assert result.facilities == []
+    assert result.candidates[0].restaurant_id == "scc:PR100"
+    assert result.candidates[0].match.name == "different"

@@ -24,6 +24,15 @@ class Source(Open):
     cache_status: Literal["live", "cached", "stale"]
 
 
+class Match(Open):
+    """How a facility compares with the question. `different` anywhere means: confirm first."""
+
+    name: Literal["same", "similar", "different", "not_given"]
+    address: Literal["same", "similar", "different", "not_given"]
+    unit: Literal["same", "different"] | None = None
+    city: Literal["same", "different"] | None = None
+
+
 class Restaurant(Open):
     restaurant_id: str = Field(description="Namespaced official ID; pass to get_restaurant_health.")
     county: str
@@ -35,6 +44,7 @@ class Restaurant(Open):
     postal_code: str | None = None
     latitude: float | None = None
     longitude: float | None = None
+    match: Match | None = None
 
 
 class Violation(Open):
@@ -54,6 +64,10 @@ class Inspection(Open):
     score: float | None = Field(None, description="Numeric score; only Santa Clara publishes one.")
     violations: list[Violation] | None = Field(
         None, description="null means unavailable; an empty list means no rows in the feed."
+    )
+    violations_complete: bool | None = Field(
+        None,
+        description="false: some violations are missing from the list; don't call it complete.",
     )
     critical_violation_count: int | None = None
     report_url: str | None = Field(None, description="Official per-inspection report, if any.")
@@ -86,6 +100,9 @@ HealthStatus = Literal[
 ]
 
 
+MatchLevel = Literal["confirmed", "named", "address", "candidates", "none"]
+
+
 class Base(Open):
     sources: list[Source] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
@@ -95,7 +112,13 @@ class Base(Open):
 class SearchResponse(Base):
     status: SearchStatus
     county: str | None = Field(None, description='County searched, or "all".')
-    candidates: list[Restaurant] = Field(default_factory=list)
+    match_level: MatchLevel | None = Field(
+        None,
+        description="confirmed: same name at the given address. named: same name, no address "
+        "given. address: facilities at the address, no name given. candidates: something "
+        "disagrees, so none of them is confirmed. none: nothing found.",
+    )
+    candidates: list[Restaurant] = Field(default_factory=list, description="Best match first.")
     has_more: bool = False
     where_to_look: str | None = Field(
         None, description="For unsupported places: where a person can look the records up."
@@ -106,6 +129,10 @@ class HealthResponse(Base):
     status: HealthStatus
     restaurant: Restaurant | None = None
     inspections: list[Inspection] = Field(default_factory=list)
+    latest: dict | None = Field(
+        None,
+        description="Newest visit, newest placard and newest score, each with its own date.",
+    )
     has_more_history: bool = False
     source_links: list[SourceLink] = Field(
         default_factory=list, description="Most direct official link per inspection; cite these."
@@ -117,6 +144,10 @@ class Facility(Open):
     county: str | None = None
     restaurant: Restaurant | None = None
     inspections: list[Inspection] = Field(default_factory=list)
+    latest: dict | None = Field(
+        None,
+        description="Newest visit, newest placard and newest score, each with its own date.",
+    )
     has_more_history: bool = False
     source_links: list[SourceLink] = Field(default_factory=list)
     message: str | None = None
@@ -134,6 +165,17 @@ class LookupResponse(Base):
         "source_unavailable",
     ]
     county: str | None = None
+    match_level: MatchLevel | None = Field(
+        None,
+        description="confirmed: same name at the given address. named: same name, no address "
+        "given. address: facilities at the address, no name given. candidates: something "
+        "disagrees, so none of them is confirmed. none: nothing found.",
+    )
+    candidates: list[Restaurant] = Field(
+        default_factory=list,
+        description="Only when nothing agreed with everything given: possible facilities, history "
+        "not fetched. Confirm one, then call get_restaurant_health.",
+    )
     facility_count: int = 0
     has_more_facilities: bool = False
     facilities: list[Facility] = Field(default_factory=list)

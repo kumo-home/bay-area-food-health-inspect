@@ -15,7 +15,7 @@ import re
 import sqlite3
 import time
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -203,6 +203,16 @@ def date_value(value: object) -> str | None:
         return None
 
 
+def today_local() -> date:
+    """Today in the Bay Area, wherever this runs. Without a time zone database, a fixed UTC-8."""
+    try:
+        from zoneinfo import ZoneInfo
+
+        return datetime.now(ZoneInfo("America/Los_Angeles")).date()
+    except Exception:  # noqa: BLE001 - ZoneInfoNotFoundError, missing tzdata on Windows
+        return (datetime.now(timezone.utc) - timedelta(hours=8)).date()
+
+
 def number(value: object) -> float | None:
     try:
         parsed = float(value)  # type: ignore[arg-type]
@@ -227,6 +237,24 @@ def response(status: str, **fields) -> dict:
     out.setdefault("sources", [])
     out.setdefault("warnings", [])
     return out
+
+
+def warn_same_day(inspections: list[dict], warnings: list, advice: str = "check the county portal",
+                  next_day: str | None = None) -> None:
+    """The feeds have a day but no time. Two results on the newest day can't be put in order, so
+    neither may be presented as "the latest result" when they differ. `next_day` is the date of
+    the first inspection left out by the history limit."""
+    if inspections and next_day and next_day == inspections[-1]["date"]:
+        warnings.append(f"{next_day} has more inspections than shown, and their order that day is unknown; "
+                        "raise the history limit.")
+    day = inspections[0]["date"] if inspections else None
+    results = [i.get("placard_code") or i["result"] for i in inspections if i["date"] == day]
+    if day and len(results) > 1:
+        if len(set(results)) > 1:
+            warnings.append(f"{day} has {len(results)} inspections with different results ({', '.join(results)}). Which "
+                            f"came last is unknown: report all of them, not one as the latest, and {advice}.")
+        else:
+            warnings.append(f"Several inspections share the newest date ({day}); their order that day is unknown.")
 
 
 # Words that rarely match the county's own spelling of an address (AVE vs AV, unit numbers...).

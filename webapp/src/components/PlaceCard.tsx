@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getHealth } from '../lib/api';
 import { formatDate, fullAddress, mainViolations } from '../lib/places';
 import type { Health, Place } from '../lib/types';
-import { Mark, Tag } from './ui';
+import { Mark, Summary, Tag } from './ui';
 import { count, lang, t } from '../lib/lang';
 import { zhTitle } from '../lib/violations';
 
@@ -24,14 +24,14 @@ export function PlaceCard({ place: p, onOpen }: { place: Place; onOpen?(): void 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.id]);
 
-  const found = health && health !== 'failed' ? mainViolations(health.inspections, p.kind) : null;
+  const found = health && health !== 'failed' ? mainViolations(health.inspections, p.kind, p.event?.date) : null;
   const body = (
     <>
       <span className="flex gap-3">
-        <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} /></span>
+        <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} event={p.event} /></span>
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 font-semibold">{p.name}</span>
-          <span className="block text-[13px]">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}{p.summary}</span>
+          <span className="block text-[13px]">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}<Summary text={p.summary} /></span>
           {p.passedOn && <span className="mt-1 flex items-center gap-1.5 text-[13px]"><Tag kind="pass">{t('已通过', 'Passed')}</Tag>{formatDate(p.passedOn)}</span>}
           {p.extra && <span className="block text-[13px]">{p.extra}</span>}
           <span className="line-clamp-2 text-[13px] text-muted">{p.away && `${p.away} · `}{fullAddress(p, health === 'failed' ? null : health)}</span>

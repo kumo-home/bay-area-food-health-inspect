@@ -15,7 +15,7 @@ export interface Meta {
   demo: boolean;
   counties: County[];
   local_csv: boolean;
-  /** 服务器上有没有 Google key。key 本身不会发给网页 */
+  /** 本机的 .env 里有没有 Google key。没有就由访客自己填，部署在网上的版本一律没有 */
   has_key: boolean;
   /** 服务器上有 Esri 的 key，可以边打边提示地址。旧版 server.py 没有这一项 */
   suggest?: boolean;
@@ -39,6 +39,8 @@ export interface Shop {
   last: string;
   /** 店名来自地图数据：2 县里这个地址登记的是别的名字，3 县里这个地址没有登记，4 同 2 但地图没有确认它还在营业 */
   sign?: number;
+  /** 搜的是这个新名字，登记的是品牌改名前的旧名 */
+  now?: string;
 }
 
 export interface FindItem {
@@ -70,10 +72,15 @@ export interface Directory {
   rows: [id: string, name: string, address: string, city: string, zip: string, lat: number | null, lng: number | null, last: string][];
 }
 
+/** 一次黄/红牌检查查到的问题归成的几类，规则在 server/events.py */
+export type EventType = 'sewage' | 'roach' | 'rodent' | 'pest' | 'fly' | 'water' | 'food' | 'temp' | 'permit' | 'sanitize' | 'hands' | 'other';
+
 export interface RecentEvent {
   date: string | null;
   result: Kind;
   score: number | null;
+  /** 主要的在前，归不进去时为空。没查到明细时没有这一项 */
+  types?: EventType[];
 }
 
 export interface RecentItem {
@@ -103,6 +110,8 @@ export interface RecentResponse {
   saved_at: number | null;
   stale: boolean;
   refresh_failed: boolean;
+  /** 事件类型有没有查到。旧版 server.py 没有这一项 */
+  types_checked?: boolean;
   /** 这是全部历史，不只是最近 90 天 */
   all?: boolean;
   items: RecentItem[];
@@ -135,6 +144,8 @@ export interface Inspection {
   score: number | null;
   estimate: Estimate | null;
   comment: string | null;
+  /** 黄/红牌检查的问题类型，明细没读到时没有 */
+  types?: EventType[];
   violations: Violation[] | null;
   report_url: string | null;
 }
@@ -155,6 +166,8 @@ export interface Health {
 
 export interface VisitedPlace {
   key: string;
+  /** 用户从登记的店里选的，带官方编号，不用再按店名匹配 */
+  id?: string;
   name: string;
   street: string;
   city: string;
@@ -181,7 +194,7 @@ export interface PlaceName {
 export interface NamesResult {
   names: Record<string, PlaceName>;
   errors: number;
-  /** 没查完时的说明，只有部署在网上的版本会给 */
+  /** 查不下去的原因 */
   note?: string;
 }
 
@@ -199,6 +212,8 @@ export interface Lookup {
   estimate_date?: string | null;
   checked?: number;
   problems?: number;
+  /** 查到的几次黄/红牌，从新到旧 */
+  events?: RecentEvent[];
   candidates?: Candidate[];
 }
 
@@ -216,6 +231,17 @@ export interface AddressHit { label: string; zip: string; lat: number; lng: numb
 export interface AddressResult {
   status: AddressStatus;
   hits: AddressHit[];
+}
+
+export interface PlaceEvent {
+  /** 查到的所有类型。第一个画在最前面的卡片上，来自最近一次；其余叠在后面 */
+  types: EventType[];
+  /** 每次黄/红牌检查，从新到旧 */
+  visits: { date: string | null; result: Kind; types: EventType[] }[];
+  /** 图标和摘要说的是哪一次检查。平时是最近一次，按类型筛选时是查到那一类的一次 */
+  date: string | null;
+  /** 近 90 天查到、还没看到后续通过，图标带红光 */
+  live: boolean;
 }
 
 /** 列表和地图共用的一家店 */
@@ -249,4 +275,8 @@ export interface Place {
   warning: string;
   link: string;
   candidates: Candidate[];
+  /** 还没查，或上次没查成，可以在明细里单独查 */
+  ask?: 'first' | 'again';
+  /** 只有事件视图里的店才有 */
+  event?: PlaceEvent;
 }

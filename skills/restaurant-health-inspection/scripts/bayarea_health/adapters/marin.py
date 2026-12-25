@@ -8,7 +8,7 @@ result, type, inspector and comment. Details: references/counties/marin.md
 from __future__ import annotations
 
 import re
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from datetime import date
 from urllib.parse import urlencode
 
@@ -25,6 +25,7 @@ from ..common import (
     number,
     response,
     strip_html,
+    warn_same_day,
 )
 
 COUNTY = "marin"
@@ -232,12 +233,19 @@ class Adapter:
         truncated = len(rows) > ROW_LIMIT
         rows = rows[:ROW_LIMIT]
         restaurant = self._restaurant(rows[0])
-        groups: "OrderedDict[str, list[dict]]" = OrderedDict()
+        groups: "OrderedDict[tuple, list[dict]]" = OrderedDict()
         for r in rows:
-            groups.setdefault(str(r.get("inspection_id") or r.get("inspection_date")), []).append(r)
+            # The county reuses some inspection numbers for visits on different days.
+            groups.setdefault((str(r.get("inspection_id") or ""), str(r.get("inspection_date") or "")), []).append(r)
+        times_used = Counter(iid for iid, _ in groups)
         inspections = []
-        for iid, items in list(groups.items())[:history]:
+        for key, items in list(groups.items())[:history]:
             first = items[0]
+            iid = key[0] or key[1]
+            if times_used[key[0]] > 1:
+                iid = f"{iid}@{key[1][:16]}"
+                warnings.append(f"{key[1][:10]}: the county uses inspection number {key[0] or '(none)'} for more than one "
+                                "visit; they are listed separately.")
             placard = (first.get("placard") or "").strip().upper()
             result_code = (first.get("inspection_result") or "").strip().upper()
             violations = [
@@ -267,10 +275,12 @@ class Adapter:
                 "comment": strip_html(first.get("inspector_comments")),
                 "inspector": first.get("inspector"),
                 "violations": violations,
-                "violations_complete": not (truncated and iid == list(groups)[-1]),
+                "violations_complete": not (truncated and key == list(groups)[-1]),
                 "critical_violation_count": sum(1 for v in violations if v["critical"]) if any(
                     v["critical"] is not None for v in violations) else None,
             })
+        warn_same_day(inspections, warnings,
+                      next_day=date_value(list(groups)[history][1]) if len(groups) > history else None)
         if truncated:
             warnings.append("Row limit reached; the oldest inspections may be missing.")
         return response(

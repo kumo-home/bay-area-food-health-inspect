@@ -8,7 +8,7 @@ references/counties/san-francisco.md
 from __future__ import annotations
 
 import re
-from datetime import date, timedelta
+from collections import Counter
 from urllib.parse import quote, urlencode
 
 from ..calcode import classify
@@ -24,6 +24,8 @@ from ..common import (
     date_value,
     number,
     response,
+    today_local,
+    warn_same_day,
 )
 
 COUNTY = "san_francisco"
@@ -35,6 +37,7 @@ BASE_URL = f"https://data.sf.gov/resource/{DATASET}.json"
 DATASET_PAGE = f"https://data.sf.gov/d/{DATASET}"
 PORTAL_URL = "https://inspections.myhealthdepartment.com/san-francisco"
 ROW_LIMIT = 500
+FUTURE_ROWS = 5
 RESULTS = {"PASS": "pass", "CONDITIONAL PASS": "conditional_pass", "CLOSURE": "closure", "CLOSED": "closure"}
 INSPECTION_FIELDS = (
     "inspection_date,permit_number,dba,permit_type,street_address,street_address_clean,"
@@ -211,7 +214,8 @@ class Adapter:
                     "$select": INSPECTION_FIELDS,
                     "$where": f"permit_number={literal(official_id)}",
                     "$order": "inspection_date DESC",
-                    "$limit": history + 1,
+                    # a few more, because misdated rows sort first and are taken out below
+                    "$limit": history + 1 + FUTURE_ROWS,
                 },
                 "inspections",
                 sources,
@@ -233,35 +237,59 @@ class Adapter:
         names = sorted({r.get("dba") for r in rows if r.get("dba")})
         if len(names) > 1:
             warnings.append(f"This permit appears under several names: {', '.join(names)}.")
-        tomorrow = (date.today() + timedelta(days=1)).isoformat()
-        inspections = []
+        today = today_local().isoformat()
+        future = [r for r in rows if (date_value(r.get("inspection_date")) or "") > today]
+        rows = [r for r in rows if r not in future]
+        for r in future:
+            warnings.append(
+                f"Left out one record ({r.get('facility_rating_status') or 'no result'}) dated "
+                f"{date_value(r.get('inspection_date'))}, in the future: a data-entry error, real date unknown."
+            )
+        if not rows:
+            return response("no_inspections", restaurant=restaurant, portal_url=PORTAL_URL,
+                            portal_search_url=portal_search_url,
+                            message="Only records with impossible future dates; check the city portal.",
+                            sources=sources, warnings=warnings)
+        inspections, seen = [], Counter()
         for r in rows[:history]:
             day = date_value(r.get("inspection_date"))
-            if day and day > tomorrow:
-                warnings.append(f"An inspection is dated {day}, in the future; likely a data-entry error.")
+            seen[day] += 1
             raw_status = (r.get("facility_rating_status") or "").strip()
             violations = split_violations(r.get("violation_codes"))
             count = number(r.get("violation_count"))
+            result = RESULTS.get(raw_status.upper(), "unknown")
+            if count is None and not violations and result != "pass":
+                # The city never writes 0: a Pass with nothing listed is normal, but a Conditional
+                # Pass or Closure with nothing listed is missing its details.
+                violations = None
+            parsed = len(violations or [])
             inspections.append(
                 {
-                    "inspection_id": f"{official_id}:{day}",
+                    # no report number in the open data; "~2" keeps same-day visits apart
+                    "inspection_id": f"{official_id}:{day}" + (f"~{seen[day]}" if seen[day] > 1 else ""),
                     "date": day,
                     "type": r.get("inspection_type"),
                     "placard_code": raw_status or None,
-                    "result": RESULTS.get(raw_status.upper(), "unknown"),
+                    "result": result,
                     "score": None,
                     "description": r.get("permit_type"),
                     "comment": r.get("inspection_notes") or r.get("suspension_notes"),
                     "violations": violations,
                     "violations_raw": r.get("violation_codes"),
-                    "violation_count": int(count) if count is not None else len(violations),
-                    "violations_complete": True,
+                    "violation_count": int(count) if count is not None else parsed or None,
+                    "violations_parsed": parsed,
+                    "violations_complete": violations is not None and (count is None or parsed >= count),
                     "critical_violation_count": None,
                 }
             )
-        newest = inspections[0]["date"]
-        if newest and sum(date_value(r.get("inspection_date")) == newest for r in rows) > 1:
-            warnings.append("Several inspections share the newest date; their order that day is unknown.")
+        short = [i["date"] for i in inspections if (i["violation_count"] or 0) > i["violations_parsed"]]
+        if short:
+            warnings.append(
+                f"{', '.join(short)}: the city counts more violations than could be separated from its text; "
+                "read `violations_raw` and don't state a full list."
+            )
+        warn_same_day(inspections, warnings, "check portal_search_url for the times",
+                      date_value(rows[history].get("inspection_date")) if len(rows) > history else None)
         return response(
             "ok",
             restaurant=restaurant,
@@ -316,13 +344,13 @@ class Adapter:
             "portal_url": PORTAL_URL,
             "capabilities": CAPABILITIES,
         }
-        tomorrow = (date.today() + timedelta(days=1)).isoformat()
+        today = today_local().isoformat()
         try:
             rows = self._query(
                 {
                     "$select": "count(*) as n,min(inspection_date) as lo,max(inspection_date) as hi,"
                     "max(data_loaded_at) as loaded",
-                    "$where": f"inspection_date <= '{tomorrow}T00:00:00'",
+                    "$where": f"inspection_date <= '{today}T23:59:59'",
                 },
                 "stats",
                 sources,

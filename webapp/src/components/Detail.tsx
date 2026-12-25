@@ -1,15 +1,17 @@
-import { IconAlertTriangleFilled, IconArrowLeft, IconExternalLink, IconFileText, IconMapPin, IconX } from '@tabler/icons-react';
+import { IconAlertTriangleFilled, IconArrowLeft, IconExternalLink, IconFileText, IconLoader2, IconMapPin, IconSearch, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { getHealth, lastHealth } from '../lib/api';
-import { estimateText, formatDate, fullAddress, label, points, readable, short } from '../lib/places';
+import { estimateText, eventsIn, formatDate, fullAddress, label, points, readable, short } from '../lib/places';
 import { googleMaps } from '../lib/open-in';
 import type { County, Health, Inspection, Kind, Place, Violation } from '../lib/types';
+import { FlipCard, FlipHint } from './FlipCard';
 import { HoldToCopy } from './HoldToCopy';
 import { ShareMenu } from './ShareMenu';
 import { monthYear } from './Counties';
-import { Button, CARD, GradeTag, IconButton, Out, Tag } from './ui';
+import { Button, EventIcon, GradeTag, IconButton, Out, Tag } from './ui';
+import { eventCloud, eventName } from '../lib/events';
 import { count, lang, t } from '../lib/lang';
 import { REDACTED, serverText } from '../lib/server-text';
 import { highlight, type SectionKind, sections } from '../lib/notes';
@@ -38,33 +40,63 @@ function Estimated({ i, onCard }: { i: Inspection; onCard?: boolean }) {
   );
 }
 
-/** 最近一次结果画成门口贴的那种牌子 */
-function Placard({ i }: { i: Inspection }) {
+/** 正面：最近一次的牌色和分数 */
+function Score({ i, small }: { i: Inspection; small: boolean }) {
   const [color, meaning] = big(i.result);
-  return (
-    <section className={clsx('rounded-2xl p-1', CARD[i.result])}>
-      <div className="rounded-xl border-2 border-current/45 px-4 py-3">
-        <p className="text-[13px] font-semibold">{t('最近一次检查', 'Latest inspection')} · {formatDate(i.date)}</p>
-        <div className="mt-2 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-4xl leading-none font-bold">{color}</p>
-            <p className="mt-2 font-semibold">{meaning}</p>
-          </div>
-          {i.score != null && <p className="text-right text-4xl leading-none font-bold">{i.score}<span className="ml-1 text-sm font-normal">{t('分', '/ 100')}</span></p>}
-        </div>
-        <div className="mt-2 empty:hidden"><Estimated i={i} onCard /></div>
+  if (small) return (
+    <>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1"><p className="text-base leading-snug font-semibold">{label(i.result)}</p><p className="flip-quiet text-[13px]">{formatDate(i.date)}</p></div>
+        {i.score != null && <p className="shrink-0 text-xl leading-none font-semibold">{i.score}<span className="ml-0.5 text-[13px] font-normal">{t('分', '/ 100')}</span></p>}
       </div>
-    </section>
+      <Estimated i={i} onCard />
+    </>
+  );
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3"><p className="flip-quiet text-[13px]">{t('最近一次检查', 'Latest inspection')} · {formatDate(i.date)}</p><FlipHint>{t('看事件', 'Problems')}</FlipHint></div>
+      <div className="mt-auto flex items-end justify-between gap-3">
+        <div>
+          <p className="text-4xl leading-none font-normal">{color}</p>
+          <p className="flip-quiet mt-2.5">{meaning}</p>
+        </div>
+        {i.score != null && <p className="text-right text-4xl leading-none font-normal">{i.score}<span className="flip-quiet ml-1 text-sm font-normal">{t('分', '/ 100')}</span></p>}
+      </div>
+      <Estimated i={i} onCard />
+    </>
   );
 }
 
-/** 手机上只占一行，位置留给检查记录 */
-function Strip({ i }: { i: Inspection }) {
+const found = (date: string | null) => t(`${formatDate(date)}查到`, `Found on ${formatDate(date)}`);
+
+/** 反面：查到过的问题全放在一起。最近一次的字大、颜色深，之后没再查到的用灰字。不写分数，也不用牌色。手机上只放图标 */
+function Problems({ seen, problem, small }: { seen: Pick<Partial<Place>, 'event' | 'passedOn'>; problem: boolean; small: boolean }) {
+  const visit = seen.event?.visits[0];
+  const hint = !small && <FlipHint>{t('看评分', 'Score')}</FlipHint>;
+  if (!seen.event || !visit) return (
+    <>
+      {!small && <div className="flex items-center justify-between gap-3"><p className="flip-quiet text-[13px]">{t('查到的问题', 'Problems found')}</p>{hint}</div>}
+      <p className={small ? 'text-center text-sm' : 'mt-auto text-base font-semibold'}>{problem ? t('官方没有写明是哪类问题，请看下面的记录', 'The record does not name the problem type. See the inspections below') : t('公开记录里没有黄/红牌', 'No yellow or red results on record')}</p>
+    </>
+  );
+  const tags = eventCloud(seen.event, !!seen.passedOn);
+  const past = t('（历史）', ' (past)');
+  if (small) return (
+    <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+      {tags.map(({ type, now }) => <li key={type} className={now ? undefined : 'flip-past'}>{type === 'other' ? <span className="text-sm">{eventName(type)}</span> : <><EventIcon type={type} size={24} thin /><span className="sr-only">{eventName(type)}</span></>}{!now && <span className="sr-only">{past}</span>}</li>)}
+    </ul>
+  );
   return (
-    <section className={clsx('rounded-xl px-3 py-2', CARD[i.result])}>
-      <p className="flex items-baseline justify-between gap-3"><b className="text-base">{label(i.result)}{i.score != null && ` · ${points(i.score)}`}</b><span className="shrink-0 text-[13px]">{formatDate(i.date)}</span></p>
-      <Estimated i={i} onCard />
-    </section>
+    <>
+      <div className="flex items-center justify-between gap-3"><p className="flip-quiet text-[13px]">{found(visit.date)} · {seen.passedOn ? t(`${formatDate(seen.passedOn)}已通过`, `Passed on ${formatDate(seen.passedOn)}`) : t('未见后续通过', 'No later pass seen')}</p>{hint}</div>
+      <ul className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
+        {tags.map(({ type, now }, n) => (
+          <li key={type} className={clsx('inline-flex items-center', !now ? 'flip-past gap-1.5 text-sm' : n ? 'gap-1.5 text-base' : 'gap-2 text-xl leading-snug font-semibold')}>
+            <EventIcon type={type} size={!now ? 16 : n ? 20 : 28} thin />{eventName(type)}{!now && <span className="sr-only">{past}</span>}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -209,6 +241,21 @@ function Candidates({ place, onChoose }: { place: Place; onChoose(id: string): P
   );
 }
 
+/** 还没查过的店，在这里单独查。查到以后明细、列表和地图一起换 */
+function AskOne({ place, slow, busy, onAsk }: { place: Place; /** 县网站回得慢 */ slow: boolean; busy: boolean; onAsk(): Promise<void> }) {
+  const ask = () => { onAsk().catch((e: Error) => toast.error(`${t('没有读到：', 'Could not load: ')}${e.message}`)); };
+  return (
+    <div className="space-y-3">
+      <p>{place.summary}</p>
+      <Button primary className="w-full" disabled={busy} onClick={ask}>
+        {busy ? <IconLoader2 size={16} aria-hidden className="animate-spin" /> : <IconSearch size={16} />}
+        {busy ? t('正在向县里查…', 'Checking with the county…') : place.ask === 'again' ? t('再查一次', 'Try again') : t('查这家店的卫生检查', 'Check this place')}
+      </Button>
+      <p role="status" className="text-[13px] text-muted">{busy && slow ? t('这个县的网站比较慢，可能要等十几秒。', 'This county’s site is slow. It may take 10 to 20 seconds.') : t('会把店名、城市和街道地址发给县里的官方网站。', 'The name, city and street address are sent to the county’s official site.')}</p>
+    </div>
+  );
+}
+
 /** 什么时候向官方查的。今天的写几点，更早的写日期 */
 function askedAt(iso: string | null | undefined): string {
   const d = iso ? new Date(iso) : null;
@@ -221,7 +268,7 @@ function askedAt(iso: string | null | undefined): string {
 
 const linkText = (kind: string) => (kind === 'facility_page' ? t('官方门店页（全部检查）', 'Official page (all inspections)') : kind === 'portal_search' ? t('到官方网站查这家店', 'Find it on the official site') : t('官方查询页', 'Official search page'));
 
-export function Detail({ place, county, estimates, sheet, onClose, onChoose }: { place: Place; county: County | undefined; estimates: boolean; sheet: boolean; onClose(byKey: boolean): void; onChoose(id: string): Promise<void> }) {
+export function Detail({ place, county, estimates, sheet, events, onFlip, onClose, onChoose, asking, onAsk }: { place: Place; county: County | undefined; estimates: boolean; sheet: boolean; /** 现在是不是事件视图 */ events: boolean; /** 翻了大卡片，整个网页跟着换视图 */ onFlip(events: boolean): void; onClose(byKey: boolean): void; onChoose(id: string): Promise<void>; /** 正在单独查这一家 */ asking: boolean; onAsk(): Promise<void> }) {
   const [health, setHealth] = useState<Health | null>(() => (place.id ? lastHealth(place.id) : null));
   /** 正在向官方要新的，先显示上次看到的 */
   const [updating, setUpdating] = useState(false);
@@ -262,6 +309,9 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
   const sameAddress = !address || (place.where.toLowerCase() + ',').startsWith(address.toLowerCase() + ',');
   const showRegistration = official && (!sameAddress || official.trim().toLowerCase() !== place.name.trim().toLowerCase());
   const [first, second] = list;
+  // 从全部检查记录里拼，两种视图里翻过来看到的才一样。名单里的店只带筛选时间内的，记录没写类型时才用它
+  const all = health ? eventsIn(health) : {};
+  const seen = all.event ? all : place;
   const unclear = !!second && first!.date === second.date && first!.result !== second.result;
   const asked = askedAt(health?.fetched_at);
   const where = [fullAddress(place, health), !sheet && county && !place.where.includes(county.name) && county.name.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
@@ -272,7 +322,7 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
         <Out href={googleMaps(place.name, plainAddress)}><IconMapPin size={16} />Google Maps</Out>
         {(health?.source_links ?? []).filter((s) => s.kind !== 'official_pdf').map((s) => <Out key={s.url} href={s.url}><IconExternalLink size={16} />{linkText(s.kind)}</Out>)}
-        {(!id || error) && <Out href={place.link}><IconExternalLink size={16} />{t('官方查询页', 'Official search page')}</Out>}
+        {(!id || error) && <Out href={place.link || county?.portal}><IconExternalLink size={16} />{t('官方查询页', 'Official search page')}</Out>}
       </div>
       <div className="mt-4 space-y-2 text-sm text-ink/85 empty:hidden">
         {showRegistration && <p>{t('官方登记名：', 'Registered as: ')}{official}{address && `${t('，', ', ')}${address}`}</p>}
@@ -284,7 +334,7 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
   );
   return (
     <article aria-label={place.name} className="flex min-h-0 flex-1 flex-col">
-      <header className={clsx('flex items-start gap-2 px-4', sheet ? 'pb-2' : 'pt-4 pb-3')}>
+      <header className={clsx('flex items-start gap-2 px-4', !sheet && 'pt-4')}>
         {sheet && <IconButton ref={close} label={t('返回列表', 'Back to list')} onClick={(e) => onClose(e.detail === 0)} className="-mt-1 -ml-2"><IconArrowLeft size={20} /></IconButton>}
         <div className="min-w-0 flex-1">
           <h2 className={clsx('text-xl leading-snug font-bold text-balance', !sheet && 'pt-1')}>{sheet ? <HoldToCopy text={place.name} label={t('复制店名', 'Copy name')} done={t('店名已复制', 'Name copied')}>{place.name}</HoldToCopy> : place.name}</h2>
@@ -293,13 +343,17 @@ export function Detail({ place, county, estimates, sheet, onClose, onChoose }: {
         {sheet && <ShareMenu place={place} address={plainAddress} />}
         {!sheet && <IconButton ref={close} label={t('关闭', 'Close')} onClick={(e) => onClose(e.detail === 0)} className="-mr-2"><IconX size={20} /></IconButton>}
       </header>
-      <div className="scroller min-h-0 flex-1 px-4 pb-6">
+      {/* 上面留的空放在滚动区里面，卡片翻起来时上角才不会被切掉 */}
+      <div className={clsx('scroller min-h-0 flex-1 px-4 pb-6', sheet ? 'pt-2' : 'pt-3')}>
         {health?.stale && <p role="status" className="mb-3 rounded-lg bg-sunken px-3 py-2 text-[13px]">{t(`官方网站现在连不上，这是${asked ? `${asked}` : '之前'}查到的记录，可能不是最新的。`, `The official site is not responding. These records were fetched ${asked || 'earlier'} and may be out of date.`)}</p>}
         {!id && place.candidates.length ? <Candidates place={place} onChoose={onChoose} />
+          : !id && place.ask ? <AskOne place={place} slow={county?.id === 'contra_costa'} busy={asking} onAsk={onAsk} />
           : !id ? <p>{place.summary}</p>
           : error ? <div className="space-y-3"><p>{t('检查记录没有读到：', 'Inspections could not be loaded: ')}{error}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('重试', 'Retry')}</Button></div>
             : !health ? <div aria-label={t('正在读取检查记录', 'Loading inspections')} className="space-y-4"><div className={clsx('skeleton', sheet ? 'h-10' : 'h-32')} /><div className="skeleton h-5 w-2/3" /><div className="skeleton h-5" /><div className="skeleton h-5 w-5/6" /></div>
-              : list[0] ? (sheet ? <Strip i={list[0]} /> : <Placard i={list[0]} />)
+              : list[0] ? <FlipCard kind={list[0].result} back={events} small={sheet} onFlip={onFlip}
+                  label={events ? t('翻面，看评分', 'Flip to the score') : t('翻面，看查到的问题', 'Flip to the problems found')}
+                  front={<Score i={list[0]} small={sheet} />} reverse={<Problems seen={seen} problem={list.some((i) => i.result === 'closure' || i.result === 'conditional_pass')} small={sheet} />} />
                 : <div className="space-y-3"><p>{health.message ? t('官方来源暂时没有返回检查记录，请到官方页面核对。', 'The official source returned no inspections. Please check the official page.') : t('没有检查记录。', 'No inspections on record.')}</p>{health.message && <Button onClick={() => setAttempt(attempt + 1)}>{t('重试', 'Retry')}</Button>}</div>}
 
         {list.length > 1 && (

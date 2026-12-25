@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     p_search.add_argument("--county", default=None, help="e.g. santa_clara; inferred from --city if omitted")
     p_search.add_argument("--name")
     p_search.add_argument("--city")
-    p_search.add_argument("--address", help="Street address; only the number and street name are used.")
+    p_search.add_argument("--address", help="Street address; a full address with the city also works without --city.")
     p_search.add_argument("--limit", type=int, default=10)
     p_look = sub.add_parser("lookup", help="Search and return recent history for matching facilities.")
     p_look.add_argument("--county", default=None)
@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
         out = service.lookup_place(args.name, args.city, args.address, args.county,
                                    args.max_facilities, args.history)
     elif args.cmd == "search":
-        out = service.search(args.name, args.city, args.address, args.county, args.limit)
+        out = service.find(args.name, args.city, args.address, args.county, args.limit)
     elif args.cmd == "health":
         out = service.health(args.restaurant_id, args.history)
     elif args.cmd == "report":

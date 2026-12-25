@@ -14,7 +14,8 @@ Fairfax, Point Reyes Station, Stinson Beach…
 ## What the data looks like
 
 - **One row per violation**; an inspection without violations is one row with empty violation
-  fields. The adapter groups rows by `inspection_id`.
+  fields. The adapter groups rows by `inspection_id` and time: the county reuses a few numbers for visits
+  on different days (72854: 2026-03-19 and 2026-04-01); those ids look like `72854@2026-04-01T11:15`.
 - **Placard** GREEN / YELLOW / RED (`NA` or blank for non-placarded facilities → `unknown`).
 - **Result per inspection**: `NOVIOL`, `VIOLMINOR` (only minor), `VIOLFOUND` (at least one
   major), `CASE` (case opened). Returned as `result_code` and `major_violation_found`.

@@ -2,22 +2,31 @@ import { IconCheck, IconExclamationMark, IconMinus, IconX } from '@tabler/icons-
 import NumberFlow from '@number-flow/react';
 import clsx from 'clsx';
 import { Switch as RadixSwitch, ToggleGroup } from 'radix-ui';
-import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
-import type { Kind } from '../lib/types';
+import { type ButtonHTMLAttributes, type ComponentProps, type CSSProperties, Fragment, type ReactNode } from 'react';
+import { cardKinds, CARDS, EVENT_ICONS } from '../lib/events';
+import type { EventType, Kind, PlaceEvent } from '../lib/types';
 import { t } from '../lib/lang';
 
-export const CARD: Record<Kind, string> = {
+const CARD: Record<Kind, string> = {
   closure: 'bg-red-card text-white',
   conditional_pass: 'bg-yellow-card text-[#2b2100]',
   pass: 'bg-green-card text-white',
   unknown: 'bg-gray-card text-white',
 };
 const OUTLINE: Record<Kind, string> = { closure: 'border-red-card', conditional_pass: 'border-yellow-card', pass: 'border-green-card', unknown: 'border-gray-card' };
+export const COLOR_NAME: Record<Kind, string> = { closure: 'red', conditional_pass: 'yellow', pass: 'green', unknown: 'gray' };
 const GLYPH = { closure: IconX, conditional_pass: IconExclamationMark, pass: IconCheck, unknown: IconMinus };
 
+/** 问题类型的图标。“其他”没有图标 */
+export function EventIcon({ type, size, thin }: { type: EventType; size: number; /** 配细一点的字 */ thin?: boolean }) {
+  const icon = EVENT_ICONS[type];
+  return icon ? <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={thin ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{icon.fill && <path d={icon.fill} fill="currentColor" stroke="none" />}<path d={icon.line} /></svg> : null;
+}
+
 /** 和地图上的图标同一套形状 */
-export function Mark({ kind, badge = '', done, past, guess, small }: { kind: Kind; badge?: string; done?: boolean; past?: boolean; guess?: boolean; small?: boolean }) {
+export function Mark({ kind, badge = '', done, past, guess, small, event }: { kind: Kind; badge?: string; done?: boolean; past?: boolean; guess?: boolean; small?: boolean; /** 事件视图里画问题类型 */ event?: PlaceEvent }) {
   const Glyph = GLYPH[kind];
+  if (event) return <Cards event={event} done={done} small={small} />;
   return (
     <span
       aria-hidden
@@ -35,6 +44,30 @@ export function Mark({ kind, badge = '', done, past, guess, small }: { kind: Kin
       {badge || <Glyph size={small ? 12 : 16} />}
     </span>
   );
+}
+
+/** 事件视图的图标：一类问题一张卡片，像手里的牌一样展开，每张用查到它那次的牌色，鼠标停在那一行时再展开一点。历史事件半透明、虚线边，还没看到通过的带红光。和 map/pins.ts 里画的一样 */
+function Cards({ event, done, small }: { event: PlaceEvent; done?: boolean; small?: boolean }) {
+  const kinds = cardKinds(event);
+  return (
+    <span aria-hidden className={clsx('mark event-cards', small ? 'small' : '', done && 'past', event.live && 'live')} style={{ '--n': kinds.length } as CSSProperties}>
+      {kinds.map((kind, back) => {
+        const type = event.types[back]!;
+        const Glyph = GLYPH[kind];
+        return (
+          <span key={type} style={{ color: `var(--color-${COLOR_NAME[kind]}-card)`, '--i': back, zIndex: CARDS - back } as CSSProperties}>
+            <span className={done ? 'text-ink' : kind === 'conditional_pass' ? 'text-[#2b2100]' : 'text-white'}>{type === 'other' ? <Glyph size={small ? 12 : 16} /> : <EventIcon type={type} size={small ? 16 : 20} />}</span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** 一行摘要。日期这类短的一节不从中间断开 */
+export function Summary({ text }: { text: string }) {
+  const [first, ...rest] = text.split(' · ');
+  return <>{first}{rest.map((x) => <Fragment key={x}> · <span className="whitespace-nowrap">{x}</span></Fragment>)}</>;
 }
 
 /** 牌色小标签：淡底深字，和旁边的实心图标分开主次。icon 只在旁边没有图标时用 */

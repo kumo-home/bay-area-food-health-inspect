@@ -8,6 +8,10 @@ Every adapter returns the same JSON shapes, so explanations don't depend on the 
 `restaurant_id` (`<prefix>:<official id>`), `county`, `official_id`, `name`, `address`,
 `city`, `state`, `postal_code`, `latitude`, `longitude`; plus `has_more`.
 
+Candidates come best first, each with `match` = `{name, name_score, address, unit, city}` (`same` /
+`similar` / `different` / `not_given`; `unit` and `city` are null when either side lacks them). The response's
+`match_level` sums it up: `confirmed`, `named`, `address`, `candidates` (nothing agrees fully), `none`.
+
 `health` → `restaurant` (as above) and `inspections[]`, newest first:
 
 | field | meaning |
@@ -18,7 +22,9 @@ Every adapter returns the same JSON shapes, so explanations don't depend on the 
 | `score` | 0–100 or `null` (some counties have no score) |
 | `comment` | inspector's overall note |
 | `violations` | list of `{code, description, critical, comment}`; `null` = unavailable, `[]` = none in the feed |
+| `violations_complete` | `false` = the list is missing some (SF: `violation_count` is the city's number, `violations_parsed` how many could be separated) |
 | `critical_violation_count` | `null` when unknown |
+| `latest` | facility level: `inspection` / `placard` / `score`, the newest of each with its own date. `result: null` with `same_day_results` = different results that day, order unknown |
 | `report_url` | official inspection report (PDF), when the county publishes one; link it in the answer |
 | `violations[].form_item` | SF, San Mateo, Marin, Contra Costa (matched from the category title): `{item, title, category}` — the item on California's standard inspection form that the cited CalCode section belongs to (`scripts/bayarea_health/calcode.py`). Items 1–23 are `risk_factor` (food-borne illness risks: temperatures, hand washing, contamination, pests); 24–49 `good_retail_practice` (cleanliness, equipment, storage). A lookup aid, not the inspector's words |
 | `source_links` | facility level, added by `lookup`/`health`: `[{date, kind, url}]`, kind = `official_pdf` (one per inspection), `facility_page` (San Mateo), `portal_search` or `portal`; cite these in the answer |

@@ -36,7 +36,7 @@ class FakeAdapter:
 
     def search(self, name, city, address, limit):
         self.searches.append((name, city, address))
-        return {"status": "ok", "candidates": [{"restaurant_id": "scc:PR1", "address": "1 EXAMPLE ST"}],
+        return {"status": "ok", "candidates": [{"restaurant_id": "scc:PR1", "name": "EXAMPLE", "address": "1 EXAMPLE ST"}],
                 "sources": [], "warnings": []}
 
     def health(self, official_id, history):
@@ -108,7 +108,7 @@ class LookupTests(unittest.TestCase):
                             {"santa_clara": fake})
         self.assertEqual((out["result"], out["date"]), ("pass", "2026-12-05"))
         self.assertEqual((out["score"], out["score_date"], out["problems"]), (74, "2026-12-01", 1))
-        self.assertEqual(fake.searches, [("Example", "San Jose", "1 Example St")])
+        self.assertEqual(fake.searches, [(None, "San Jose", "1 Example St")])  # by address, names compared locally
 
     def test_emails_are_hidden(self):
         out = server.health("scc:PR1", {"santa_clara": FakeAdapter()})

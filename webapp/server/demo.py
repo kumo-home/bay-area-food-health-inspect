@@ -25,6 +25,10 @@ SHOPS = [
 VISITS = {"scc:DEMO1": 6, "scc:DEMO2": 4, "scc:DEMO4": 9, "scc:DEMO5": 2, "sf:DEMO1": 3, "smc:DEMO2": 5, "ala:DEMO1": 1}
 
 
+# 和下面 health() 里编的违规对得上
+TYPES = {R: ["pest", "temp"], Y: ["temp", "sanitize", "hands"]}
+
+
 def _day(ago: int) -> str:
     return (date.today() - timedelta(days=ago)).isoformat()
 
@@ -38,12 +42,12 @@ def recent(county: str, days: int) -> dict:
         items.append({"id": rid, "county": c, "name": name, "address": "（虚构地址）", "city": city,
                       "date": _day(bad[0][0]), "result": bad[0][1], "worst": R if any(h[1] == R for h in bad) else Y,
                       "score": bad[0][2], "count": len(bad),
-                      "events": [{"date": _day(h[0]), "result": h[1], "score": h[2]} for h in bad], "link": "", "lat": lat, "lng": lng,
+                      "events": [{"date": _day(h[0]), "result": h[1], "score": h[2], "types": TYPES[h[1]]} for h in bad], "link": "", "lat": lat, "lng": lng,
                       "approx": c == "san_mateo",
                       "passed_on": _day(hist[0][0]) if hist[0][1] == G else None})
     items.sort(key=lambda i: i["date"], reverse=True)
     return {"county": county, "status": "ok", "message": None, "truncated": False, "since": _day(days - 1),
-            "until": _day(0), "latest_inspection_date": _day(175) if county == "alameda" else None, "later_checked": True, "saved_at": None,
+            "until": _day(0), "latest_inspection_date": _day(175) if county == "alameda" else None, "later_checked": True, "types_checked": True, "saved_at": None,
             "stale": False, "refresh_failed": False, "items": items}
 
 
@@ -66,7 +70,7 @@ def health(rid: str) -> dict:
         }[result]
         inspections.append({"inspection_id": f"{rid}-{n}", "date": _day(ago), "type": kind, "result": result,
                             "score": score, "comment": NOTE, "violations": violations, "report_url": None,
-                            "major_violation_found": result != G})
+                            "major_violation_found": result != G, **({"types": TYPES[result]} if result != G else {})})
     estimate.annotate(shop[3], inspections)
     return {"status": "ok", "message": None, "restaurant": {"name": shop[1], "address": "（虚构地址）", "city": shop[2], "county": shop[3],
                                                                   "latitude": shop[4], "longitude": shop[5]},
@@ -101,6 +105,8 @@ def visited() -> dict:
 
 def lookup(row: dict) -> dict:
     shop = next((s for s in SHOPS if s[0] == row.get("street")), None)
+    if shop is None and row.get("one") is True:
+        return {"status": "not_found", "county": "contra_costa", "note": ""}
     if shop is None:
         return {"status": "skipped", "county": "contra_costa", "note": "Contra Costa 不批量查询，请打开官方查询页",
                 "link": "https://hsdmobile.cchealth.org/ffinspectionsearch/InspectionSearch.aspx?AgencyID=2"}
@@ -112,4 +118,5 @@ def lookup(row: dict) -> dict:
             "official_address": "（虚构地址）", "date": _day(hist[0][0]), "result": hist[0][1],
             "score": scored[2] if scored else None, "score_date": _day(scored[0]) if scored else None,
             "estimate": guessed["estimate"] if guessed else None, "estimate_date": guessed["date"] if guessed else None,
-            "checked": len(hist), "problems": len(bad), "last_problem_date": _day(bad[0][0]) if bad else None}
+            "checked": len(hist), "problems": len(bad),
+            "events": [{"date": _day(h[0]), "result": h[1], "score": h[2], "types": TYPES[h[1]]} for h in bad], "last_problem_date": _day(bad[0][0]) if bad else None}

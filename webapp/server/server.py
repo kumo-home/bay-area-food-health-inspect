@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """餐厅卫生检查地图的本机服务：提供 dist/ 里的网页和 /api。
 
-  python3 webapp/server/server.py          # 打开 http://127.0.0.1:8765
+  python3 webapp/server/server.py          # 打开 http://127.0.0.1:8765/sf-bay-area/
   python3 webapp/server/server.py --demo   # 虚构数据，不联网查询，适合截图或演示
   python3 webapp/server/server.py --lan    # 同一 Wi-Fi 下的手机和 iPad 也能打开，需要访问码
 
@@ -46,21 +46,23 @@ for extra in (HERE, REPO / "skills/restaurant-health-inspection/scripts", REPO /
 
 import demo  # noqa: E402
 import estimate  # noqa: E402
+import events  # noqa: E402
 import finder  # noqa: E402
 import matching  # noqa: E402
 import report  # noqa: E402
 import timeline_restaurants as timeline  # noqa: E402
 from bayarea_health import service  # noqa: E402
-from bayarea_health.adapters import alameda, santa_clara  # noqa: E402
+from bayarea_health.adapters import alameda, marin, san_francisco, san_mateo, santa_clara  # noqa: E402
 from bayarea_health.common import CachedFetcher, Settings, SourceError, date_value, http_get_json, number  # noqa: E402
 
 STATIC = HERE.parent / "dist"
+BASE = "/sf-bay-area/"  # 湾区地图的子路径，和 vite.config.ts 一致；/ 是提示页，会自动跳过来
 DATA = REPO / "data"
 MAX_BODY = 2 * 1024 * 1024
 HISTORY = 5
 WINDOW_DAYS = 90  # 一次取满 90 天，网页在本地切换 7 / 30 / 90 天
 # 返回给网页的字段有增减时加一：旧快照会自动重取，网页也靠它认出还没重启的旧服务（src/lib/api.ts 里的 API_VERSION 要一起改）
-API_VERSION = 2
+API_VERSION = 5
 SNAPSHOT_TTL = 3600
 ARCHIVE_TTL = 24 * 3600  # “不限”的全部历史一天更新一次；最近 90 天的部分由网页用上面的名单补上
 SEVERITY = {"closure": 3, "conditional_pass": 2, "pass": 1}
@@ -72,14 +74,22 @@ COUNTY_NOTES = {
     "san_mateo": "没有官方分数；≈ 是估算分。只能列出“最新结果仍是黄/红牌”的店，已复查通过的不会出现。",
     "marin": "没有官方分数；≈ 是按严重违规标记算的估算分。常缺现场描述。",
     "alameda": "没有分数，信息太少也不估算。只收录有违规的检查，所以查不到不代表没检查过。不含 Berkeley。",
-    "contra_costa": "没有分数。县网站不允许批量查询，所以不列名单，只能在搜索栏里一家一家查。",
+    "contra_costa": "没有分数。县网站不允许批量查询，所以不列名单，只能在搜索栏或店的明细里一家一家查。",
 }
 COUNTY_BY_PREFIX = {"sf": "san_francisco", "smc": "san_mateo", "marin": "marin"}
-PORTALS = {"contra_costa": report.CONTRA_COSTA_PORTAL}
+# 图例里每个县的官方网页。Marin 的是公开数据页，Alameda 的是说明页（网上查询暂停），名字在 Counties.tsx 里分开写
+PORTALS = {
+    "santa_clara": santa_clara.PORTAL_URL,
+    "san_francisco": san_francisco.PORTAL_URL,
+    "san_mateo": san_mateo.PORTAL_URL,
+    "marin": marin.PORTAL_URL,
+    "alameda": alameda.PORTAL_URL,
+    "contra_costa": report.CONTRA_COSTA_PORTAL,
+}
 
-# 构建后的网页不需要内联脚本；地图底图只允许 OpenFreeMap
+# 构建后的网页不需要内联脚本；地图底图只允许 OpenFreeMap；访客填了自己的 key 时，浏览器直接问 Google 店名
 CSP = ("default-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org; "
-       "connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+       "connect-src 'self' https://tiles.openfreemap.org https://places.googleapis.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
        "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
@@ -264,7 +274,8 @@ def group_recent(items: list[dict]) -> list[dict]:
             "city": top.get("city"), "postal_code": top.get("postal_code"), "date": top.get("date"), "result": top.get("result"),
             "worst": max((i.get("result") for i in group), key=lambda r: SEVERITY.get(r, 0)),
             "score": top.get("score"), "count": len(group),
-            "events": [{"date": i.get("date"), "result": i.get("result"), "score": i.get("score")} for i in group],
+            # types 是事件视图用的分类，见 events.py。没查到时不写
+            "events": [{k: i.get(k) for k in ("date", "result", "score", "types") if k != "types" or k in i} for i in group],
             "link": top.get("report_url") or top.get("facility_url") or "",
             "lat": lat if ok else None, "lng": lng if ok else None, "approx": False, "passed_on": None,
         })
@@ -365,7 +376,9 @@ def recent(county: str, days: int | None, geocoder: Geocoder, instances: dict | 
     if out["status"] == "invalid_argument":
         raise BadRequest(out.get("message", ""))
     info = (out.get("counties") or {}).get(county, {})
-    rows = group_recent(out.get("items") or [])
+    items = out.get("items") or []
+    typed = events.annotate(county, items, service.make(county, instances))
+    rows = group_recent(items)
     checked = True
     if rows:
         try:
@@ -392,7 +405,12 @@ def recent(county: str, days: int | None, geocoder: Geocoder, instances: dict | 
         latest = service.coverage(county, instances).get("latest_inspection_date")
     return {"county": county, "status": info.get("status", out["status"]), "message": info.get("message"),
             "truncated": info.get("truncated", False), "since": out.get("since"), "until": out.get("until"),
-            "latest_inspection_date": latest, "later_checked": checked, "items": rows}
+            "latest_inspection_date": latest, "later_checked": checked, "types_checked": typed, "items": rows}
+
+
+def incomplete(data: dict) -> bool:
+    """有一部分没查到的名单不当成新的，早点再取一次。"""
+    return not (data.get("later_checked", True) and data.get("types_checked", True))
 
 
 class RecentStore:
@@ -442,7 +460,7 @@ class RecentStore:
         age = self.clock() - snap["saved_at"]
         old = snap.get("version") != API_VERSION  # 旧版存的，字段不全。先拿来显示，马上重取
         return {**snap["data"], "saved_at": int(snap["saved_at"]),
-                "stale": old or not 0 <= age < self.ttl or not snap["data"].get("later_checked", True),
+                "stale": old or not 0 <= age < self.ttl or incomplete(snap["data"]),
                 "refresh_failed": failed}
 
     def get(self, county: str, fresh: bool = False) -> dict:
@@ -578,6 +596,7 @@ def health(rid: str, instances: dict | None = None, geocoder: Geocoder | None = 
     more = len(found) > HISTORY or bool(out.get("has_more_history"))
     county = (out.get("restaurant") or {}).get("county") or COUNTY_BY_PREFIX.get(rid.split(":")[0], "")
     estimate.annotate(county, inspections, more)
+    events.mark(county, inspections)
     place, approx = out.get("restaurant"), False
     if geocoder and place and not in_bay(place.get("latitude"), place.get("longitude")):
         point = geocoder.locate(place.get("address") or "", place.get("city") or "")
@@ -590,7 +609,7 @@ def health(rid: str, instances: dict | None = None, geocoder: Geocoder | None = 
         # 向官方取到数据的时间。stale：官方网站连不上，这是以前存下的
         "fetched_at": min((s["retrieved_at"] for s in sources if s.get("retrieved_at")), default=None),
         "stale": any(s.get("cache_status") == "stale" for s in sources),
-        "inspections": [redact({k: i.get(k) for k in keep}) for i in inspections],
+        "inspections": [redact({k: i.get(k) for k in keep} | {k: i[k] for k in ("types",) if k in i}) for i in inspections],
         "source_links": out.get("source_links") or [],
     }
 
@@ -693,17 +712,26 @@ def local_csv(path: Path | None = None) -> dict:
     return {"unresolved": 0, "places": rows}
 
 
+def asks_portal(row: dict) -> bool:
+    """这次会不会去问 Contra Costa 的网站：用户在明细里点了单独查这一家。"""
+    return row.get("one") is True and (str(row.get("id") or "").startswith("cc:") or
+                                       report.is_contra_costa({"city": str(row.get("city") or "")}))
+
+
 def lookup(row: dict, instances: dict | None = None) -> dict:
-    """一家去过的店 -> 最近的检查。带 id 表示用户已经从候选里选定了门店，不再匹配。"""
+    """一家去过的店 -> 最近的检查。带 id 表示用户已经从候选里选定了门店，不再匹配。
+
+    one：用户点开一家店单独查，不是一次查很多家。只有这样才会去问 Contra Costa。"""
+    alone = asks_portal(row)
     row = {k: str(row.get(k) or "")[:200] for k in ("name", "city", "street", "id")}
     if not row["name"]:
         raise BadRequest("缺少店名。")
     skipped = report.batch_skip(row)
-    if skipped:
+    if skipped and not alone:
         cc = report.is_contra_costa(row)
         return {"status": "skipped", "county": "contra_costa" if cc else "", "note": skipped["note"],
                 "link": skipped["link"]}
-    if row["id"].startswith("cc:"):
+    if row["id"].startswith("cc:") and not alone:
         raise BadRequest("Contra Costa 只能到官方网站查。")
     found = {"status": "ok", "restaurant_id": row["id"], "note": "这是你选的登记门店"} if row["id"] else \
         matching.find(row["name"], row["city"], row["street"], instances)
@@ -730,10 +758,12 @@ def lookup(row: dict, instances: dict | None = None) -> dict:
     estimate.annotate(base["county"], inspections, bool(facility.get("has_more_history")))
     guessed = next((i for i in inspections if (i.get("estimate") or {}).get("score") is not None), None)
     problems = [i for i in inspections if i.get("result") in ("conditional_pass", "closure")]
+    events.mark(base["county"], problems)
     return {**base, "status": "ok", "date": judged.get("date"), "result": judged.get("result"),
             "score": scored["score"] if scored else None, "score_date": scored["date"] if scored else None,
             "estimate": guessed["estimate"] if guessed else None, "estimate_date": guessed["date"] if guessed else None,
             "checked": len(inspections), "problems": len(problems),
+            "events": [{k: i[k] for k in ("date", "result", "score", "types") if k in i} for i in problems],
             "last_problem_date": problems[0].get("date") if problems else None}
 
 
@@ -927,7 +957,7 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
                 if self._has_code(parse_qs(url.query).get("k", [""])[-1]):
                     # 访问码换成 cookie，并从地址栏去掉。Lax：从信息或备忘录里点开链接时也要能带上
                     self.send_response(303)
-                    self.send_header("Location", "/")
+                    self.send_header("Location", BASE)
                     self.send_header("Set-Cookie", f"{COOKIE}={code}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax")
                     self.send_header("Cache-Control", "no-store")
                     self.send_header("Referrer-Policy", "no-referrer")
@@ -971,9 +1001,12 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
                 q = {k: v[-1] for k, v in parse_qs(url.query).items()}
                 self._run(lambda: app.get(url.path, q), etag if url.path == "/api/directory" else lambda _: "")
                 return
-            target = (STATIC / (url.path.lstrip("/") or "index.html")).resolve()
-            if STATIC not in target.parents or not target.is_file():
-                missing = not (STATIC / "index.html").is_file()
+            root = STATIC.resolve()  # macOS 的临时目录本身是个链接，两边都要化简才比得上
+            target = (root / url.path.lstrip("/")).resolve()
+            if target.is_dir():
+                target /= "index.html"
+            if root not in target.parents or not target.is_file():
+                missing = not (STATIC / BASE.strip("/") / "index.html").is_file()
                 self._json(404, {"error": "网页还没有构建：在 webapp/ 里运行 npm install && npm run build。" if missing
                                  else "没有这个文件。"})
                 return
@@ -1028,12 +1061,12 @@ def main(argv: list[str] | None = None) -> int:
     code = access_code(Settings().cache_path.parent / "webapp" / "access_code") if args.lan else None
     server = ThreadingHTTPServer(("0.0.0.0" if args.lan else "127.0.0.1", args.port),
                                  make_handler(app, args.dev_port, code))
-    url = f"http://127.0.0.1:{server.server_address[1]}"
+    url = f"http://127.0.0.1:{server.server_address[1]}{BASE}"
     print(f"{'演示模式：' if args.demo else ''}{url}  （Ctrl+C 停止）")
     if code:
         print("手机和 iPad 连同一个 Wi-Fi，打开下面任意一个地址（带访问码，不要发给别人）：")
         for host in lan_hosts():
-            print(f"  http://{host}:{server.server_address[1]}/?k={code}")
+            print(f"  http://{host}:{server.server_address[1]}{BASE}?k={code}")
     if not args.no_open:
         webbrowser.open(url)
     try:

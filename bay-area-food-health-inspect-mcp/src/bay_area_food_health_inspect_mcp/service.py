@@ -99,8 +99,6 @@ class HealthService:
         name, city, address, county = _clean(name), _clean(city), _clean(address), _county(county)
         if not name and not address:
             return _invalid(LookupResponse, "Give a name, an address, or both.")
-        if not name and not city and county in (None, "all"):
-            return _invalid(LookupResponse, "An address-only lookup needs a city or county.")
         if (
             not 1 <= max_facilities <= core.FACILITIES_MAX
             or not 1 <= history_limit <= core.HISTORY_MAX
@@ -129,11 +127,7 @@ class HealthService:
             return _invalid(SearchResponse, "Give a name (query), an address, or both.")
         if not 1 <= limit <= core.LIMIT_MAX:
             return _invalid(SearchResponse, f"limit must be 1-{core.LIMIT_MAX}.")
-        if county is None and city is None:
-            county = "all"
-        if county == "all" and not query:
-            return _invalid(SearchResponse, "An address-only search needs a city or county.")
-        out = core.search(query, city, address, county, limit, instances=self.instances)
+        out = core.find(query, city, address, county, limit, instances=self.instances)
         return SearchResponse.model_validate(_unsupported(_unknown_city(out)))
 
     def get_restaurant_health(self, restaurant_id: str, history_limit: int = 5) -> HealthResponse:

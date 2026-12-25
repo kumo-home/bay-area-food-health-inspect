@@ -6,7 +6,7 @@ import { serverText } from './server-text';
 export const HOSTED = import.meta.env.VITE_HOSTED === '1';
 
 /** 这份网页需要的服务版本，和 server.py 里的 API_VERSION 一起改 */
-export const API_VERSION = 2;
+export const API_VERSION = 5;
 
 async function request<T>(path: string, body?: string, signal?: AbortSignal): Promise<T> {
   let r: Response;
@@ -25,8 +25,8 @@ export const getMeta = () => request<Meta>('/api/meta');
 /** 带上版本，升级后就不会拿到 CDN 里旧格式的名单 */
 export const getRecent = (county: string, fresh: boolean, all: boolean) => request<RecentResponse>(`/api/recent?county=${county}&v=${API_VERSION}${all ? '&all=1' : ''}${fresh ? '&fresh=1' : ''}`);
 export const getVisited = () => request<ImportResult>('/api/visited');
-/** id：用户从候选里选定的登记门店 */
-export const lookupPlace = (p: VisitedPlace, id = '', signal?: AbortSignal) => request<Lookup>('/api/lookup', JSON.stringify({ name: p.name, city: p.city, street: p.street, id }), signal);
+/** id：用户从候选里选定的登记门店。one：用户点开这一家单独查；一次查很多家时不能带，Contra Costa 不允许 */
+export const lookupPlace = (p: VisitedPlace, { id = '', one = false, signal }: { id?: string; one?: boolean; signal?: AbortSignal } = {}) => request<Lookup>('/api/lookup', JSON.stringify({ name: p.name, city: p.city, street: p.street, id, one }), signal);
 
 /** 只发 place ID，不含时间、次数和坐标。ask：可以问 Google；否则只看服务器已有的 */
 export const getNames = (ids: string[], ask: boolean, signal?: AbortSignal) => request<NamesResult>('/api/places', JSON.stringify({ ids, resolve: ask }), signal);

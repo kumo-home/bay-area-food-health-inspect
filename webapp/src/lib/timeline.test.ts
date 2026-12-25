@@ -5,13 +5,13 @@ import type { PlaceName } from './types';
 
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 const file = (data: unknown) => new File([JSON.stringify(data)], 'Timeline.json');
-const stay = (id: string, visits = 1, name = '', address = '') => ({ id, lat: 37.3, lng: -121.9, name, address, visits, last: Date.parse('2026-11-06T07:30:00Z') });
+const stay = (id: string, visits = 1, name = '', address = '') => ({ id, lat: 37.3, lng: -121.9, name, address, visits, last: Date.parse('2026-11-06T07:30:00Z'), times: [] });
 const named = (name: string, food: boolean | null): PlaceName => ({ name, address: name && '1 Example St, San Jose, CA 95129, USA', food });
 
 describe('和命令行工具的结果一致（tests/visit_cases.json，Python 那边也跑）', () => {
   it.each(cases)('$name', (c) => {
     const stays = selectStays(parseExport(c.data), { minMinutes: c.min_minutes, nearWork: c.near_work });
-    expect(stays.map(({ last, ...s }) => ({ ...s, last_visit: day(last) }))).toEqual(c.expected);
+    expect(stays.map(({ last, times, ...s }) => ({ ...s, last_visit: day(last) }))).toEqual(c.expected);
   });
 });
 

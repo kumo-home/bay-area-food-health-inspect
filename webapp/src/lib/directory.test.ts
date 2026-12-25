@@ -139,6 +139,22 @@ describe('招牌名、中文名和登记名不同', () => {
     expect(find('starbcks')).toEqual(['STARBUCKS @ 3 A ST']);
     expect(find('mister juis')).toEqual(["MISTER JIU'S @ 28 WAVERLY PL"]);
   });
+  it('招牌只写英文的连锁品牌，用通用的中文名也能找到', () => {
+    const more = [toEntry(shop('HEYTEA SUNNYVALE', '302 W EL CAMINO REAL', 'SUNNYVALE')), toEntry(shop('BLUE BOTTLE COFFEE', '1 A ST', 'OAKLAND')), toEntry(shop('KFC', '2 A ST', 'OAKLAND'))];
+    expect(show(suggest(more, '喜茶', null))).toEqual(['HEYTEA SUNNYVALE @ 302 W EL CAMINO REAL']);
+    expect(show(suggest(more, '肯德基', null))).toEqual(['KFC @ 2 A ST']);
+    expect(suggest(more, '咖啡', null)).toEqual([]);
+  });
+  it('品牌改了名，用新名字找到旧名的登记，并标明', () => {
+    const more = [toEntry(shop('MATCHA CAFE MAIKO - KIOSK', '2855 STEVENS CREEK BL # 9254', 'SANTA CLARA')), toEntry(shop('BONBON MATCHA', '439 WAVERLY ST', 'PALO ALTO'))];
+    for (const text of ['Matcha Toko', 'matcha tok', 'matcha toko santa clara']) {
+      expect(suggest(more, text, null)).toMatchObject([{ kind: 'shop', shop: { name: 'MATCHA CAFE MAIKO - KIOSK', now: 'Matcha Toko' } }]);
+    }
+    expect(signs(more, 'matcha toko', null).map((s) => s.now)).toEqual(['Matcha Toko']);
+    expect(suggest(more, 'matcha toko oakland', null)).toEqual([]);
+    expect(suggest(more, 'matcha cafe maiko', null)).not.toHaveProperty('0.shop.now');
+    expect(show(suggest(more, 'matcha', null))[0]).not.toContain('undefined');
+  });
   it('单元号两边都写了又不同，才算另一家', () => {
     expect(otherUnit('2709 Stoneridge Dr #102', '2709 STONERIDGE DR #101')).toBe(true);
     expect(otherUnit('185 Berry St Ste 1500', '185 BERRY ST')).toBe(false);

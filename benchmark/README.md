@@ -91,6 +91,12 @@ python3 benchmark/eval_retrieval.py --target mcp --county santa_clara --strategy
 python3 benchmark/eval_retrieval.py --target skill --county santa_clara --strategy cascade --run-name local-skill-scc
 ```
 
+**方式 C：一次查询能否认对店**（联网）。只调用一次 skill 和 MCP 共用的 `service.find`，不用评测专用匹配器，只打印不写文件：
+```bash
+python3 benchmark/eval_find.py
+```
+2026-12-25 实测 136 例：有答案的 129 家中 121 家直接认定正确，8 家列入候选待确认，没有认错；5 家查无登记的都没有误认。真值参与过调试，另用新样本核对过，见 `docs/query-accuracy-2026-12-25.md`。
+
 报告会写入 `data/benchmark/results/retrieval_<run_name>.md` 和 `.json`。同名会覆盖，保留旧结果请更换 `--run-name`。
 
 ## Step 5：跑新的 Agent 评测

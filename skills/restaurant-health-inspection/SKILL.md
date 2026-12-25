@@ -36,7 +36,18 @@ access to the county's data host; no API key, no personal data.
      MCDONALD'S RESTAURANT-898). Translate Chinese names to the English brand before searching.
      If a name search fails, search by **address plus city or county**; the script uses the street number
      and street name, so Ave/AV spelling doesn't matter.
-   - Use fewer name words rather than more: every word must appear in the registered name.
+   - Extra or misspelled name words are tolerated, but a Chinese-only name can't be compared.
+   - **Give everything the user gave** (name, city, full address): the script compares them itself
+     and tolerates spelling, unit and city differences. Then read `match_level`:
+     `confirmed` = same name at that address; `named` = same name, no address to check;
+     `address` = facilities at the address, no name to check. `candidates` (status `ambiguous`,
+     no `facilities`) = something disagrees, see each candidate's `match`. Don't present any of those as
+     the restaurant: a different name there may be a renamed shop, a host store (Starbucks inside
+     Target) or a neighbour; the same name elsewhere is another branch. Settle it by unit number or
+     by asking the user, then run `health <restaurant_id>`.
+   - "Latest result" comes from each facility's `latest`: newest visit, newest placard and newest score
+     each have their own date. `same_day_results` means that day's order is unknown: report all of them.
+     If `violations_complete` is false, say the list is incomplete.
    - Drop matches that are clearly a different business with a similar name; keep the brand's
      other branches and its related facilities (warehouse, commissary, catering) and say what they are.
    - `not_found` does not mean "never inspected"; say what you tried.

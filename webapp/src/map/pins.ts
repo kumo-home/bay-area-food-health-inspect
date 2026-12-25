@@ -1,11 +1,13 @@
-import type { Kind, Place } from '../lib/types';
+import { cardAt, cardKinds, CARDS, EVENT_ICONS, fanAngle, fanPivot } from '../lib/events';
+import type { EventType, Kind, Place } from '../lib/types';
 
 export const COLOR: Record<Kind, string> = { closure: '#cf3a2f', conditional_pass: '#f4bb24', pass: '#1b7d4b', unknown: '#616c77' };
 const INK: Record<Kind, string> = { closure: '#fff', conditional_pass: '#2b2100', pass: '#fff', unknown: '#fff' };
 const RATIO = 2;
 const FONT = '"Instrument Sans Variable", system-ui, sans-serif';
 
-export const pinId = (p: Place) => ['pin', p.kind, p.badge, p.passedOn ? 1 : 0, p.past ? 1 : 0, p.guess ? 1 : 0].join('|');
+/** frame 是卡片展开到第几格，只有事件视图用 */
+export const pinId = (p: Place, frame = 0) => (p.event ? ['cards', cardKinds(p.event), p.passedOn ? 1 : 0, p.event.types.slice(0, CARDS), frame] : ['pin', p.kind, p.badge, p.passedOn ? 1 : 0, p.past ? 1 : 0, p.guess ? 1 : 0]).join('|');
 
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
@@ -63,29 +65,109 @@ function drawPin(kind: Kind, badge: string, done: boolean, past: boolean, guess:
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(badge, cx, cy + 0.5);
+  } else drawGlyph(g, kind, cx, cy, ink);
+  return read(g);
+}
+
+function drawGlyph(g: CanvasRenderingContext2D, kind: Kind, cx: number, cy: number, ink: string) {
+  g.strokeStyle = ink;
+  g.fillStyle = ink;
+  g.lineWidth = 2.3;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.beginPath();
+  if (kind === 'closure') {
+    g.moveTo(cx - 4, cy - 4); g.lineTo(cx + 4, cy + 4);
+    g.moveTo(cx + 4, cy - 4); g.lineTo(cx - 4, cy + 4);
+  } else if (kind === 'pass') {
+    g.moveTo(cx - 4.5, cy + 0.3); g.lineTo(cx - 1.3, cy + 3.6); g.lineTo(cx + 4.8, cy - 3.4);
+  } else if (kind === 'conditional_pass') {
+    g.moveTo(cx, cy - 5); g.lineTo(cx, cy + 1);
+    g.moveTo(cx, cy + 5); g.lineTo(cx, cy + 5.01);
   } else {
-    g.strokeStyle = ink;
-    g.fillStyle = ink;
-    g.lineWidth = 2.3;
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
+    g.lineWidth = 2;
+    g.moveTo(cx - 3.5, cy); g.lineTo(cx + 3.5, cy);
+  }
+  g.stroke();
+}
+
+/** 展开动画分几格画。每格是一张图，画过的留着 */
+export const FRAMES = 14;
+export const CARD = 28;
+
+/** 事件视图的图标：一类问题一张卡片，像手里的牌一样展开。每张用查到它那次的牌色。历史事件半透明、虚线边。和 ui.tsx 里的 Cards 一样。
+ *  画布以最前面那张没转时的中心为中心，所以展开时图标不会移位 */
+function drawCards(kinds: Kind[], done: boolean, types: EventType[], open: number): ImageData {
+  const n = types.length;
+  const drop = CARD * fanPivot(open);
+  const angles = types.map((_, back) => (fanAngle(back, n, open) * Math.PI) / 180);
+  // 四个角转完以后离中心最远多少
+  const half = CARD / 2;
+  let w = 0;
+  let h = 0;
+  for (const a of angles) for (const x of [-half, half]) for (const y of [-half - drop, half - drop]) {
+    w = Math.max(w, Math.abs(x * Math.cos(a) - y * Math.sin(a)));
+    h = Math.max(h, Math.abs(x * Math.sin(a) + y * Math.cos(a) + drop));
+  }
+  const pad = 3; // 图标下面有字，留白小一点，字才能靠近
+  w = Math.ceil(w) + pad;
+  h = Math.ceil(h) + pad;
+  const g = canvas(w * 2, h * 2);
+  const box = (grow: number) => {
     g.beginPath();
-    if (kind === 'closure') {
-      g.moveTo(cx - 4, cy - 4); g.lineTo(cx + 4, cy + 4);
-      g.moveTo(cx + 4, cy - 4); g.lineTo(cx - 4, cy + 4);
-    } else if (kind === 'pass') {
-      g.moveTo(cx - 4.5, cy + 0.3); g.lineTo(cx - 1.3, cy + 3.6); g.lineTo(cx + 4.8, cy - 3.4);
-    } else if (kind === 'conditional_pass') {
-      g.moveTo(cx, cy - 5); g.lineTo(cx, cy + 1);
-      g.moveTo(cx, cy + 5); g.lineTo(cx, cy + 5.01);
+    g.roundRect(-half - grow, -half - grow, CARD + grow * 2, CARD + grow * 2, 7 + grow);
+  };
+  for (let back = n - 1; back >= 0; back--) {
+    const kind = kinds[back]!;
+    const ink = done ? '#22282e' : INK[kind];
+    g.save();
+    g.translate(w, h + drop);
+    g.rotate(angles[back]!);
+    g.translate(0, -drop);
+    if (done) {
+      // 后面的卡片不透过来，不然符号会叠在一起
+      g.globalCompositeOperation = 'destination-out';
+      box(0.8);
+      g.fill();
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 0.75;
     } else {
-      g.lineWidth = 2;
-      g.moveTo(cx - 3.5, cy); g.lineTo(cx + 3.5, cy);
+      g.shadowColor = 'rgb(10 16 22 / .28)';
+      g.shadowBlur = 4 * RATIO;
+      g.shadowOffsetY = 1 * RATIO;
     }
-    g.stroke();
+    box(done ? 0 : 1);
+    g.fillStyle = '#fff';
+    g.fill();
+    g.shadowColor = 'transparent';
+    box(-0.75);
+    g.fillStyle = COLOR[kind] + (done ? '38' : '');
+    g.fill();
+    if (done) {
+      g.setLineDash([3.2, 2.4]);
+      g.lineWidth = 1.6;
+      g.strokeStyle = COLOR[kind];
+      g.stroke();
+      g.setLineDash([]);
+    }
+    const symbol = EVENT_ICONS[types[back]!];
+    if (!symbol) drawGlyph(g, kind, 0, 0, ink);
+    else {
+      g.scale(0.8, 0.8);
+      g.translate(-12, -12);
+      g.fillStyle = g.strokeStyle = ink;
+      g.lineWidth = 2;
+      g.lineCap = g.lineJoin = 'round';
+      if (symbol.fill) g.fill(new Path2D(symbol.fill));
+      g.stroke(new Path2D(symbol.line));
+    }
+    g.restore();
   }
   return read(g);
 }
+
+/** 离图标中心 (x, y) 像素的一点是不是在卡片上。图片四周有留白，不能算 */
+export const onCards = (p: Place, x: number, y: number, open: number, size: number) => cardAt(x / size / CARD, y / size / CARD, Math.min(CARDS, p.event!.types.length), open) >= 0;
 
 /** 聚合点：外圈按牌色占比分段，中间是家数 */
 function drawCluster(counts: [Kind, number][], total: number): ImageData {
@@ -191,6 +273,7 @@ function drawSpot(theme: 'light' | 'dark', what: string): ImageData {
 
 export function drawImage(id: string): ImageData | null {
   const [type, ...a] = id.split('|');
+  if (type === 'cards') return drawCards(a[0]!.split(',') as Kind[], a[1] === '1', a[2]!.split(',') as EventType[], Number(a[3]) / FRAMES);
   if (type === 'pin') return drawPin(a[0] as Kind, a[1] ?? '', a[2] === '1', a[3] === '1', a[4] === '1');
   if (type === 'cluster') {
     const [red = 0, yellow = 0, green = 0, total = 0] = a.map(Number);

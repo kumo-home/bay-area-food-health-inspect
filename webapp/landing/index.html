@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>餐厅卫生检查地图</title>
+    <link rel="icon" href="%BASE%icon.svg" type="image/svg+xml" />
+    <style>
+      :root { --surface: #f0f2f4; --ink: #14191e; --muted: #5a646e; color-scheme: light; }
+      [data-theme='dark'] { --surface: #171b20; --ink: #eef1f4; --muted: #a0aab4; color-scheme: dark; }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--surface); color: var(--ink);
+        font: 16px/1.6 system-ui, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+      main { box-sizing: border-box; max-width: 440px; padding: 24px; text-align: center; }
+      img { width: 56px; height: 56px; }
+      h1 { margin: 12px 0 4px; font-size: 22px; line-height: 1.3; text-wrap: balance; }
+      p { margin: 0; color: var(--muted); overflow-wrap: anywhere; text-wrap: balance; }
+      a { display: inline-block; margin-top: 20px; padding: 10px 20px; border-radius: 999px; background: var(--ink); color: var(--surface);
+        font-weight: 600; text-decoration: none; }
+      a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+      /* 带着参数的旧链接马上就走，不闪一下提示 */
+      [data-leaving] main { visibility: hidden; }
+    </style>
+    <script src="/landing.js"></script>
+  </head>
+  <body>
+    <main>
+      <img src="%BASE%icon.svg" alt="" />
+      <h1 id="title">湾区地图搬到了新地址</h1>
+      <p id="note">请点下面的按钮打开。</p>
+      <a id="go" href="%BASE%">现在打开</a>
+    </main>
+  </body>
+</html>

@@ -5,7 +5,7 @@ import { getHealth } from '../lib/api';
 import { formatDate } from '../lib/places';
 import { pieces } from '../lib/search';
 import type { Place } from '../lib/types';
-import { Mark, Tag } from './ui';
+import { Mark, Summary, Tag } from './ui';
 import { t } from '../lib/lang';
 
 interface Props {
@@ -15,12 +15,14 @@ interface Props {
   selected: string | null;
   /** 选中的行滚到最上面。手机抽屉收低时，只看得见最上面一两行 */
   lift: boolean;
+  /** 按什么排，变了就回到最上面 */
+  order: string;
   empty: ReactNode;
   onSelect(key: string): void;
   onHover(key: string | null): void;
 }
 
-export const PlaceList = memo(function PlaceList({ places, query, near, selected, lift, empty, onSelect, onHover }: Props) {
+export const PlaceList = memo(function PlaceList({ places, query, near, selected, lift, order, empty, onSelect, onHover }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const rows = useVirtualizer({ count: places.length, getScrollElement: () => box.current, estimateSize: () => 84, overscan: 8, getItemKey: (i) => places[i]!.key });
@@ -33,6 +35,14 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
     // 只在选中的店变化时滚动，数据刷新时不动
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
+
+  const ordered = useRef(order);
+  useEffect(() => {
+    if (ordered.current === order) return;
+    ordered.current = order;
+    rows.scrollToOffset(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order]);
 
   const show = (t: string) => (query ? pieces(t, query, near).map((x, i) => (x.hit ? <mark key={i}>{x.text}</mark> : x.text)) : t);
   const enter = (p: Place) => {
@@ -75,10 +85,10 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
                 onBlur={leave}
                 className="row flex w-full gap-3 border-b border-line px-4 py-3 text-left"
               >
-                <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} /></span>
+                <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} event={p.event} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{show(p.name)}</span>
-                  <span className="block text-[13px] max-md:inline">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}{p.summary}</span>
+                  <span className="block text-[13px] max-md:inline">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}<Summary text={p.summary} /></span>
                   {p.passedOn && <span className="mt-1 flex items-center gap-1.5 text-[13px]"><Tag kind="pass">{t('已通过', 'Passed')}</Tag>{formatDate(p.passedOn)}</span>}
                   {p.extra && <span className={clsx('block text-[13px]', !p.passedOn && "max-md:inline max-md:before:content-['_·_']")}>{p.extra}</span>}
                   {p.warning && !p.candidates.length && <span className="line-clamp-2 text-[13px] text-muted">{p.warning}</span>}

@@ -7,9 +7,12 @@ export function readUrl(): { county: string | null; shop: string | null } {
   return { county: q.get('county'), shop: q.get('shop') };
 }
 
+/** 地图所在的子路径，见 vite.config.ts。接口不分地区，仍在根目录的 /api */
+const BASE = import.meta.env.BASE_URL;
+
 /** 别人打不开 127.0.0.1 和局域网地址，所以本机版复制出来的也是线上的链接 */
 const SITE = 'https://food.cloud-kumo-home.com';
-export const shareUrl = (id: string, site = HOSTED ? location.origin : SITE) => `${site}/?shop=${encodeURIComponent(id).replaceAll('%3A', ':')}`;
+export const shareUrl = (id: string, site = HOSTED ? location.origin : SITE) => `${site}${BASE}?shop=${encodeURIComponent(id).replaceAll('%3A', ':')}`;
 
 const inDetail = () => !!(history.state as { detail?: boolean } | null)?.detail;
 
@@ -32,10 +35,10 @@ export function useUrl(isPublic: boolean, county: string | null, shop: string | 
     const q = new URLSearchParams();
     if (isPublic && county) q.set('county', county);
     if (isPublic && shop) q.set('shop', shop);
-    const url = q.size ? `/?${q}` : '/';
+    const url = q.size ? `${BASE}?${q}` : BASE;
     if (shop && !inDetail()) {
       // 直接打开带店的网址时，返回要落在列表上
-      if (readUrl().shop) history.replaceState(null, '', '/');
+      if (readUrl().shop) history.replaceState(null, '', BASE);
       history.pushState({ detail: true }, '', url);
     } else if (!shop && inDetail()) history.back();
     else history.replaceState(history.state, '', url);

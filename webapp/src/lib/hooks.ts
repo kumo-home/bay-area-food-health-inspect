@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getNames, getRecent, HOSTED, lookupPlace } from './api';
+import { askNames } from './google';
 import { needsLookup } from './places';
-import { toResult, unnamed, type Stay } from './timeline';
+import { type Choices, type Chosen, readChoices, shopKey, withChoices } from './match';
+import { unnamed, type Stay } from './timeline';
 import type { County, ImportResult, Lookup, PlaceName, RecentResponse, RecentState, VisitedPlace } from './types';
 import { browserLang, type Lang, setLang, t } from './lang';
 import { serverText } from './server-text';
@@ -116,11 +118,37 @@ export function useMine() {
   const [results, setResults] = useState<ReadonlyMap<string, Lookup>>(new Map());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const run = useRef<AbortController | null>(null);
+  /** 正在单独查的店 */
+  const [asking, setAsking] = useState<ReadonlySet<string>>(new Set());
   /** 刚导入的停留和查到的店名，只在内存里 */
   const stays = useRef<Stay[]>([]);
   const names = useRef(new Map<string, PlaceName>());
+  const outside = useRef(0);
   const [naming, setNaming] = useState<{ done: number; total: number } | null>(null);
   const namingRun = useRef<AbortController | null>(null);
+  /** 用户选的店，记在这个浏览器里，下次导入接着用 */
+  const [stored, save] = useStored<unknown>('matches', null);
+  const choices = useMemo(() => readChoices(stored), [stored]);
+  const latest = useRef(choices);
+  latest.current = choices;
+
+  /** 停留、店名或选择变了，重新拼出去过的店 */
+  const rebuild = useCallback(() => setImported(withChoices(stays.current, names.current, latest.current)), []);
+  const setChoices = useCallback((next: Choices) => {
+    latest.current = next;
+    save(Object.keys(next).length ? next : null);
+    if (stays.current.length) rebuild();
+  }, [save, rebuild]);
+  /** 现在有几家去过的店。刚查完时 imported 还没更新，所以另外算 */
+  const found = () => withChoices(stays.current, names.current, latest.current).places.length;
+  /** 空的是“不是餐厅”，null 是改回还没确认 */
+  const decide = useCallback((id: string, shops: Chosen[] | null) => {
+    const { [id]: _, ...rest } = latest.current;
+    setChoices(shops ? { ...rest, [id]: shops } : rest);
+  }, [setChoices]);
+  /** 一次记下好几个，已经选过或忽略的不动 */
+  const decideAll = useCallback((more: Choices) => setChoices({ ...more, ...latest.current }), [setChoices]);
+  const forget = useCallback(() => setChoices({}), [setChoices]);
 
   const stopNaming = useCallback(() => {
     namingRun.current?.abort();
@@ -132,26 +160,37 @@ export function useMine() {
     setProgress(null);
   }, []);
 
+  /** 导入了一份时间线，或几个收藏列表。away：收藏里不在湾区的有几个 */
+  const take = useCallback((found: Stay[], away = 0) => {
+    stop();
+    stopNaming();
+    stays.current = found;
+    outside.current = away;
+    rebuild();
+  }, [stop, stopNaming, rebuild]);
+  /** 服务器整理好的餐厅表，已经有店名 */
   const show = useCallback((r: ImportResult) => {
     stop();
     stopNaming();
+    stays.current = [];
     setImported(r);
   }, [stop, stopNaming]);
 
-  /** 分批问 Google，查到一批就先列出一批。返回没查完的原因；中途停下或重新导入返回 null */
-  const nameAll = useCallback(async (): Promise<string | null> => {
+  /** 分批问 Google，查到一批就先列出一批。key：访客自己填的，浏览器直接问；没有就用本机 .env 里的。返回没查完的原因；中途停下或重新导入返回 null */
+  const nameAll = useCallback(async (key = ''): Promise<string | null> => {
     namingRun.current?.abort();
     namingRun.current = new AbortController();
     const { signal } = namingRun.current;
-    const todo = unnamed(stays.current, names.current);
+    const todo = unnamed(stays.current.filter((s) => !latest.current[s.id]), names.current);
     let errors = 0;
     try {
       for (let done = 0; done < todo.length; done += NAME_BATCH) {
         setNaming({ done, total: todo.length });
-        const r = await getNames(todo.slice(done, done + NAME_BATCH), true, signal);
+        const batch = todo.slice(done, done + NAME_BATCH);
+        const r = key ? await askNames(batch, key, signal) : await getNames(batch, true, signal);
         if (signal.aborted) return null;
         for (const [key, info] of Object.entries(r.names)) names.current.set(key, info);
-        setImported(toResult(stays.current, names.current));
+        rebuild();
         if (r.note) return serverText(r.note);
         errors += r.errors;
         if (errors >= 3) break;
@@ -163,7 +202,7 @@ export function useMine() {
       if (!signal.aborted) setNaming(null);
     }
     return errors ? t('Google 返回了错误，有些地点没有查到，可以再试一次。', 'Google returned errors, so some places were not found. You can try again.') : '';
-  }, []);
+  }, [rebuild]);
 
   const lookupAll = useCallback(async (places: VisitedPlace[]) => {
     run.current?.abort();
@@ -179,13 +218,14 @@ export function useMine() {
       if (signal.aborted || !pending.size) return;
       const batch = pending;
       pending = new Map();
-      setResults((old) => new Map([...old, ...batch]));
+      // 这期间单独查到的不要被盖掉
+      setResults((old) => new Map([...old, ...[...batch].filter(([key]) => needsLookup(old.get(key)))]));
       setProgress({ done, total });
     };
     const timer = setInterval(flush, 250);
     const worker = async () => {
       for (let p = todo.shift(); p && !signal.aborted; p = todo.shift()) {
-        const r = await lookupPlace(p, '', signal).catch((): Lookup => ({ status: 'error' }));
+        const r = await lookupPlace(p, { id: p.id, signal }).catch((): Lookup => ({ status: 'error' }));
         if (signal.aborted) return;
         pending.set(p.key, r);
         done++;
@@ -197,12 +237,31 @@ export function useMine() {
     if (!signal.aborted) setProgress(null);
   }, [results]);
 
+  /** 在明细里单独查一家 */
+  const lookupOne = useCallback(async (key: string) => {
+    const p = imported?.places.find((x) => x.key === key);
+    if (!p) return;
+    const mark = (on: boolean) => setAsking((old) => { const next = new Set(old); if (on) next.add(key); else next.delete(key); return next; });
+    mark(true);
+    try {
+      const r = await lookupPlace(p, { id: p.id, one: true });
+      setResults((old) => new Map(old).set(key, r));
+    } finally {
+      mark(false);
+    }
+  }, [imported]);
+
   const choose = useCallback(async (key: string, id: string) => {
     const p = imported?.places.find((x) => x.key === key);
     if (!p) return;
-    const r = await lookupPlace(p, id);
+    const r = await lookupPlace(p, { id, one: true });
+    // 地图数据里的店，记住选定的是哪条登记，下次不用再选
+    const held = Object.entries(latest.current).filter(([, shops]) => shops.some((s) => !s.id && shopKey(s) === key));
+    if (held.length) setChoices({ ...latest.current, ...Object.fromEntries(held.map(([place, shops]) => [place, shops.map((s) => (shopKey(s) === key ? { ...s, reg: id } : s))])) });
     setResults((old) => new Map(old).set(key, r));
-  }, [imported]);
+  }, [imported, setChoices]);
 
-  return { stays, names, naming, nameAll, stopNaming, imported, results, progress, show, stop, lookupAll, choose };
+  /** 导入的是收藏列表，不是时间线。没有去过几次、什么时候去的 */
+  const saved = stays.current.some((s) => s.saved !== undefined);
+  return { stays, saved, away: outside.current, names, choices, decide, decideAll, forget, restore: setChoices, found, take, naming, nameAll, stopNaming, imported, results, progress, show, stop, lookupAll, lookupOne, asking, choose };
 }

@@ -2,10 +2,12 @@ import { IconChevronRight, IconRefresh, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { Popover } from 'radix-ui';
 import { formatDate, label, windowStart } from '../lib/places';
-import type { County, RecentState } from '../lib/types';
-import { IconButton, Mark, Out } from './ui';
+import { EVENT_TYPES, eventHint, eventName, eventOf } from '../lib/events';
+import type { County, EventType, Kind, RecentState } from '../lib/types';
+import { EventIcon, IconButton, Mark, Out } from './ui';
 import { t } from '../lib/lang';
 import { serverText } from '../lib/server-text';
+import { HOSTED } from '../lib/api';
 
 /** 2026-12-03 -> 12/2026 */
 export const monthYear = (date: string) => date.replace(/^(\d{4})-(\d\d).*/, '$2/$1');
@@ -25,6 +27,7 @@ export function countyStatus(state: RecentState | undefined, days: number | null
     data.refresh_failed && t('刷新失败，数据可能过期。', 'Refresh failed. Data may be out of date.'),
     state.refreshing && t('正在更新。', 'Refreshing.'),
     data.truncated && t('数量太多，没有列全。', 'Too many results, so the list is not complete.'),
+    data.types_checked === false && t('这次没查到违规明细，事件视图里认不出问题类型。', 'Violation details could not be checked, so problem types are missing in the events view.'),
     data.later_checked === false && t('这次没查到后续检查，已通过的店可能没有标出来。', 'Later inspections could not be checked, so some places that have since passed may not be marked.'),
   ].filter(Boolean).join(t('', ' '));
   if (data.latest_inspection_date && data.latest_inspection_date < windowStart(days)) {
@@ -112,6 +115,18 @@ export function AllTimeNote({ counties, states }: { counties: County[]; states: 
 
 const group = <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full border-2 border-green-card border-r-yellow-card text-xs font-bold">×8</span>;
 
+const sample = (result: Kind, types: EventType[], live = false) => eventOf([{ date: null, result, types }], live);
+/** 事件视图的图例：颜色是牌色，里面的符号是问题类型 */
+const eventLegend = () => [
+  [group, t('×8 表示区域内有 8 家店。外圈按家数分色，后续通过的计入绿色。', '×8 groups eight places. The ring shows their results by count, including later passes in green.')],
+  [<Mark key="a" small kind="closure" event={sample('closure', ['roach'])} />, label('closure')],
+  [<Mark key="b" small kind="conditional_pass" event={sample('conditional_pass', ['temp'])} />, label('conditional_pass')],
+  [<Mark key="c" small kind="closure" event={sample('closure', ['roach', 'temp', 'hands'])} />, t('几张卡片：查到几类问题。最近一次里最严重的放在最前，点开看全部', 'Several cards: several problems. The most serious one from the latest visit is in front. Open it to see all')],
+  [<Mark key="d" small kind="closure" event={sample('closure', ['roach'], true)} />, t('红光：近 90 天查到，公开记录里还没看到后续通过', 'Red glow: found in the last 90 days, no later pass seen in the public record')],
+  [<Mark key="e" small kind="closure" done event={sample('closure', ['roach'])} />, t('半透明、虚线边：历史事件，之后的检查已通过', 'See-through with a dashed edge: in the past, passed a later inspection')],
+  [<Mark key="f" small kind="pass" />, t('没有查到黄/红牌的店', 'No yellow or red result found')],
+] as const;
+
 const legend = () => [
   [group, t('×8 表示区域内有 8 家店。外圈按家数分色，后续通过的计入绿色。', '×8 groups eight places. The ring shows their results by count, including later passes in green.')],
   [<Mark key="a" small kind="closure" />, label('closure')],
@@ -124,21 +139,51 @@ const legend = () => [
   [<Mark key="h" small kind="pass" badge="≈86" guess />, t('≈ 虚线：估算分，非官方，只供粗略比较', '≈ dashed: unofficial estimate, for rough comparison only')],
 ] as const;
 
-export function DataNotes({ counties, states, days, latest }: { counties: County[]; states: CountyStates; days: number | null; latest: CountyStates }) {
+/** 各县官方网页是什么。不是每个县都能在网上查单店 */
+const portalName = (county: string) => (county === 'marin' ? t('官方数据页', 'Official data page') : county === 'alameda' ? t('官方说明页', 'Official information page') : t('官方查询页', 'Official search page'));
+
+/** 数据从哪里来，什么会发给谁。README 的“什么会离开这台电脑”是完整版，改了行为两处一起改 */
+function Sources({ suggest }: { suggest: boolean }) {
+  const via = HOSTED ? t('经本站服务器', 'through this site’s server') : t('经本机服务', 'through the server on your computer');
+  return (
+    <>
+      <h2 className="mt-6 text-base font-bold">{t('数据来源与隐私', 'Sources and privacy')}</h2>
+      <ul className="mt-2 list-disc space-y-2 pl-4 text-[13px]">
+        <li>{t('检查记录来自各县的公开数据，只反映检查当时的情况，不代表现在的状况。', 'Inspections come from each county’s public data. They describe that visit only, not conditions today.')}</li>
+        <li>{t('估算分、问题类型和违规标题的中文由本站整理，不是官方说法。', 'Estimated scores and problem types are this site’s own work, not official.')}</li>
+        <li>{t('底图来自 ', 'The base map is from ')}<Out href="https://openfreemap.org">OpenFreeMap</Out>{t('，数据 © OpenStreetMap 贡献者。搜索里的部分店名和地址来自 ', ', data © OpenStreetMap contributors. Some names and addresses in search are from ')}<Out href="https://docs.overturemaps.org/attribution/">Overture Maps</Out>{t('。', '.')}</li>
+        <li>{t('看地图时，OpenFreeMap 会知道你在看哪一带。', 'While you use the map, OpenFreeMap can tell which area you are viewing.')}</li>
+        <li>{t(`搜索时，店名提示在浏览器里比对。按回车查询后，店名或地址会${via}发给县网站或美国人口普查局。${suggest ? '输入地址时，也会发给 Esri 找地址提示。' : ''}`, `Name suggestions are matched in your browser. When you press Enter, the name or address goes ${via} to county websites or the US Census Bureau.${suggest ? ' Addresses are also sent to Esri as you type, for suggestions.' : ''}`)}</li>
+        <li>{t('在“我去过的”里导入的文件只在浏览器里解析，不上传，也不保存。你选了哪些店只记在这个浏览器里。查它们的检查时，会把店名和地址发给县网站，不含到访时间。', 'Files imported in My visits are read only in your browser. They are not uploaded or saved. The places you pick are remembered only in this browser. Checking their inspections sends names and addresses to county websites, without visit times.')}</li>
+        <li>{t('只有你选择用 Google 查店名时，才会把地点编号发给 Google。', 'Place IDs go to Google only if you choose to look up names with Google.')}</li>
+      </ul>
+    </>
+  );
+}
+
+export function DataNotes({ counties, states, days, latest, events, suggest }: { counties: County[]; states: CountyStates; days: number | null; latest: CountyStates; events: boolean; suggest: boolean }) {
   return (
     <Popover.Root>
       <Popover.Trigger className="flex min-h-9 w-full items-center gap-2 rounded-lg text-[13px] hover:bg-sunken">
         {group}{t('区域家数', 'Places')}
-        <span className="ml-1 flex items-center gap-1.5"><Mark small kind="conditional_pass" badge="76" />{t('单店分数', 'Score')}</span>
+        <span className="ml-1 flex items-center gap-1.5">{events ? <><Mark small kind="conditional_pass" event={sample('conditional_pass', ['temp'])} />{t('问题类型', 'Problem')}</> : <><Mark small kind="conditional_pass" badge="76" />{t('单店分数', 'Score')}</>}</span>
         <span className="ml-auto flex items-center font-semibold">{t('图例与数据', 'Legend & data')}<IconChevronRight size={16} /></span>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content collisionPadding={12} sideOffset={8} align="start" className="floating scroller z-50 max-h-[min(640px,var(--radix-popover-content-available-height))] w-[min(380px,calc(100vw-24px))] rounded-2xl p-4">
+        <Popover.Content collisionPadding={12} sideOffset={8} align="start" className="floating scroller fade-end z-50 max-h-[min(640px,var(--radix-popover-content-available-height))] w-[min(380px,calc(100vw-24px))] rounded-2xl p-4 pb-0">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold">{t('图例', 'Legend')}</h2>
             <Popover.Close asChild><IconButton label={t('关闭', 'Close')} className="-my-1 -mr-2"><IconX size={20} /></IconButton></Popover.Close>
           </div>
-          <ul className="mt-2 space-y-3 text-sm">{legend().map(([mark, text]) => <li key={text} className="flex items-center gap-3"><span className="flex w-9 shrink-0 justify-center">{mark}</span>{text}</li>)}</ul>
+          <ul className="mt-2 space-y-3 text-sm">{(events ? eventLegend() : legend()).map(([mark, text]) => <li key={text} className="flex items-center gap-3"><span className="flex w-9 shrink-0 justify-center">{mark}</span>{text}</li>)}</ul>
+          {events && (
+            <>
+              <h2 className="mt-6 text-base font-bold">{t('问题类型', 'Problem types')}</h2>
+              <ul className="mt-2 space-y-2 text-sm">{EVENT_TYPES.map((x) => <li key={x} className="flex items-center gap-3"><span className="flex w-9 shrink-0 justify-center">{x === 'other' ? <Mark small kind="unknown" /> : <EventIcon type={x} size={20} />}</span><span><b className="font-semibold">{eventName(x)}</b><span className="block text-[13px] text-muted">{eventHint(x)}</span></span></li>)}</ul>
+              <p className="mt-3 text-[13px] text-muted">{t('类型由本站按官方违规项目和检查员的文字归类，不是官方说法。严重程度按上面的先后排，也是本站定的。官方标出严重违规的只算严重的；San Francisco 和 Alameda 不标，所以列出的都算。', 'This site sorts official violation items and inspectors’ words into these types. They are not official terms. This list runs from most to least serious, which is also this site’s own ranking. Where the county marks major violations, only those count. San Francisco and Alameda do not, so all listed ones count.')}</p>
+              <p className="mt-2 text-[13px] text-muted">{t('“未见后续通过”只表示公开数据里没有之后的通过记录，问题可能已经解决。', '“No later pass” only means the public data shows no pass since then. The problem may already be fixed.')}</p>
+            </>
+          )}
           <h2 className="mt-6 text-base font-bold">{t('各县数据', 'Data by county')}</h2>
           <p className="mt-1 text-sm text-muted">{t('各县评分规则不同。本站保存时间按湾区时间显示，与官方检查日期分开列出。', 'Scoring differs by county. Snapshots use Pacific time and are separate from inspection dates.')}</p>
           {days === null && <div className="mt-3"><AllTimeNote counties={counties} states={states} /></div>}
@@ -158,11 +203,12 @@ export function DataNotes({ counties, states, days, latest }: { counties: County
                   {days === null && data?.saved_at && <p>{t('历史名单保存于', 'History snapshot')} {snapshotTime(data.saved_at)}</p>}
                   {more && <p>{more}</p>}
                   <p className="text-muted">{serverText(c.note)}</p>
-                  <Out href={c.portal}>{t('官方查询页', 'Official search page')}</Out>
+                  <Out href={c.portal}>{portalName(c.id)}</Out>
                 </li>
               );
             })}
           </ul>
+          <Sources suggest={suggest} />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

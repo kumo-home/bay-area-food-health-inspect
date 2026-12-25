@@ -71,6 +71,13 @@ describe('fullAddress', () => {
 });
 
 describe('visitedPlaces', () => {
+  it('没查过、没查成的，和 Contra Costa 的店，可以在明细里单独查', () => {
+    const ask = (h: Lookup | null) => visitedPlaces([place], new Map(h ? [['P', h]] : []), false, true, today)[0]!.ask;
+    expect(ask(null)).toBe('first');
+    expect(ask({ status: 'skipped', county: 'contra_costa', note: 'x' })).toBe('first');
+    expect(ask({ status: 'source_unavailable' })).toBe('again');
+    for (const h of [{ status: 'skipped', county: '' }, { status: 'not_found' }, { status: 'ok', result: 'pass' as const, date: '2026-12-16' }]) expect(ask(h)).toBeUndefined();
+  });
   it('does not put a score from an earlier visit on the pin', () => {
     const p = visited({ status: 'ok', result: 'pass', date: '2026-12-16', score: 74, score_date: '2026-12-13', problems: 1, checked: 3 });
     expect([p.badge, p.past]).toEqual(['', true]);

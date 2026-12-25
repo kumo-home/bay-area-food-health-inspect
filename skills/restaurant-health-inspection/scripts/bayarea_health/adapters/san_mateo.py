@@ -20,7 +20,7 @@ import json
 import re
 
 from ..calcode import ITEMS, RISK_FACTOR_MAX, classify
-from ..common import CachedFetcher, recent_item, SourceError, address_tokens, clean_text, date_value, response, strip_html
+from ..common import CachedFetcher, recent_item, SourceError, address_tokens, clean_text, date_value, response, strip_html, warn_same_day
 
 COUNTY = "san_mateo"
 ID_PREFIX = "smc"
@@ -130,8 +130,10 @@ class Adapter:
     def __init__(self, fetcher: CachedFetcher | None = None) -> None:
         self.fetcher = fetcher or CachedFetcher()
 
-    def _call(self, calls: list[tuple[str, dict]], label: str, sources: list, warnings: list) -> list:
-        """Run several Apex calls in one Aura request; return each call's result (list, dict or None)."""
+    def _call(self, calls: list[tuple[str, dict]], label: str, sources: list, warnings: list,
+              failures: list | None = None) -> list:
+        """Run several Apex calls in one Aura request; return each call's result (list, dict or None).
+        With `failures`, a failed call yields None and its position is added there instead of raising."""
         actions = [action(i + 1, m, p) for i, (m, p) in enumerate(calls)]
         form = {
             "message": json.dumps({"actions": actions}, separators=(",", ":")),
@@ -151,6 +153,10 @@ class Adapter:
         for i in range(len(calls)):
             act = by_id.get(f"{i + 1};a")
             if not act or act.get("state") != "SUCCESS":
+                if failures is not None:
+                    failures.append(i)
+                    results.append(None)
+                    continue
                 err = (act or {}).get("error") or "no result"
                 raise SourceError(f"{label}: county portal call failed ({str(err)[:200]}).")
             value = (act.get("returnValue") or {}).get("returnValue")
@@ -303,15 +309,26 @@ class Adapter:
         )
         shown = visits[:history]
         details: list = []
+        missing: list = []
         if shown:
             calls = []
             for v in shown:
                 calls += [("getViolationRecordList", {"visitRecId": v["visitId"]}),
                           ("getFieldReadingRecordList", {"visitRecId": v["visitId"]})]
             try:
-                details = self._call(calls, "violations", sources, warnings)
+                details = self._call(calls, "violations", sources, warnings, missing)
+                if missing:  # keep what arrived; ask once more for the rest
+                    again: list = []
+                    retried = self._call([calls[i] for i in missing], "violations", sources, warnings, again)
+                    for i, value in zip(missing, retried):
+                        details[i] = value
+                    missing = [missing[i] for i in again]
             except SourceError as exc:
                 warnings.append(f"Violation details unavailable: {exc}")
+            if details and missing:
+                days = sorted({date_value(shown[i // 2].get("visitEndDateTime")) or "?" for i in missing})
+                warnings.append(f"The county portal did not return every violation or reading for {', '.join(days)}; "
+                                "null there means unavailable, not none.")
         inspections = []
         for i, v in enumerate(shown):
             comment = strip_html(v.get("visitComment"))
@@ -349,7 +366,9 @@ class Adapter:
                 "violations_complete": violations is not None,
                 "critical_violation_count": None,
             })
-        status = "ok" if details or not shown else "partial"
+        status = "partial" if shown and (missing or not details) else "ok"
+        warn_same_day(inspections, warnings, "check facility_url",
+                      date_value(visits[history].get("visitEndDateTime")) if len(visits) > history else None)
         return response(
             status,
             restaurant=restaurant,

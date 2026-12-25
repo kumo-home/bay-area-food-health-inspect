@@ -23,6 +23,7 @@ from ..common import (
     date_value,
     number,
     response,
+    warn_same_day,
 )
 
 COUNTY = "alameda"
@@ -230,6 +231,7 @@ class Adapter:
                     "type": f"service code {service}" if service else None,
                     "placard_code": code,
                     "result": result,
+                    "grades": sorted(c for c in codes if c),  # as published, when rows disagree
                     "score": None,
                     "description": None,
                     "comment": None,
@@ -249,10 +251,8 @@ class Adapter:
         status = "partial" if truncated else "ok"
         if truncated:
             warnings.append("Row limit reached; older history may be missing.")
-        if inspections and sum(1 for (d, _s) in groups if d == inspections[0]["date"]) > 1:
-            warnings.append(
-                "Several inspections share the newest date; their order that day is unknown."
-            )
+        warn_same_day(inspections, warnings, "call Environmental Health",
+                      list(groups)[history][0] if len(groups) > history else None)
         return response(
             status,
             restaurant=restaurant,

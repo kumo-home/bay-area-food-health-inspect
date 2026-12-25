@@ -99,8 +99,8 @@ claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD
 
 | 工具 | 参数 | 返回 |
 |---|---|---|
-| `lookup_restaurant` | `name` / `address`（至少一个），可选 `city` / `county` / `max_facilities` / `history_limit` | **默认入口**：每县默认最多 5 家，每家最近 5 次检查和 `source_links`（两项均可调至 20）。没有城市和县时按店名搜六县 |
-| `search_restaurants` | `query` / `address`（至少一个），可选 `city` / `jurisdiction` / `limit` | 候选门店（不含历史）。与 `lookup_restaurant` 一样，无店名时需地址加城市或具体县 |
+| `lookup_restaurant` | `name` / `address`（至少一个），可选 `city` / `county` / `max_facilities` / `history_limit` | **默认入口**：每县默认最多 5 家，每家最近 5 次检查和 `source_links`（两项均可调至 20）。地址可以是带城市的完整地址；没有城市和县时搜六县。`match_level` 说明认店有多可靠 |
+| `search_restaurants` | `query` / `address`（至少一个），可选 `city` / `jurisdiction` / `limit` | 候选门店（不含历史），最像的在前，`match` 写明店名、地址、单元、城市哪项对得上。与 `lookup_restaurant` 一样，无店名时需地址加城市或具体县 |
 | `get_restaurant_health` | `restaurant_id`，可选 `history_limit` | 按日期倒序的检查、牌照结果、分数（仅 Santa Clara）、违规明细、`source_links` |
 | `get_data_coverage` | 可选 `jurisdiction` | 每个县的 feed 日期、检查日期范围、门户链接、数据能力说明 |
 | `list_recent_problem_inspections` | 可选 `county` / `city` / `days` / `include_passes` | 一段时间内各县的黄牌/红牌/关停检查（Contra Costa 不支持按日期列出） |
@@ -116,6 +116,9 @@ claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD
 - 检查日期精度为天。同一天多次检查无法确定先后。
 - `violations=null` / `critical_violation_count=null` 表示数据不可用或不完整；空数组仅表示 feed 里没有对应行。
 - `not_found`、`no_inspections`、`unsupported_county`、`unknown_city`、`source_unavailable` 分别表示未匹配、时间窗内无检查、不在支持范围（附 `where_to_look`）、城市不在路由表（不会去猜县）、来源故障。
+- `match_level`：`confirmed` 店名和地址都对上；`named` 店名对上，没给地址；`address` 只给了地址；`candidates` 有对不上的地方，只列候选、不取历史，确认后再用 `get_restaurant_health` 查。
+- `latest` 分别给出最近一次检查、最近有牌色、最近有分数的日期。同一天结果不同时 `result` 为 `null`，见 `same_day_results`。
+- `violations_complete=false` 表示违规没列全。
 - 多个 `facilities` 表示多个门店/许可证（分店、商场里的多个柜台）：按地址挑，或分别说明。
 - `source_links` 给出可用的官方来源，不一定每次检查都有单独链接。Santa Clara 和 Contra Costa 可返回逐次 PDF，San Mateo 和 Marin 是门店页或门店数据，SF 是门户搜索，Alameda 是门户页。MCP 不下载或解析 PDF。
 - 历史关停不代表当前仍关停，历史绿牌也不保证当前状况。

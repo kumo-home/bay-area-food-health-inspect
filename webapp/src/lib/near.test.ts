@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterNear, guess, halfTyped, milesTo, type Near, ring, wantsSuggest } from './near';
+import { byDistance, filterNear, guess, halfTyped, milesTo, type Near, nearName, ring, wantsSuggest } from './near';
 import type { Place } from './types';
 
 const near: Near = { lat: 37.32, lng: -122.03, label: '', miles: 1, me: false };
@@ -29,11 +29,19 @@ describe('地址提示', () => {
 });
 
 describe('附近的店', () => {
-  it('只留半径内的，近的在前，没有坐标的不算', () => {
+  it('只留半径内的，没有坐标的不算；排序时近的在前', () => {
     const list = [place('远', 37.32, -122.0), place('近二', 37.33, -122.03), place('近一', 37.321, -122.03), place('无', null, null)];
     const out = filterNear(list, near);
-    expect(out.map((p) => p.key)).toEqual(['近一', '近二']);
-    expect(out[1]!.away).toBe('0.7 英里');
+    expect(out.map((p) => p.key)).toEqual(['近二', '近一']);
+    expect(out[0]!.away).toBe('0.7 英里');
+    expect(byDistance(out, { ...near, id: 'around' }).map((p) => p.key)).toEqual(['近一', '近二']);
+  });
+  it('图钉没有地址，写成地图上选的位置', () => expect(nearName({ ...near, pin: true })).toBe('地图上选的位置'));
+  it('从一家店算起：它自己排第一、不写距离，同一处的保持原顺序，没有坐标的在最后', () => {
+    const list = [place('无一', null, null), place('远', 37.32, -122.0), place('无二', null, null), place('邻居', 37.32, -122.03), place('店', 37.32, -122.03)];
+    const out = byDistance([list[4]!, ...list.slice(0, 4)], { ...near, id: 'shop:店' });
+    expect(out.map((p) => p.key)).toEqual(['店', '邻居', '远', '无一', '无二']);
+    expect(out.map((p) => p.away)).toEqual([undefined, '不到 0.1 英里', '1.7 英里', undefined, undefined]);
   });
   it('圆上的点离中心正好是半径', () => {
     for (const [lng, lat] of ring({ ...near, miles: 3 })) expect(milesTo(near, { lng, lat })).toBeCloseTo(3, 5);

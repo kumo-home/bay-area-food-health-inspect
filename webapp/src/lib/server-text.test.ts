@@ -17,7 +17,7 @@ function strings(file: string): string[] {
 describe('server messages in English', () => {
   beforeEach(() => setLang('en'));
   afterEach(() => setLang('zh'));
-  it.each(['server.py', 'cloud.py', 'estimate.py', 'matching.py'])('%s has no message without English', (file) => {
+  it.each(['server.py', 'cloud.py', 'estimate.py', 'matching.py', 'events.py'])('%s has no message without English', (file) => {
     expect(strings(file).filter((s) => CHINESE.test(serverText(s)))).toEqual([]);
   });
   it('fills in numbers and addresses', () => {

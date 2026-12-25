@@ -38,7 +38,12 @@ City and county are the same. Inspections by SF Department of Public Health.
   names differ; say which name each inspection was under if it matters.
 - **Addresses have extra spaces** (`2323   VAN NESS AVE`); the adapter matches street number +
   street word on `street_address_clean`, never a full-string LIKE.
-- Data-entry errors exist (one inspection dated 2031); the adapter warns on future dates and
-  `coverage` ignores them.
+- Data-entry errors exist (one inspection dated 2031); records dated in the future are left out of
+  `inspections` and named in a warning. `coverage` ignores them too.
+- **The city never publishes a zero**: a Pass with nothing listed is normal (`violations: []`); a
+  Conditional Pass or Closure with nothing listed is missing its details (`null`). In about 2% of counted
+  inspections the text can't be fully separated: `violations_complete` is false, read `violations_raw`.
+- **Two inspections on one day** can have different results (permit 89133, 2026-12-09: Pass and
+  Conditional Pass). There is no time of day; report both and link the portal search.
 - Names are registered DBAs, often company names (`PAGAN RESTAURANT LLC`). Search by address
   when a name search fails.

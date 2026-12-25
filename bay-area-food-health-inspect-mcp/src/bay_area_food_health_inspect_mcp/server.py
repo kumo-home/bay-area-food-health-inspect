@@ -31,13 +31,17 @@ def create_server(service: HealthService | None = None) -> MCPServer:
         instructions=(
             "Read official public food inspection records for six Bay Area counties: Santa Clara, "
             "Alameda (not the City of Berkeley), San Francisco, San Mateo, Marin and Contra Costa. "
-            "Default path: one lookup_restaurant call with the English name and city (add the "
-            "street address for chains or malls); defaults to 5 branches per county and "
+            "Default path: one lookup_restaurant call with everything known: English name, city "
+            "and full street address. Read match_level: confirmed, named and address come with "
+            "history; candidates means something disagrees (see each match), so confirm by unit "
+            "or with the user, then call get_restaurant_health; never report a candidate as the "
+            "restaurant. Take the current result from latest; same_day_results means the order "
+            "that day is unknown, so report all. Defaults to 5 branches per county and "
             "5 inspections per branch. Narrow down with search_restaurants and "
             "get_restaurant_health. For lists skip missing cities and Contra Costa; "
             "Contra Costa is for single on-demand lookups only. "
-            "Official names are English registrations and may differ from the sign: retry with "
-            "fewer or simpler words, or search by address with the city. Only Santa Clara has "
+            "Official names are English registrations and may differ from the sign: if nothing is "
+            "found, search by address with the city. Only Santa Clara has "
             "numeric scores; never invent a score elsewhere. Placards: pass=green, "
             "conditional_pass=yellow, closure=red. Cite source_links (official reports/pages) "
             "with inspection dates. A past closure is not proof of a current closure; missing "
@@ -63,7 +67,7 @@ def create_server(service: HealthService | None = None) -> MCPServer:
             str | None,
             Field(
                 max_length=200,
-                description="Street address; only the number and street name are used. "
+                description="Street address, with unit if known; a full address supplies the city. "
                 "Can replace the name when the registered name is unknown.",
             ),
         ] = None,

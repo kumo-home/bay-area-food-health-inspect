@@ -25,6 +25,10 @@ export interface Stay {
   address: string;
   visits: number;
   last: number;
+  /** 每次停留开始的时间，用来按时间段挑。只在内存里 */
+  times: number[];
+  /** 收藏列表里的店名。时间线里的停留没有这一项 */
+  saved?: string;
 }
 
 export interface StayRules { minMinutes: number; nearWork: number }
@@ -32,6 +36,8 @@ export interface StayRules { minMinutes: number; nearWork: number }
 const MAX_FILE = 200 * 1024 * 1024;
 /** 湾区大致范围：南到 Gilroy，北到 Santa Rosa / Napa，东到 Livermore / Tracy */
 const BAY = { south: 36.95, north: 38.6, west: -123.1, east: -121.2 };
+/** spare：位置不准时，边界外多留几度 */
+export const inBay = (lat: number, lng: number, spare = 0) => lat >= BAY.south - spare && lat <= BAY.north + spare && lng >= BAY.west - spare && lng <= BAY.east + spare;
 
 function parseTime(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
@@ -122,13 +128,13 @@ export function selectStays(visits: Visit[], opts: StayRules): Stay[] {
     if (v.kind !== 'other' || (v.end - v.start) / 60_000 < opts.minMinutes) continue;
     if (v.lat !== null && v.lng !== null) {
       const { lat, lng } = v;
-      if (lat < BAY.south || lat > BAY.north || lng < BAY.west || lng > BAY.east) continue;
+      if (!inBay(lat, lng)) continue;
       if (opts.nearWork && work.some((w) => meters(lat, lng, w.lat!, w.lng!) <= opts.nearWork)) continue;
     }
-    const s = stays.get(v.id) ?? { id: v.id, lat: null, lng: null, name: '', address: '', visits: 0, last: 0 };
+    const s = stays.get(v.id) ?? { id: v.id, lat: null, lng: null, name: '', address: '', visits: 0, last: 0, times: [] };
     stays.set(v.id, {
       id: v.id, lat: v.lat ?? s.lat, lng: v.lng ?? s.lng, name: v.name || s.name, address: v.address || s.address,
-      visits: s.visits + 1, last: Math.max(s.last, v.start),
+      visits: s.visits + 1, last: Math.max(s.last, v.start), times: [...s.times, v.start],
     });
   }
   return [...stays.values()];
@@ -147,6 +153,9 @@ export const unnamed = (stays: Stay[], names: ReadonlyMap<string, PlaceName>) =>
 
 const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
 
+/** 湾区的日期 */
+export const dayOf = (ms: number) => localDay.format(ms);
+
 export function toResult(stays: Stay[], names: ReadonlyMap<string, PlaceName>): ImportResult {
   // 知道类型时只留餐饮；全都不知道（旧版 Takeout 又没查过）时有店名的都留下
   const typed = stays.some((s) => typeof names.get(s.id)?.food === 'boolean');
@@ -156,7 +165,7 @@ export function toResult(stays: Stay[], names: ReadonlyMap<string, PlaceName>): 
     if (typed ? !info?.food : !name) return [];
     const address = info?.address || s.address;
     const [street, city] = splitAddress(address);
-    return [{ key: s.id, name, street, city, address, lat: s.lat, lng: s.lng, visits: s.visits, last_visit: localDay.format(s.last) }];
+    return [{ key: s.id, name, street, city, address, lat: s.lat, lng: s.lng, visits: s.visits, last_visit: dayOf(s.last) }];
   });
   places.sort((a, b) => b.visits - a.visits || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return { places, unresolved: unnamed(stays, names).length };

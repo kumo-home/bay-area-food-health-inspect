@@ -1,6 +1,7 @@
 import uFuzzy from '@leeoniya/ufuzzy';
 import url from '../data/places.json?url';
 import { getDirectory } from './api';
+import { BRANDS, RENAMED } from './brands';
 import { core, coreWords, isWord, sound, spell } from './gloss';
 import type { Shop } from './types';
 
@@ -225,7 +226,7 @@ const groupBy = (list: Entry[], key: (e: Entry) => string) => {
 };
 
 /** 同一地址的同名登记（换过许可证）只提示最近检查过的那一条，全部登记用现查看 */
-function distinct(list: Entry[], from: Point | null): Shop[] {
+export function distinct(list: Entry[], from: Point | null): Shop[] {
   return [...groupBy(list, (e) => `${e.building}|${e.brand}`).values()]
     .map((same) => same.reduce((a, b) => (b.shop.last > a.shop.last ? b : a)).shop)
     .map((shop) => ({ shop, d: away(shop, from) })).sort((a, b) => Number(a.shop.sign === 3) - Number(b.shop.sign === 3) || a.d - b.d || a.shop.name.localeCompare(b.shop.name)).map((x) => x.shop);
@@ -283,8 +284,25 @@ function guessed(entries: Entry[], han: string, words: string[]): { e: Entry; r:
   });
 }
 
-/** 和 tools/build_places.py 一致 */
-const isBrand = (shop: string, name: string) => shop === name || (name.length >= 8 && shop.startsWith(name));
+/** 和 tools/build_places.py 一致。手工补的品牌名是核对过的，短一点也可以按开头比 */
+const isBrand = (shop: string, name: string) => shop === name || (name.length >= (KNOWN.has(name) ? 5 : 8) && shop.startsWith(name));
+const KNOWN = new Set(BRANDS.flatMap(([, ...names]) => names));
+
+/** 中文名对应的英文名。补的品牌从头打起才算，不然“咖啡”会带出所有咖啡连锁 */
+const english = (han: string) => [...aliases.filter(([k]) => k.includes(han)), ...BRANDS.filter(([k]) => k.startsWith(han))].flatMap(([, ...n]) => n);
+
+/** 搜的是改名后的品牌：找旧名的登记。新名字后面还可以写街名或城市 */
+function formerly(entries: Entry[], text: string): { e: Entry; now: string }[] {
+  const words = split(text);
+  const tight = words.join('');
+  return RENAMED.flatMap(({ now, was }) => {
+    const name = split(now);
+    const full = name.every((w, i) => words[i] === w);
+    if (!full && !(tight.length >= name.join('').length - 2 && name.join('').startsWith(tight))) return [];
+    const rest = full ? words.slice(name.length) : [];
+    return entries.filter((e) => e.shop.sign !== 1 && e.tight.startsWith(was) && rest.every((w) => e.place.includes(' ' + w))).map((e) => ({ e, now }));
+  });
+}
 
 const NEAREST = 3;
 
@@ -294,13 +312,18 @@ function byName(entries: Entry[], text: string, from: Point | null, max: number,
   const tight = words.join('');
   const han = cjk(text);
   if (han ? han.length < 2 : tight.length < 2) return [];
-  const english = han ? aliases.filter(([k]) => k.includes(han)).flatMap(([, ...n]) => n) : [];
+  const called = han ? english(han) : [];
   // 名字和县里一样的（sign 1）只是来补中文名的，平时用县里的那一条
   const rank = ranker(tight, words);
   let hits: { e: Entry; r: number }[] = [];
   for (const e of entries) {
-    const r = han ? rankHan(e, han, words, english) : e.shop.sign === 1 ? -1 : rank(e);
+    const r = han ? rankHan(e, han, words, called) : e.shop.sign === 1 ? -1 : rank(e);
     if (r >= 0) hits.push({ e, r });
+  }
+  const old = han ? [] : formerly(entries, text);
+  if (old.length) {
+    const got = new Set(hits.map((x) => x.e));
+    hits.push(...old.filter((x) => !got.has(x.e)).map(({ e }) => ({ e, r: 1 })));
   }
   if (han) {
     const name = core(han);
@@ -354,7 +377,10 @@ function byName(entries: Entry[], text: string, from: Point | null, max: number,
     out.push(...open.map((shop) => ({ kind: 'shop' as const, shop })));
     if (shops.length > open.length) out.push({ kind: 'group', by: 'name', key, title: shops[0]!.name.replace(/\s*#.*$/, ''), city: '', shops });
   });
-  return out.slice(0, max);
+  if (!old.length) return out.slice(0, max);
+  const now = new Map(old.map((x) => [x.e.shop, x.now]));
+  const mark = (s: Shop): Shop => (now.has(s) ? { ...s, now: now.get(s)! } : s);
+  return out.slice(0, max).map((x) => (x.kind === 'shop' ? { ...x, shop: mark(x.shop) } : { ...x, shops: x.shops.map(mark) }));
 }
 
 /** 地址 -> 几家店 */
@@ -389,8 +415,10 @@ export function suggest(entries: Entry[], text: string, from: Point | null, max 
   return places.length ? places : byName(entries, text, from, max, exact);
 }
 
-/** 现查时一起列出：地图上叫这个名字、县里却没有同名登记的店 */
+/** 现查时一起列出：品牌改名前的登记，和地图上叫这个名字、县里却没有同名登记的店 */
 export function signs(entries: Entry[], text: string, from: Point | null, max = 8): Shop[] {
   const tips = suggest(entries.filter((e) => e.shop.sign && e.shop.sign > 1), text, from, max, true);
-  return [...new Set(tips.flatMap((x) => (x.kind === 'shop' ? [x.shop] : x.by === 'name' ? x.shops : [])))].slice(0, max);
+  const old = formerly(entries, text);
+  const mapped = tips.flatMap((x) => (x.kind === 'shop' ? [x.shop] : x.by === 'name' ? x.shops : [])).filter((s) => !s.now);
+  return [...distinct(old.map((x) => x.e), from).map((s) => ({ ...s, now: old[0]!.now })), ...new Set(mapped)].slice(0, max);
 }

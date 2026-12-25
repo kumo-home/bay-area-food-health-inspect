@@ -8,22 +8,41 @@ export interface Near {
   miles: number;
   /** 来自浏览器定位，不是搜来的地址 */
   me: boolean;
+  /** 用图钉在地图上选的，没有地址 */
+  pin?: boolean;
+  /** 正在确认去过哪家店的地点。只画一个点和圆圈，不能拖 */
+  fixed?: boolean;
 }
 const M_PER_MILE = 1609.344;
 
-export function milesTo(near: Near, p: { lat: number | null; lng: number | null }): number {
+/** 按距离排序时从哪里算起。me 是地图上的定位按钮给的位置，shop 是选过的一家店 */
+export interface Origin {
+  id: 'around' | 'me' | `shop:${string}`;
+  lat: number;
+  lng: number;
+  label: string;
+}
+
+export function milesTo(near: { lat: number; lng: number }, p: { lat: number | null; lng: number | null }): number {
   if (p.lat == null || p.lng == null) return Infinity;
   const k = Math.cos((near.lat * Math.PI) / 180);
   return Math.hypot((p.lng - near.lng) * k, p.lat - near.lat) * 111_320 / M_PER_MILE;
 }
 
-/** 写在界面上的地点名。自己的位置没有地址，换语言时名字也要跟着变 */
-export const nearName = (n: Near) => (n.me ? t('附近', 'Nearby') : n.label);
+/** 写在界面上的地点名。自己的位置和图钉都没有地址，换语言时名字也要跟着变 */
+export const nearName = (n: Near) => (n.me ? t('附近', 'Nearby') : n.pin ? t('地图上选的位置', 'Pinned spot') : n.label);
 
-/** 只留半径内的店，近的在前 */
+const milesText = (d: number) => (d < 0.05 ? t('不到 0.1 英里', 'under 0.1 mi') : t(`${d.toFixed(1)} 英里`, `${d.toFixed(1)} mi`));
+
+/** 只留半径内的店，顺序不变 */
 export function filterNear(places: Place[], near: Near): Place[] {
-  return places.map((p) => ({ p, d: milesTo(near, p) })).filter((x) => x.d <= near.miles).sort((a, b) => a.d - b.d)
-    .map(({ p, d }) => ({ ...p, away: t(`${d.toFixed(1)} 英里`, `${d.toFixed(1)} mi`) }));
+  return places.map((p) => ({ p, d: milesTo(near, p) })).filter((x) => x.d <= near.miles).map(({ p, d }) => ({ ...p, away: milesText(d) }));
+}
+
+/** 近的在前，距离也从 from 算起。一样远的保持原来的先后，没有坐标的排在最后 */
+export function byDistance(places: Place[], from: Origin): Place[] {
+  return places.map((p) => ({ p, d: milesTo(from, p) })).sort((a, b) => (a.d === b.d ? 0 : a.d - b.d))
+    .map(({ p, d }) => ({ ...p, away: d === Infinity || from.id === `shop:${p.key}` ? undefined : milesText(d) }));
 }
 
 /** 画在地图上的圆 */

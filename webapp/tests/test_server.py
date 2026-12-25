@@ -309,6 +309,17 @@ class LookupTests(unittest.TestCase):
         self.assertNotIn("result", out)
         self.assertEqual(server.lookup({**row, "id": "scc:PR1"}, {"santa_clara": fake})["status"], "ok")
 
+    def test_contra_costa_is_asked_only_for_one_place_at_a_time(self):
+        fake = FakeAdapter()
+        row = {"name": "Example", "city": "Walnut Creek", "street": "1 Example St"}
+        for more in ({}, {"one": 1}, {"one": "true"}):
+            self.assertEqual(server.lookup({**row, **more}, {"contra_costa": fake})["status"], "skipped")
+        self.assertEqual(fake.searches, [])
+        server.lookup({**row, "one": True}, {"contra_costa": fake})
+        self.assertEqual(fake.searches[0], (None, "Walnut Creek", "1 Example St"))
+        # 没有城市时，单独查也不能变成六个县一起查
+        self.assertEqual(server.lookup({**row, "city": "", "one": True}, {"contra_costa": fake})["status"], "skipped")
+
     def test_emails_are_hidden(self):
         out = server.health("scc:PR1", {"santa_clara": FakeAdapter()})
         self.assertNotIn("@", json.dumps(out))
@@ -497,19 +508,41 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.call("/../server.py")[0], 404)
         self.assertEqual(self.call("/%2e%2e/server.py")[0], 404)
 
+    def test_every_county_has_an_official_page(self):
+        counties = json.loads(self.call("/api/meta")[1])["counties"]
+        self.assertEqual(len(counties), 6)
+        for c in counties:
+            self.assertTrue(c["portal"].startswith("https://"), c["id"])
+
     def test_static_files_and_cache_headers(self):
         with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch.object(server, "STATIC", Path(tmp)):
             self.assertIn("npm run build", self.call("/")[1].decode())
-            (Path(tmp) / "assets").mkdir()
-            (Path(tmp) / "index.html").write_text("<p>hi")
-            (Path(tmp) / "assets" / "a-1.js").write_text("1;" * 2000)
-            self.assertEqual(self.call("/")[0], 200)
-            req = urllib.request.Request(self.base + "/assets/a-1.js", headers={"Accept-Encoding": "gzip"})
+            (Path(tmp) / "index.html").write_text("<p>moved")
+            self.assertIn("npm run build", self.call("/sf-bay-area/")[1].decode())  # 改路径以前构建的 dist/
+            page = Path(tmp) / "sf-bay-area"
+            (page / "assets").mkdir(parents=True)
+            (page / "index.html").write_text("<p>hi")
+            (page / "assets" / "a-1.js").write_text("1;" * 2000)
+            self.assertEqual([self.call(p)[1] for p in ("/", "/sf-bay-area", "/sf-bay-area/", "/sf-bay-area/?shop=scc:A")],
+                             [b"<p>moved", b"<p>hi", b"<p>hi", b"<p>hi"])
+            self.assertEqual(self.call("/sf-bay-area/assets/")[0], 404)
+            req = urllib.request.Request(self.base + "/sf-bay-area/assets/a-1.js", headers={"Accept-Encoding": "gzip"})
             with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=5) as r:
                 self.assertEqual((r.headers["Content-Encoding"], r.headers["Content-Type"].split(";")[0]),
                                  ("gzip", "text/javascript"))
                 self.assertIn("immutable", r.headers["Cache-Control"])
                 self.assertEqual(len(gzip.decompress(r.read())), 4000)
+
+    def test_static_files_behind_a_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            real, link = Path(tmp) / "real", Path(tmp) / "link"
+            real.mkdir()
+            (real / "index.html").write_text("<p>hi")
+            (Path(tmp) / "secret").write_text("no")
+            link.symlink_to(real)
+            with unittest.mock.patch.object(server, "STATIC", link):
+                self.assertEqual(self.call("/")[1], b"<p>hi")
+                self.assertEqual(self.call("/../secret")[0], 404)
 
     def test_unchanged_directory_is_not_sent_again(self):
         def ask(tag=""):
@@ -555,8 +588,9 @@ class LanTests(unittest.TestCase):
         self.assertEqual(self.call("/api/lookup", "POST", **{"X-Health-Map": "1"}).status, 403)
 
     def test_link_with_code_sets_a_cookie_that_works(self):
-        r = self.call(f"/?k={self.CODE}")
-        self.assertEqual((r.status, r.headers["Location"]), (303, "/"))
+        r = self.call(f"/sf-bay-area/?k={self.CODE}")
+        self.assertEqual((r.status, r.headers["Location"]), (303, "/sf-bay-area/"))
+        self.assertEqual(self.call(f"/?k={self.CODE}").status, 303)  # 以前存的书签
         self.assertIn("HttpOnly", r.headers["Set-Cookie"])
         cookie = r.headers["Set-Cookie"].split(";")[0]
         self.assertEqual(self.call("/api/visited", Cookie=cookie).status, 200)

@@ -2,11 +2,11 @@
 
 和本机版的区别：
 - 网页由 Vercel 的 CDN 提供，公开名单的回答也缓存在 CDN 里，多数请求到不了这里；单店明细只缓存一分钟。
-- 没有“用已整理好的餐厅表”，访客只能看到自己导入的内容；时间线在浏览器里解析，这里只收到 place ID。
+- 没有“用已整理好的餐厅表”，访客只能看到自己导入的内容；时间线在浏览器里解析，这里收不到。
+- 不用站长的 Google key。访客想用 Google 查店名，就填自己的 key，由浏览器直接去问，key 不经过这里。
 - 名单快照另存一份在 Vercel 的 Runtime Cache，部署新版本或换实例后不用从头去县网站取。
   快照过期就去官方来源更新，它只用来避免空等。
-- 请求有大小上限，每个 IP 有次数上限，Google 查询另有每日上限。
-  计数在内存里，实例重启就清零，所以只能防误用；真正的上限要在 Google Cloud 里设每日配额。
+- 请求有大小上限，每个 IP 有次数上限。计数在内存里，实例重启就清零，所以只能防误用。
 """
 
 from __future__ import annotations
@@ -38,21 +38,19 @@ try:
 except ImportError:
     get_cache = None
 
-MAX_BODY = 500_000  # 只有店名和 place ID，用不了多少
+MAX_BODY = 500_000  # 只有店名和地址，用不了多少
 DAY = 86400
 RECENT_TTL = server.SNAPSHOT_TTL
 ARCHIVE_TTL = 6 * 3600  # 比本机版的一天短
 # 路径 -> (每个 IP 的次数, 秒)
-IP_LIMITS = {"/api/places": (60, 600), "/api/lookup": (1500, 600), "/api/health": (600, 600), "/api/recent": (120, 600), "/api/warm": (10, 600),
+IP_LIMITS = {"/api/lookup": (1500, 600), "/api/health": (600, 600), "/api/recent": (120, 600), "/api/warm": (10, 600),
              "/api/geocode": (60, 600), "/api/suggest": (400, 600), "/api/directory": (60, 600), "/api/find": (240, 600)}
 # Contra Costa 的网站不欢迎程序，只替访客一家一家查，另外限得更紧。搜索和看明细各算一次
 CC_PER_IP = (20, 600)
 CC_TOTAL = (400, DAY)
-GOOGLE_PER_IP = int(os.environ.get("GOOGLE_DAILY_PER_IP", "500"))
-GOOGLE_TOTAL = int(os.environ.get("GOOGLE_DAILY_TOTAL", "1500"))
 # 只认这些参数。多余的参数会绕开 CDN 缓存，直接拒绝
 PARAMS = {"/api/meta": set(), "/api/recent": {"county", "all", "v", "fresh"}, "/api/warm": set(), "/api/health": {"id", "point"}, "/api/directory": {"county"}, "/api/find": set(),
-          "/api/lookup": set(), "/api/places": set(), "/api/geocode": set(), "/api/suggest": set()}
+          "/api/lookup": set(), "/api/geocode": set(), "/api/suggest": set()}
 
 
 def cdn(fresh: int, stale: int = 0) -> str:
@@ -61,7 +59,7 @@ def cdn(fresh: int, stale: int = 0) -> str:
 
 def code_id() -> str:
     """查询和整理名单的代码的指纹。代码改了就不用旧快照，只改网页时快照照常沿用。"""
-    files = [Path(server.__file__), *Path(server.service.__file__).parent.rglob("*.py")]
+    files = [Path(server.__file__), Path(server.events.__file__), Path(server.estimate.__file__), *Path(server.service.__file__).parent.rglob("*.py")]
     digest = hashlib.sha256()
     for f in sorted(files):
         digest.update(f.read_bytes())
@@ -144,10 +142,9 @@ class Counter:
 
 
 class Cloud:
-    def __init__(self, app: server.App | None = None, counter: Counter | None = None, fetch=None) -> None:
+    def __init__(self, app: server.App | None = None, counter: Counter | None = None) -> None:
         self.app = app or make_app()
         self.counter = counter or Counter()
-        self.fetch = fetch or server.timeline.fetch_place
 
     def spare_portal(self, ip: str) -> None:
         if not self.counter.take(f"cc:{ip}", *CC_PER_IP):
@@ -158,7 +155,7 @@ class Cloud:
     def get(self, path: str, q: dict, ip: str = "") -> tuple[int, dict, str]:
         """(状态码, 内容, Cache-Control)"""
         if path == "/api/meta":
-            return 200, {**self.app.meta(), "local_csv": False}, cdn(3600, DAY)
+            return 200, {**self.app.meta(), "local_csv": False, "has_key": False}, cdn(3600, DAY)
         if path == "/api/recent":
             # 参数只收固定的值，不然随便改一个数就能绕过 CDN
             if q.get("all", "1") != "1" or q.get("fresh", "1") != "1" or q.get("v", str(server.API_VERSION)) != str(server.API_VERSION):
@@ -171,7 +168,7 @@ class Cloud:
                 # 先给旧快照，网页马上会带 fresh=1 再要新的
                 return 200, out, "no-store"
             out = {**out, "stale": False}
-            if out["refresh_failed"] or not out.get("later_checked", True):
+            if out["refresh_failed"] or server.incomplete(out):
                 return 200, out, cdn(120, 600)
             # 从取到数据那一刻算起，不从进 CDN 的时候算起
             ttl = ARCHIVE_TTL if q.get("all") else RECENT_TTL
@@ -218,19 +215,9 @@ class Cloud:
     def post(self, path: str, q: dict, body, ip: str) -> dict:
         if path == "/api/find" and isinstance(body, dict) and body.get("county") == "contra_costa":
             self.spare_portal(ip)
-        if path != "/api/places":
-            return self.app.post(path, q, body)
-        full = []
-
-        def fetch(pid: str, key: str, lang: str) -> dict:
-            if full or not self.counter.take(f"google:{ip}", GOOGLE_PER_IP, DAY) or not self.counter.take(
-                    "google", GOOGLE_TOTAL, DAY):
-                full.append(pid)
-                return {"_error": 429}  # 不会被缓存，明天可以接着查
-            return self.fetch(pid, key, lang)
-
-        out = server.place_names(body, cache_path=TMP / "places_cache.json", key=server.api_key(), fetch=fetch)
-        return {**out, "note": "今天查店名的次数用完了，剩下的地点明天可以接着查。" if full else ""}
+        if path == "/api/lookup" and isinstance(body, dict) and server.asks_portal(body):
+            self.spare_portal(ip)
+        return self.app.post(path, q, body)
 
 
 CLOUD = Cloud()
