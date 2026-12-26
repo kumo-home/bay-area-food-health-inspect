@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
-"""Google Maps 时间线导出文件 -> 去过的餐厅列表（CSV）。
+"""Google Maps Timeline export file -> list of visited restaurants (CSV)
 
-支持三种导出格式（自动识别）：
-  1. iPhone 导出的 Timeline.json：顶层是数组，visit.topCandidate.placeID + "geo:lat,lng"
-  2. 新版 Android 设备端导出的 Timeline.json：{"semanticSegments": [...]}，placeId + "37.1°, -122.1°"
-  3. 旧版 Google Takeout 的 Semantic Location History：{"timelineObjects": [...placeVisit...]}，
-     可以传单个月份文件，也可以传整个目录（会递归读取所有 .json）
+Supports three export formats (auto-detected):
+  1. iPhone Timeline.json: array at top, visit.topCandidate.placeID + "geo:lat,lng"
+  2. New Android Timeline.json: {"semanticSegments": [...]}, placeId + "37.1°, -122.1°"
+  3. Old Google Takeout Semantic Location History: {"timelineObjects": [...placeVisit...]}, can pass one month's file or entire directory (recursively reads all .json)
 
-两步：
-  A. 离线筛停留：去掉 Home/Work、不在地区范围内、停留太短的地点，按 placeId 汇总
-  B. 用 Google Places API (New) 查店名、地址、类型，只留餐饮类（需要 GOOGLE_MAPS_API_KEY；
-     结果缓存在 --cache，重复运行不会重复计费）。旧版 Takeout 自带店名地址，但没有类型，
-     没有 Key 时会原样输出、is_food 留空。
+Two-step process:
+  A. Offline filter: remove Home/Work, out-of-region, and very short stays; group by placeId
+  B. Use Google Places API (New) to get restaurant name, address, and type; keep only food-related. Requires GOOGLE_MAPS_API_KEY; results cached in --cache; no extra charges on repeat runs. Old Takeout has name/address but no type; without key, outputs raw data with is_food empty.
 
-只用 Python 3.9+ 标准库，和 skill / MCP 的代码无关。输出里有到访时间，属于个人数据，
-默认写到 data/（已被 .gitignore 忽略）；--public 会去掉到访次数和时间。
+Uses only Python 3.9+ standard library; unrelated to skill or MCP code. Output includes visit timestamps (personal data), defaults to data/ (ignored by .gitignore); --public removes visit count and timestamps.
 
-用法：
+Usage:
   python3 tools/timeline-restaurants/timeline_restaurants.py Timeline.json --dry-run
   python3 tools/timeline-restaurants/timeline_restaurants.py Timeline.json --limit 10
   python3 tools/timeline-restaurants/timeline_restaurants.py ~/Takeout/Location\\ History/Semantic\\ Location\\ History
@@ -48,16 +44,15 @@ except ImportError:  # pragma: no cover - Python < 3.9
 REPO = Path(__file__).resolve().parents[2]
 
 REGIONS = {
-    # 湾区大致范围（南到 Gilroy，北到 Santa Rosa / Napa，东到 Livermore / Tracy）
+    # Approximate Bay Area bounds from Gilroy to Santa Rosa and east to Tracy.
     "bay": (36.95, 38.60, -123.10, -121.20),
     "all": None,
 }
 
-# Places API (New) Place Details 的 Pro 档字段；别加 rating 等 Enterprise 字段（免费额度小得多）。
+# Keep Place Details fields in the Pro tier. Adding rating would use the smaller Enterprise allowance.
 FIELDS = "id,displayName,formattedAddress,location,types,primaryType,primaryTypeDisplayName,businessStatus"
 
-# primaryType 属于这些（或以 _restaurant 结尾）就算餐饮。商场、超市的 types 里也常带 "food"，
-# 所以优先看 primaryType。
+# Prefer primaryType and the _restaurant suffix because malls and supermarkets also list food.
 FOOD_TYPES = {
     "restaurant", "meal_takeaway", "meal_delivery", "cafe", "bakery", "bar", "coffee_shop",
     "tea_house", "dessert_shop", "dessert_restaurant", "food_court", "fast_food_restaurant",

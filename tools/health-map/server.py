@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
-"""餐厅卫生检查地图（只在本机运行的小网页）。
+"""Serve the local inspection map at http://127.0.0.1:8765.
 
-  python3 tools/health-map/server.py          # 打开 http://127.0.0.1:8765
-  python3 tools/health-map/server.py --demo   # 虚构数据，不联网查询，适合截图或演示
-
-两个视图：
-  1. 近期问题：各县最近 N 天拿到黄牌 / 红牌的餐厅
-  2. 我去过的：导入 Google Maps 时间线，在地图上看各家最近一次检查
-
-只用标准库。查询逻辑全部来自 skill 的 bayarea_health，时间线解析来自 tools/timeline-restaurants。
-隐私：只监听 127.0.0.1；时间线只在内存里处理，不写入磁盘。什么会发到外网见 README.md。
+Run python3 tools/health-map/server.py with --demo for fictional offline data.
+The two views show recent yellow and red inspections and previously visited restaurants.
 """
 
 from __future__ import annotations
@@ -49,7 +42,7 @@ HISTORY = 5
 SEVERITY = {"closure": 3, "conditional_pass": 2, "pass": 1}
 TZ = timeline.ZoneInfo("America/Los_Angeles") if timeline.ZoneInfo else None
 
-# 页面上逐县显示的说明。估算分只在 estimate.py 里算，始终和官方分数分开显示。
+# County notes for the map. Keep estimates from estimate.py distinct from official scores.
 COUNTY_NOTES = {
     "santa_clara": "唯一有百分制分数的县。牌色只看严重违规，和分数是两回事。只保留最近两年。",
     "san_francisco": "没有官方分数，只有通过 / 有条件通过 / 关停；≈ 是估算分。2025 年 7 月后公开记录明显变少，近期名单可能不全。",
@@ -82,8 +75,9 @@ def in_bay(lat, lng) -> bool:
 
 
 class Geocoder:
-    """公开餐厅地址 -> 坐标，用美国人口普查局的免费接口（不需要 key），结果缓存半年。
-    只用于县里没给坐标的公开名单，从不发送时间线里的地点。"""
+    """Geocode public county addresses with the Census API and cache for six months. Never send Timeline
+    locations.
+    """
 
     def __init__(self, fetcher: CachedFetcher | None = None) -> None:
         if fetcher is None:
@@ -132,11 +126,7 @@ def group_recent(items: list[dict]) -> list[dict]:
 
 
 def later_visits(county: str, ids: list[str], since: str, instances: dict | None = None) -> dict:
-    """{restaurant_id: {"passes": [日期], "point": (lat, lng) | None}}。
-
-    近期名单只列黄/红牌，这里补查同一批店在期间内的通过记录，免得把已经复查通过的店画成
-    仍有问题。Marin 顺便取官方坐标（名单查询里没有）。San Mateo 名单本来就是最新结果，
-    Alameda 不公布通过的检查，都不用查。"""
+    """Map restaurant IDs to pass dates and coordinates for the same facilities in the selected period."""
     adapter = service.make(county, instances)
     prefix = f"{adapter.id_prefix}:"
     official = [i[len(prefix):] for i in ids]
@@ -185,7 +175,7 @@ def recent(county: str, days: int, geocoder: Geocoder, instances: dict | None = 
             later, checked = {}, False
         for r in rows:
             extra = later.get(r["id"]) or {"passes": [], "point": None}
-            # 同一天的先后顺序不明，只认之后日期的通过
+            # Within-day order is unknown. Count only passes on later dates.
             r["passed_on"] = max((d for d in extra["passes"] if d > (r["date"] or "9999")), default=None)
             if r["lat"] is None and extra["point"]:
                 r["lat"], r["lng"] = extra["point"]
@@ -198,7 +188,7 @@ def recent(county: str, days: int, geocoder: Geocoder, instances: dict | None = 
                     r["lat"], r["lng"], r["approx"] = point[0], point[1], True
     latest = None
     if info.get("status") == "ok" and not rows:
-        # 空名单可能是“没有问题”，也可能是“数据停更”，所以查一下最新日期
+        # Check the latest date to distinguish an empty result from a stalled feed.
         latest = service.coverage(county, instances).get("latest_inspection_date")
     return {"county": county, "status": info.get("status", out["status"]), "message": info.get("message"),
             "truncated": info.get("truncated", False), "since": out.get("since"), "until": out.get("until"),
@@ -211,7 +201,7 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 
 
 def redact(value):
-    """检查员备注里偶尔有店主邮箱，页面上不显示。"""
+    """Hide owner email addresses that occasionally appear in inspector notes."""
     if isinstance(value, str):
         return EMAIL.sub("[邮箱已隐藏]", value)
     if isinstance(value, list):
@@ -224,7 +214,7 @@ def redact(value):
 def health(rid: str, instances: dict | None = None) -> dict:
     if rid.startswith("cc:"):
         raise BadRequest("Contra Costa 请到官方网站查询。")
-    out = service.health(rid, HISTORY, instances)
+    out = service.health(rid, HISTORY, instances, region="bay_area")
     if out["status"] == "invalid_argument":
         raise BadRequest(out.get("message", ""))
     inspections = out.get("inspections") or []
@@ -258,7 +248,7 @@ _places_lock = threading.Lock()
 
 def import_timeline(data, *, min_minutes: float, near_work_m: float, resolve: bool,
                     cache_path: Path | None = None, key: str | None = None, fetch=None) -> dict:
-    """时间线 -> 餐厅。店名先查本机缓存；resolve=True（用户点了按钮）才会问 Google。"""
+    """Check the local cache first. Contact Google only when the user explicitly requests resolution."""
     cache_path = cache_path or DATA / "places_cache.json"
     fetch = fetch or timeline.fetch_place
     try:
@@ -280,7 +270,7 @@ def import_timeline(data, *, min_minutes: float, near_work_m: float, resolve: bo
                     got = fetch(pid, key, "en")
                 except OSError:
                     got = {"_error": "network"}
-                # 只缓存“查到了”和“地点已不存在”；额度、网络、key 的错误下次可以重试
+                # Cache hits and permanent removals. Allow retries after quota, network or key errors.
                 if "_error" not in got or got["_error"] in (400, 404):
                     cache[pid] = got
                 else:
@@ -324,7 +314,7 @@ def local_csv(path: Path | None = None) -> dict:
 
 
 def lookup(row: dict, instances: dict | None = None) -> dict:
-    """一家去过的店 -> 最近的检查。和批量查询脚本用同一套门店匹配规则。"""
+    """Look up the latest inspection using the batch script's facility matching rules."""
     row = {k: str(row.get(k) or "")[:200] for k in ("name", "city", "street")}
     if not row["name"]:
         raise BadRequest("缺少店名。")
@@ -334,7 +324,7 @@ def lookup(row: dict, instances: dict | None = None) -> dict:
         return {"status": "skipped", "county": "contra_costa" if cc else "", "note": skipped["note"],
                 "link": skipped["link"]}
     result = service.lookup_place(row["name"], row["city"], row["street"] or None, max_facilities=3,
-                                  history=HISTORY, instances=instances)
+                                  history=HISTORY, instances=instances, region="bay_area")
     base = {"status": result.get("status"), "county": result.get("county") or "", "note": "", "link": ""}
     if result["status"] not in ("ok", "partial"):
         base["note"] = result.get("where_to_look") or result.get("message") or ""
@@ -351,7 +341,7 @@ def lookup(row: dict, instances: dict | None = None) -> dict:
     inspections = facility.get("inspections") or []
     if not inspections:
         return {**base, "status": facility.get("status") or "no_inspections"}
-    # 投诉回访等可能没有牌色；Santa Clara 的复查没有分数，所以分数单独取最近一次有分的
+    # Some follow-ups lack placards or scores. Find the latest scored inspection separately.
     judged = next((i for i in inspections if i.get("result") in SEVERITY), inspections[0])
     scored = next((i for i in inspections if i.get("score") is not None), None)
     estimate.annotate(base["county"], inspections, bool(facility.get("has_more_history")))
@@ -418,7 +408,7 @@ def make_handler(app: App):
     class Handler(BaseHTTPRequestHandler):
         server_version = "health-map"
 
-        def log_message(self, *args) -> None:  # 店名不进终端日志
+        def log_message(self, *args) -> None:  # Keep restaurant names out of terminal logs.
             pass
 
         def _send(self, code: int, body: bytes, ctype: str) -> None:
@@ -438,7 +428,7 @@ def make_handler(app: App):
             self._send(code, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
         def _local(self) -> bool:
-            """只接受发给本机地址的请求（防 DNS rebinding）。"""
+            """Accept only local hostnames to prevent DNS rebinding."""
             port = self.server.server_address[1]
             if self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}"):
                 return True
@@ -452,7 +442,7 @@ def make_handler(app: App):
                 self._json(400, {"error": str(exc)})
             except KeyError:
                 self._json(404, {"error": "没有这个地址。"})
-            except Exception as exc:  # noqa: BLE001 - 单个请求出错不影响页面其他部分
+            except Exception as exc:  # noqa: BLE001 - Isolate failures to the current request.
                 print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
                 self._json(500, {"error": "内部错误，详情见终端。"})
 
@@ -476,7 +466,7 @@ def make_handler(app: App):
         def do_POST(self) -> None:
             if not self._local():
                 return
-            # 别的网站发不出这个自定义头（会被浏览器的跨域检查拦下）
+            # Browsers require CORS approval to send this header from another origin.
             if self.headers.get("X-Health-Map") != "1":
                 self._json(403, {"error": "请从本页面操作。"})
                 return

@@ -1,17 +1,16 @@
 import type { Map as MapLibre } from 'maplibre-gl';
 import { drawImage } from './pins';
 
-/** 红光最亮时的半径。最暗时的那一圈由地图自己的 glow 图层画，一直不动 */
+/** Radius when red glow is brightest. The dimmest ring is drawn by the map's own glow layer and stays fixed. */
 const RADIUS = 33;
 const BLUR = 0.75;
 
 interface Spot { x: number; y: number }
-/** 压在红光上面的图标：图片编号和放大倍数 */
+/** Icons atop red glow: image ID and zoom level */
 export interface Shape extends Spot { key?: string; icon: string; size: number }
 
-/** 红光的呼吸。让地图自己变亮变暗，每一格都要把整张地图重画一遍，放着不动也费电。
- *  所以把亮的那一层画成一张盖在地图上的图，只用 CSS 改它的透明度，由显卡合成，地图和脚本都不用动。
- *  图标的位置先从图上抠掉，看起来光还是在图标后面。地图移动时先收起来，停稳了再画 */
+/** Animate a separate glow image with CSS opacity to avoid redrawing the map every frame. Cut out
+ * marker shapes to keep the glow behind them. Hide it while moving and redraw once the map settles. */
 export class Glow {
   private sheet = document.createElement('canvas');
   private halo: HTMLCanvasElement | null = null;
@@ -57,7 +56,7 @@ export class Glow {
     for (const { x, y, icon, size } of over) {
       const c = this.shape(icon);
       if (!c) continue;
-      const [cw, ch] = [(c.width / 2) * size, (c.height / 2) * size]; // 图是按两倍画的
+      const [cw, ch] = [(c.width / 2) * size, (c.height / 2) * size]; // The map is rendered at two times scale.
       g.drawImage(c, x - cw / 2, y - ch / 2, cw, ch);
     }
     sheet.classList.add('on');

@@ -1,33 +1,29 @@
 #!/usr/bin/env python3
-"""Layer 1 Benchmark: 真实足迹商家的检索与实体对齐评测（纯脚本，不经过 LLM）。
+"""Measure retrieval and entity matching on labeled visits without an LLM.
 
-每家店会跑三种检索（店名+地址 / 纯地址 / 纯店名），然后按两种口径打分：
+Run three queries per restaurant using name and address together, address alone and name alone.
+Compare the first result of the chosen strategy with a deterministic matcher that pools candidates
+and compares house number, suite and normalized names. Low scores count as missing matches.
 
-  A. 原始检索（raw）：按所选策略取检索结果，第一个候选就当作答案。
-     衡量的是搜索接口本身的排序质量。
-  B. 参考匹配器（matcher）：把三次检索的候选合并，用一个简单、确定性的规则重新打分
-     （门牌号 + 单元号 + 去掉变音字母和标点后的店名相似度），分数不够就判定“库里没有”。
-     衡量的是“搜索 + 简单判定”整体能做到的上限参考，也是 Agent 应该做到的水平。
+Metrics:
+- Routing Accuracy: Correct city → county routing
+- Top-1 Accuracy (expected=ok): The only returned ID matches the official ID
+- Recall@K (expected=ok): The official ID appears in the candidate list
+- Wrong-Match Rate (expected=ok): Returns a wrong store as answer (most dangerous)
+- No-Match Accuracy (expected=not_found): Correctly returns no result when the store isn't in the database
+- Unsupported Rejection: Correctly rejects when county is unsupported
+- Latency: Average / P50 / P95 time per store
 
-指标：
-  - Routing Accuracy：城市 -> 县路由准确率
-  - Top-1 Accuracy（expected=ok）：给出的唯一答案就是正确 official_id
-  - Recall@K（expected=ok）：正确 official_id 出现在候选列表中
-  - Wrong-Match Rate（expected=ok）：给出了别的店当答案（最危险）
-  - No-Match Accuracy（expected=not_found）：库里确实没有时，是否正确地不给答案
-  - Unsupported Rejection：未支持县是否正确拒答
-  - Latency：平均 / P50 / P95 单店耗时
+In true labels, multiple expected official IDs can be separated by '|' (e.g., SF store's old and new license numbers).
 
-真值里的 expected_official_id 可以用 "|" 写多个都算对的 ID（例如 SF 同一家店的新旧许可证号）。
-
-用法:
-  # 离线回放（秒级，不联网）
+Usage:
+  # Offline replay (seconds, offline)
   python3 benchmark/eval_retrieval.py --offline-cache data/benchmark/prelabel_raw.json --strategy cascade
 
-  # 实时调用 Skill（health_lookup.py 的 adapters）
+  # Real-time skill call (health_lookup.py adapters)
   python3 benchmark/eval_retrieval.py --target skill --strategy cascade --run-name skill-live
 
-  # 实时调用 MCP CLI（0.2 起与 skill 共用核心：6 县 + 纯地址搜索）
+  # Real-time MCP CLI call (v0.2+ shares core with skill: 6 counties + pure address search)
   python3 benchmark/eval_retrieval.py --target mcp --run-name mcp-v2
 """
 from __future__ import annotations
@@ -55,7 +51,7 @@ MCP_DIR = ROOT / "bay-area-food-health-inspect-mcp"
 MCP_BIN = MCP_DIR / ".venv" / "bin" / "bay-area-food-health-inspect"
 MCP_CACHE = MCP_DIR / ".cache" / "cache.sqlite3"
 
-# 名称里常见但没有区分度的词
+# Common words that do little to distinguish names.
 GENERIC = {
     "THE", "AND", "OF", "IN", "AT", "BY", "INC", "LLC", "CO", "COMPANY", "RESTAURANT", "RESTAURANTE",
     "CAFE", "BAR", "GRILL", "KITCHEN", "HOUSE", "SAN", "JOSE", "SANTA", "CLARA", "CUPERTINO",
@@ -67,7 +63,7 @@ STORAGE_PAT = re.compile(r"\bSTORAGE\b|\bREMOTE\b|\bEMPLOYEE\b|\bBREAKROOM\b", r
 # ---------------------------------------------------------------- normalisation
 
 def fold(s: str) -> str:
-    """去掉变音字母（Läderach -> LADERACH, Lẩu -> LAU），转大写，只留字母数字和空格。"""
+    """Strip accents, uppercase and retain only letters, digits and spaces."""
     s = unicodedata.normalize("NFKD", s or "")
     s = "".join(ch for ch in s if not unicodedata.combining(ch))
     s = s.replace("'", "").replace("’", "")
@@ -98,7 +94,7 @@ def unit_number(addr: str) -> str:
 
 
 def fix_street(street: str) -> str:
-    """Google 地址偶尔以商场名开头（'De Anza Shopping Center, 1183 S De Anza Blvd'），取第一个以数字开头的段。"""
+    """Google may prefix the address with a mall name. Take the first segment starting with a digit."""
     for seg in street.split(","):
         if re.match(r"^\s*\d", seg):
             return seg.strip()
@@ -155,7 +151,7 @@ def run_skill_search(adapters_cache: dict, county: str, name, city, address) -> 
 
 
 def run_mcp_search(name, city, address) -> dict:
-    """调用 MCP CLI 的 search（0.2 起与 skill 共用 bayarea_health 核心，支持 6 县和纯地址搜索）。"""
+    """Run MCP CLI search. Since 0.2 it shares bayarea_health with the skill and supports address-only queries."""
     if not name and not address:
         return {"status": "invalid_argument", "candidates": [], "message": "need a name or an address"}
     cmd = [str(MCP_BIN), "--cache-path", str(MCP_CACHE), "search"]
@@ -171,7 +167,7 @@ def run_mcp_search(name, city, address) -> dict:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
         return {"status": "error", "candidates": [], "message": (proc.stderr or proc.stdout)[:200]}
-    # 0.1 版 MCP 输出用 "restaurants"，0.2 起和 skill 一样用 "candidates"
+    # MCP renamed restaurants to candidates in 0.2 to match the skill.
     cands = data.get("candidates") or data.get("restaurants") or []
     return {"status": data.get("status"), "candidates": cands, "message": data.get("message", "")}
 

@@ -2,13 +2,13 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* 颜色只用来表示检查结果，其余都是中性色 */
+/* Colors indicate inspection results; everything else is neutral. */
 @theme {
   --font-sans: 'Instrument Sans Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
   --color-red-card: #cf3a2f;
   --color-yellow-card: #f4bb24;
   --color-green-card: #1b7d4b;
-  /* 全站一条缓动曲线，一个反馈时长 */
+  /* Smooth animation across the entire site, with a feedback duration */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-timing-function: var(--ease);
   --default-transition-duration: 150ms;
@@ -25,7 +25,7 @@
 
 :root {
   --glass-tint: #ffffff;
-  /* 底图几乎全白，先压暗再拉开对比，路才透得出来 */
+  /* Base map is nearly white; darken first, then enhance contrast, so roads become visible. */
   --glass-filter: saturate(1.8) brightness(0.72) contrast(2);
   --surface: #ffffff;
   --sunken: #f0f2f4;
@@ -33,13 +33,13 @@
   --muted: #5a646e;
   --line: #dfe3e7;
   --alarm: #b32c22;
-  /* 还没看到后续通过的事件，图标外面的红光 */
+  /* No subsequent passed events; red light outside icon */
   --live: rgb(235 40 30 / 0.7);
   color-scheme: light;
 }
 [data-theme='dark'] {
   --glass-tint: #2b333c;
-  /* 先提亮让路透出来，再封顶，压在白色图标上时字也看得清 */
+  /* Bring violations to foreground, then cap them, and overlay on white icon for clear visibility */
   --glass-filter: saturate(1.6) brightness(2) brightness(0.6);
   --surface: #171b20;
   --sunken: #232930;
@@ -51,18 +51,18 @@
   color-scheme: dark;
 }
 
-/* 牌色的低饱和版本：小标签和历次结果的底色与字色 */
+/* Low-saturation placard colors: light background and text for small labels and past inspection results */
 .tone { background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone-ink); }
 .tone-closure { --tone: var(--color-red-card); --tone-ink: #8c2a22; }
 .tone-conditional_pass { --tone: #d99a00; --tone-ink: #654800; }
 .tone-pass { --tone: var(--color-green-card); --tone-ink: #14593a; }
 .tone-unknown { --tone: var(--color-gray-card); --tone-ink: #48525b; }
-/* 检查员备注里标出的词：灰红是查到的问题，灰蓝是实测的数字和时间 */
+/* Gray-red: violations found; gray-blue: measured values and timestamps */
 .note-issue { color: #96504a; }
 .note-measure { color: #486482; }
 [data-theme='dark'] .note-issue { color: #d8a49e; }
 [data-theme='dark'] .note-measure { color: #a2b8d0; }
-/* 严重违规的标签：和备注里的灰红一个色系，比红牌淡，免得满屏红 */
+/* Placard for serious violations: use a gray-red shade, lighter than red, to avoid red overload. */
 .tone-major { --tone: #a8554d; --tone-ink: #864039; }
 [data-theme='dark'] .tone-major { --tone-ink: #e3b1ab; }
 [data-theme='dark'] .tone { background: color-mix(in srgb, var(--tone) 24%, transparent); }
@@ -75,10 +75,10 @@ html, body, #root { height: 100%; }
 body { overflow: hidden; background: var(--sunken); color: var(--ink); font-size: 14px; line-height: 1.5; line-break: strict; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { text-wrap: balance; }
 button { cursor: pointer; }
-/* 图标统一一种线宽；牌色标记里的符号自己加粗 */
+/* Unify icon line width; bold symbols in placard color markings */
 .tabler-icon { stroke-width: 1.75; }
 .mark .tabler-icon { stroke-width: 3; }
-/* 事件卡片：角度和 lib/events.ts 里的 FAN 一样 */
+/* Event card: same orientation and FAN logic as in lib/events.ts */
 .event-cards { --size: 28px; --step: 11deg; --pivot: 0.8; position: relative; display: inline-block; flex-shrink: 0; width: var(--size); height: var(--size); margin-right: calc((var(--n) - 1) * 3px); isolation: isolate; }
 .event-cards.small { --size: 20px; }
 .event-cards > span {
@@ -88,7 +88,8 @@ button { cursor: pointer; }
 }
 .event-cards.past { opacity: 0.75; }
 .event-cards.past > span { border: 1.5px dashed currentColor; background: color-mix(in srgb, currentColor 22%, var(--surface)); box-shadow: none; }
-/* 选中的展开一点，鼠标停上去全展开。三张全展开时右边的字让开一点，用 transform 不会重新换行 */
+/* Expand selected item on hover; fully expand all three when hovered. When all three are expanded,
+ * slightly shift right text; use transform to avoid line break. */
 .row[aria-current='true'] .event-cards { --step: 16.2deg; --pivot: 1.12; }
 .row:focus-visible .event-cards { --step: 24deg; --pivot: 1.6; }
 .row > :last-child { transition: transform 280ms ease-in-out; }
@@ -100,7 +101,8 @@ button { cursor: pointer; }
 @media (hover: none) { .row[aria-current='true'] .event-cards { --step: 24deg; --pivot: 1.6; } }
 .event-cards.live::before { content: ''; position: absolute; inset: 1px; border-radius: 30%; box-shadow: 0 0 9px 4px var(--live); animation: live 2.4s ease-in-out infinite; }
 @keyframes live { 0%, 100% { opacity: 0.45; transform: scale(0.96); } 50% { opacity: 0.95; transform: scale(1.1); } }
-/* 地图上红光里亮的一层，盖在地图上只改透明度（map/glow.ts）。地图动的时候收起来 */
+/* The layer showing red glow on the map (map/glow.ts) only changes opacity; hide it when the map is
+ * animating. */
 .glow-sheet { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; opacity: 0; }
 .glow-sheet.on { visibility: visible; animation: breathe 2.4s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
@@ -109,7 +111,7 @@ aside summary { display: flex; align-items: center; gap: 8px; list-style: none; 
 aside summary::-webkit-details-marker { display: none; }
 aside summary::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 150ms var(--ease); }
 aside details[open] > summary::before { transform: rotate(45deg); }
-/* 整行都能点，焦点框画在行里面，不伸出面板的边距 */
+/* Click entire row, focus box drawn inside row, not extending beyond panel edges */
 aside summary:focus-visible { outline-offset: -2px; border-radius: 8px; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -118,8 +120,9 @@ button:disabled { cursor: default; }
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line), 0 10px 32px -10px rgb(10 16 22 / 0.28);
 }
-/* 毛玻璃：搜索栏、悬浮的搜索按钮和地图按钮共用。模糊不能太重，要隐约看得见下面的路和图标，才像玻璃；
-   底色薄了，所以里面的字都用接近正文的深色 */
+/* Blurry: Shared by search bar, floating search button, and map button. Blur shouldn't be too
+ * heavy—just enough to make roads and icons faintly visible beneath, like glass. Use a thin base color
+ * so text inside stays in deep, near-body color. */
 .glass, .maplibregl-map .maplibregl-ctrl-group, .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact {
   --muted: #14191e;
   --thick: 58%;
@@ -138,14 +141,15 @@ button:disabled { cursor: default; }
   --shine: rgb(255 255 255 / 0.16);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 10px 32px -10px rgb(0 0 0 / 0.6) !important;
 }
-/* 模糊层比控件大一圈再裁掉，不然边缘会漏出没模糊的字 */
+/* Blur layer is one circle larger than the control, then cropped, otherwise edges leak unfuzzed text */
 .glass::before, .maplibregl-ctrl-group::before, .maplibregl-ctrl-attrib.maplibregl-compact::before {
   content: ''; position: absolute; inset: -24px; z-index: -1; pointer-events: none;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--glass-tint) var(--thick), transparent) 24px, color-mix(in srgb, var(--glass-tint) var(--thin), transparent) calc(100% - 24px));
   -webkit-backdrop-filter: blur(6px) var(--glass-filter);
   backdrop-filter: blur(6px) var(--glass-filter);
 }
-/* 只在上沿留一条细亮边。四边都发亮、阴影又重，看着像塑料按键 */
+/* Keep a thin bright border on top only. Bright edges on all sides with heavy shadows look like
+ * plastic buttons. */
 .glass::after, .maplibregl-ctrl-group::after, .maplibregl-ctrl-attrib.maplibregl-compact::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   box-shadow: inset 0 1px 0 var(--shine);
@@ -153,8 +157,8 @@ button:disabled { cursor: default; }
 .glass .bg-sunken { background: color-mix(in srgb, var(--ink) 11%, transparent); }
 @media (prefers-reduced-transparency: reduce) { .glass, .maplibregl-map .maplibregl-ctrl-group, .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { --thick: 100% !important; --thin: 100% !important; } }
 
-/* 可以翻面的大卡片。正面用图例里的牌色，反面是深灰。
-   质感靠跟着鼠标走的柔光、随光变亮的细边和远处略深的颜色。纹理和大块白色反光会像塑料，不要加；字也不加影子 */
+/* Use placard colors on the front and dark gray on the back. Keep the pointer highlight and border
+ * subtle. Avoid heavy texture, glossy reflections and text shadows. */
 .flip { --x: 18%; --y: 0%; --round: 18px; position: relative; perspective: 1200px; touch-action: pan-y; user-select: none; }
 .flip-tilt { transform-style: preserve-3d; transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 300ms var(--ease); }
 .flip-body { display: grid; transform-style: preserve-3d; transform: rotateY(var(--turn)); transition: transform 640ms cubic-bezier(0.3, 0.7, 0.2, 1); }
@@ -181,7 +185,7 @@ button:disabled { cursor: default; }
 }
 .flip.small { --round: 14px; }
 .flip.small .flip-side { min-height: 0; justify-content: center; padding: 12px 14px; }
-/* 一圈细边，离光近的地方亮 */
+/* Thin border, brighter near the light */
 .flip-side::after {
   content: ''; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
   background: radial-gradient(320px circle at var(--x) var(--y), var(--rim), var(--rim-far));
@@ -192,100 +196,130 @@ button:disabled { cursor: default; }
 .flip-past { color: var(--past); }
 .flip-button { position: absolute; inset: 0; border-radius: var(--round); touch-action: pan-y; }
 
-/* 列表里的一行。底色画在圆角块上，四周留一点空，不碰分隔线；选中时加深并描边 */
+/* A row in the list. Background in a rounded block with slight padding, not touching borders;
+ * highlight with darker fill and border on selection. */
 .row { position: relative; isolation: isolate; outline: none; }
 .row::before { content: ''; position: absolute; inset: 4px 6px; z-index: -1; border-radius: 12px; transition: background-color 150ms var(--ease), box-shadow 150ms var(--ease); }
 .row:hover::before, .row:focus::before { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .row[aria-current='true']::before { background: color-mix(in srgb, var(--ink) 9%, transparent); box-shadow: inset 0 0 0 1.5px var(--ink), 0 4px 12px -6px rgb(10 16 22 / 0.4); }
 .row:focus-visible::before { box-shadow: inset 0 0 0 2px var(--ink); }
 
-/* 手机抽屉：位置由 Base UI 给的两个变量决定，拖动时跟手，松手后滑到停的那一档 */
+/* Phone drawer: Position determined by two Base UI variables; follows finger during drag, snaps to
+ * stop point when released. */
 .sheet { transform: translateY(calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y))); will-change: transform; }
 .sheet[data-settled] { transition: transform 300ms var(--ease); }
 .sheet[data-swiping] { transition: none; user-select: none; -webkit-user-select: none; }
-/* 往上拉过头时，下面用同色补上，不露出地图 */
+/* When scrolling up, fill the gap below with the same color to avoid exposing the map. */
 .sheet::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100vh; background: var(--surface); }
-/* 没拉满时，手指在哪里上下划都是拖抽屉，列表先不滚；横向滚动不受影响 */
+/* When not fully extended, swiping up or down just drags the drawer; the list doesn't scroll.
+ * Horizontal scrolling is unaffected. */
 .sheet:not([data-full]), .sheet:not([data-full]) * { touch-action: pan-x; }
 .sheet:not([data-full]) .scroller { overflow-y: hidden; }
-/* 屏幕外的那一截补成空白，最后几行也能滚到看得见的地方 */
+/* Fill the outer edge with blank space; scroll the last few lines so they're visible. */
 .sheet .scroller::after { content: ''; display: block; height: var(--below); }
 
-/* 长按弹出我们自己的复制按钮，所以关掉系统的选字和菜单 */
+/* Long-press to show our own copy button, so disable system's selection and menu */
 .hold { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 .scroller { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
-/* 底边渐隐，看得出下面还有。它在内容最后占一段空白，滚到底时不会盖住字。用的地方要去掉下内边距 */
+/* Bottom fades subtly, showing there's more below. It occupies a blank line at the end, so scrolling
+ * won't cover text. Remove the inner padding where used. */
 .fade-end::after { content: ''; position: sticky; bottom: 0; display: block; height: 40px; margin-inline: -16px; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
-/* 抽屉没拉满时还要垫出屏幕外的那一截 */
+/* When the drawer isn't fully pulled out, part of it sticks outside the screen. */
 .sheet .fade-end::after { height: max(40px, var(--below)); }
 
 @keyframes slide-in { from { opacity: 0; transform: translateX(12px); } }
-@keyframes shimmer { 50% { opacity: 0.45; } }
 @keyframes rise { from { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
 .rise { animation: rise 300ms var(--ease); }
 .fade { animation: fade 150ms var(--ease); }
 .list-panel { transition: transform 300ms var(--ease); }
 .list-panel.invisible { transition: none; }
-/* 收起时只是移出去，不卸载，滚动位置还在。
-   visibility 只在收起时延后；展开和从明细切回来时立刻可见，键盘焦点才放得回去 */
+/* Hide just removes, doesn't unmount; scroll position stays. visibility delays only on hide; shows
+ * immediately on expand or from detail back; focus returns only after interaction. */
 .list-panel.shut { transition: transform 300ms var(--ease), visibility 300ms; visibility: hidden; transform: translateX(calc(-100% - 24px)); }
 .enter { animation: slide-in 300ms var(--ease); }
-.skeleton { background: var(--sunken); border-radius: 8px; animation: shimmer 1.2s ease-in-out infinite; }
 
-/* 地图控件跟着页面主题走 */
+/* Map control follows page theme */
 .maplibregl-map.maplibregl-map { font: inherit; }
 .maplibregl-ctrl-group { border-radius: 12px !important; }
 .maplibregl-map .maplibregl-ctrl-group button { width: 40px; height: 40px; background-color: transparent; }
 .maplibregl-map .maplibregl-ctrl-group button:hover, .float-button:hover { background-color: color-mix(in srgb, var(--ink) 9%, transparent); }
 .maplibregl-ctrl-group button + button { border-top-color: color-mix(in srgb, var(--ink) 20%, transparent) !important; }
 .maplibregl-ctrl-attrib { color: var(--muted) !important; font-size: 11px; }
-/* 提示条默认用系统字体和另一种圆角，改成和页面一样 */
+/* Change default tooltip font and rounded corners to match page style. */
 [data-sonner-toaster][data-sonner-toaster] { font-family: var(--font-sans); --border-radius: 12px !important; --normal-bg: var(--surface) !important; --normal-border: var(--line) !important; --normal-text: var(--ink) !important; }
 [data-sonner-toast] [data-title] { text-wrap: balance; }
+/* Use stronger blur for short-lived notices to hide underlying text. Clip the oversize blur layer at
+ * the viewport edge to avoid exposing sharp text in Chrome. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-sonner-toast][data-styled='true'][data-styled='true'] {
+    --shine: rgb(255 255 255 / 0.7);
+    overflow: hidden;
+    background: none;
+    border: 0;
+    padding: 17px;
+    box-shadow: 0 0 0 1px rgb(20 25 30 / 0.12), 0 10px 32px -10px rgb(10 16 22 / 0.28);
+  }
+  [data-theme='dark'] [data-sonner-toast][data-styled='true'][data-styled='true'] {
+    --shine: rgb(255 255 255 / 0.16);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 10px 32px -10px rgb(0 0 0 / 0.6);
+  }
+  [data-sonner-toast][data-styled='true'][data-styled='true']::after {
+    content: ''; position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 var(--shine);
+  }
+  [data-sonner-toast][data-styled='true'][data-styled='true']::before {
+    content: ''; position: absolute; inset: -16px !important; z-index: -1; height: auto !important; transform: none !important; pointer-events: none;
+    background: color-mix(in srgb, var(--surface) 74%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(1.8);
+    backdrop-filter: blur(10px) saturate(1.8);
+  }
+}
+@media (prefers-reduced-transparency: reduce) { [data-sonner-toast][data-styled='true'][data-styled='true']::before { background: var(--surface); } }
 .maplibregl-ctrl-attrib a { color: inherit !important; }
-/* 地图按钮换成和全站同一套线条图标（Tabler），粗细一致 */
+/* Replace map button with consistent line icons (Tabler), same thickness as site-wide */
 .maplibregl-map .maplibregl-ctrl .maplibregl-ctrl-icon { background-size: 20px; }
 .maplibregl-map .maplibregl-ctrl button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314191e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 .maplibregl-map .maplibregl-ctrl button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314191e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
 .maplibregl-map .maplibregl-ctrl button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate .maplibregl-ctrl-icon { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314191e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 2v2M12 20v2M20 12h2M2 12h2'/%3E%3C/svg%3E"); }
 .maplibregl-map .maplibregl-ctrl button:disabled .maplibregl-ctrl-icon { opacity: 0.4; }
-/* ⓘ 和上面的缩放、定位按钮同宽、同间距、同一条中线。展开时向左伸长，图标不动 */
+/* ⓘ Matches the width, spacing, and midline of the zoom and pan buttons. Extends left when expanded;
+ * icon stays fixed. */
 .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { margin: 0 10px 10px; padding: 0 40px 0 0; min-height: 40px; border-radius: 12px; }
-/* 一行时正好 40px 高；窄手机上折成两行也不会撑得很高 */
+/* One line tall at 40px; fits in two lines on narrow phones without becoming tall. */
 .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { padding: 12px 0; line-height: 16px; }
 .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding-left: 12px; }
 .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button.maplibregl-ctrl-attrib-button { width: 40px; height: 40px; background-color: transparent !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314191e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1'/%3E%3C/svg%3E"); background-size: 20px; background-position: center; background-repeat: no-repeat; opacity: 1; }
 .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus:not(:focus-visible) { box-shadow: none; }
 [data-theme='dark'] .maplibregl-ctrl-icon, [data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
-/* 右上角的搜索和设置，和右下角的地图按钮对齐成一列 */
+/* Search and settings in the top-right align with the map button in the bottom-right. */
 .float-spot { position: absolute; z-index: 20; top: 12px; right: calc(10px + var(--map-right, 0px)); transition: right 300ms var(--ease); }
 @media (max-width: 767px) { .float-spot { top: 8px; } .float-spot.under-bar { top: 68px; } }
 .maplibregl-ctrl-bottom-right { transition: transform 300ms var(--ease); transform: translate(calc(-1 * var(--map-right, 0px)), calc(-1 * var(--map-bottom, 0px))); }
-/* 所选地点的图钉。按在它上面时，手指的动作都归它，不归地图和页面 */
+/* Pin for selected location. Taps on it belong to the pin, not the map or page. */
 .spot { z-index: 2; width: 44px; height: 48px; display: flex; align-items: flex-end; justify-content: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 12px; }
 .spot svg { display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgb(10 16 22 / 0.35)); transform-origin: 50% 100%; transition: transform 150ms var(--ease); pointer-events: none; }
 .spot[data-held] { cursor: grabbing; }
 .spot[data-held] svg { transform: scale(1.15); }
-/* MapLibre 自己的样式后加载，字体要写明 */
+/* MapLibre's own styles are loaded later; specify fonts explicitly */
 .maplibregl-map .pin-card { z-index: 3; font: 400 14px/1.5 var(--font-sans); }
 .pin-card:not(:has(button)) { pointer-events: none; }
 .pin-card .maplibregl-popup-content { background: none; padding: 0; box-shadow: none; }
 .pin-card .maplibregl-popup-tip { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  /* transition 要写 0s：哪怕 0.01ms，visibility 也会一层层各晚一帧，焦点就放不回列表 */
+  /* transition must be set to 0s: even 0.01ms causes visibility to lag frame by frame, preventing focus
+   * from returning to the list */
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
 }
 
-/* 面板边上的拖动条：鼠标移到面板上才显出来，触屏上一直显示 */
+/* Track slider: appears only when mouse hovers over panel, visible at all times on touch devices */
 .grip { position: absolute; display: flex; align-items: center; justify-content: center; touch-action: none; outline: none; }
 .grip i { border-radius: 2px; background: var(--ink); opacity: 0; transition: opacity 150ms var(--ease); }
 .group:hover > .grip i { opacity: 0.24; }
 .grip:hover i, .grip:active i, .grip:focus-visible i { opacity: 0.72 !important; }
 @media (pointer: coarse) { .grip i { opacity: 0.4; } }
 
-/* 搜索匹配的字。颜色留给检查结果，这里只用中性底色 */
+/* Search for matching characters. Use neutral background for inspection results; colors applied later. */
 mark { background: color-mix(in srgb, var(--ink) 14%, transparent); color: inherit; border-radius: 2px; }

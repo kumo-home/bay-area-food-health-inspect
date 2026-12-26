@@ -9,8 +9,9 @@ import { droppedFiles, readFiles } from '../lib/import';
 import { type SavedList, savedStays } from '../lib/saved';
 import type { Loaded } from '../lib/directory';
 import type { Meta } from '../lib/types';
-import type { Match } from '../lib/use-match';
+import type { Match, Round } from '../lib/use-match';
 import { GoogleKey } from './GoogleKey';
+import { ListBox, type ListBoxHandle } from './ListBox';
 import { MoreMenu } from './MoreMenu';
 import { Button, IconButton } from './ui';
 import { count, t } from '../lib/lang';
@@ -19,14 +20,15 @@ interface Props {
   meta: Meta;
   mine: ReturnType<typeof useMine>;
   match: Match;
-  /** 店名表下载好了没有。没有它就列不出附近的店 */
+  /** Downloaded the restaurant name list? Can't list nearby restaurants without it. */
   loaded: Loaded;
   onReload(): void;
   phone: boolean;
-  /** 占满整块面板的一页，这时不显示名单：重新导入，或填 Google key。还没导入时总是导入那一页 */
+  /** Fills entire panel page; hides list: re-import or provide Google key. Always imports that page until
+   * imported. */
   page: MinePage | null;
   onPage(p: MinePage | null): void;
-  /** 展开说明后变长了，手机上把抽屉拉满才看得全 */
+  /** Expanded view becomes too long; on mobile, pull drawer fully to see all */
   onGrow(): void;
   onImported(): void;
 }
@@ -44,11 +46,11 @@ function Progress({ done, total, unit, doing = t('已查', 'Checked'), onStop }:
   );
 }
 
-/** 内容可能比面板高：整块滚动，底边渐隐提示下面还有 */
+/** Content may extend beyond the panel: full scroll, bottom fades subtly indicating more below */
 const Page = ({ children }: { children: ReactNode }) => <div className="scroller fade-end min-h-0 flex-1 px-4">{children}</div>;
 
 const Help = ({ title, onOpen, children }: { title: string; onOpen(): void; children: ReactNode }) => (
-  // 同名的一次只展开一个
+  // Only expand one identical entry at a time
   <details name="import-help" className="border-b border-line" onToggle={(e) => { if (e.currentTarget.open) onOpen(); }}>
     <summary className="-mx-2 min-h-11 px-2">{title}</summary>
     <div className="pb-4 pl-3.5 text-[13px]">{children}</div>
@@ -61,14 +63,15 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
   const [over, setOver] = useState(false);
   const [minMinutes, setMinMinutes] = useState(15);
   const [nearWork, setNearWork] = useState(300);
-  /** 收藏里有好几个列表，先让用户勾。off 是去掉了勾的 */
+  /** Several lists are saved in favorites. Let users check them first. off means the checkmark is removed. */
   const [lists, setLists] = useState<SavedList[] | null>(null);
   const [off, setOff] = useState<ReadonlySet<number>>(new Set());
   const input = useRef<HTMLInputElement>(null);
-  /** 正在解析的文件，可以取消 */
+  const box = useRef<ListBoxHandle>(null);
+  /** File being parsed, can cancel */
   const reading = useRef<AbortController | null>(null);
 
-  /** job 做完要把结果交给 mine，返回有没有东西。null 是还要用户再选 */
+  /** Job done? Pass result to mine. Return true if there's data. null means user needs to select again. */
   const run = async (text: string, job: () => Promise<boolean | null>) => {
     setBusy(text);
     try {
@@ -125,7 +128,7 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
       onImported();
       if (problem) {
         toast.error(problem);
-        if (key) onPage('key'); // 多半是 key 的问题，留在那一页好改
+        if (key) onPage('key'); // Mostly a key issue, better to stay on that page for editing
       }
       else if (!mine.found()) toast(t('这些地点里没有餐厅，可以放宽筛选条件再试。', 'None of these places is a restaurant. Try looser import filters.'));
     } catch (e) {
@@ -137,7 +140,7 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
     mine.forget();
     toast(t('已清除这个浏览器里记的选择。', 'Choices saved in this browser were cleared.'), { action: { label: t('撤销', 'Undo'), onClick: () => mine.restore(old) } });
   };
-  // 整个页面都能放文件，不用对准框
+  // The entire page can hold files; no need to align with a box.
   const open = !imported || page === 'import';
   const take = useRef(pick);
   take.current = pick;
@@ -245,13 +248,14 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
   const { saved } = mine;
   const { comparing } = match;
   const ready = loaded !== 'loading' && !comparing;
-  /** 收藏里要点一下的（同名的有好几家），和没有同名登记的 */
+  /** Mark those with same name (multiple restaurants with same name) and those without registered name
+   * duplicates */
   const unclear = saved ? ask.filter(match.promising).length : 0;
   const matched = done.filter((s) => mine.choices[s.id]!.length).length;
   const ignored = done.length - matched;
   const total = stays.current.length;
   const link = 'underline underline-offset-4 hover:text-ink';
-  // 要发给谁、花谁的额度，先说清楚再查
+  // Who gets sent the info and who's responsible for the budget—decide first, then check.
   if (page === 'key') return (
     <Page>
       {!meta.has_key ? <GoogleKey places={unresolved} onAsk={(key) => void askGoogle(key)} onCancel={() => onPage(null)} /> : (
@@ -266,8 +270,13 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
     </Page>
   );
 
-  /** 导入了什么、对上几家。能点的数字直接进那一组，不另放一排链接 */
-  const jump = (which: 'done' | 'none', text: string) => <button type="button" className={link} onClick={() => match.open(which)}>{text}</button>;
+  /** The closed box travels to the picking page and opens there */
+  const pickIn = (which: Round) => {
+    box.current?.handOver();
+    match.open(which);
+  };
+  /** What was imported and how much of it matched. The numbers are links into that group. */
+  const jump = (which: 'done' | 'none', text: string) => <button type="button" className={link} onClick={() => pickIn(which)}>{text}</button>;
   const facts = [
     done.length > 0 && jump('done', saved ? t(`对上 ${matched} 家`, `${matched} matched`) + (ignored ? t(`、忽略 ${ignored} 个`, `, ${ignored} ignored`) : '') : t(`已确认 ${done.length} 个`, `${done.length} confirmed`)),
     ready && none.length > 0 && jump('none', saved ? t(`没找到 ${none.length} 家`, `${none.length} not found`) : t(`附近没有店的 ${none.length} 个`, `${none.length} with nothing nearby`)),
@@ -281,7 +290,12 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
     ...(total > 0 && Object.keys(mine.choices).length > 0 ? [{ text: t('清除我的选择', 'Clear my choices'), onClick: clear }] : []),
   ];
   const summary = (
-    <div className="flex items-start gap-3 text-[13px] text-muted">
+    <div className="flex items-center gap-3 text-[13px] text-muted">
+      {total > 0 && ready && (
+        <button type="button" disabled={!ask.length && !done.length} aria-label={t(`打开我的列表，${match.box.length} 家`, `Open my list, ${count(match.box.length, 'place')}`)} title={t('打开我的列表', 'Open my list')} className="shrink-0 rounded-lg" onClick={() => pickIn(done.length ? 'done' : 'todo')}>
+          <ListBox ref={box} open={false} count={match.box.length} />
+        </button>
+      )}
       <p role="status" className="min-w-0 flex-1 max-md:leading-6">
         {!total ? t('用的是已整理好的餐厅表。', 'Using the prepared restaurant list.')
           : <>{saved ? t(`收藏里有 ${total + mine.away} 个地点`, `${count(total + mine.away, 'saved place')}`) : t(`时间线里有 ${total} 个地点`, `${count(total, 'Timeline stop')}`)}{facts.map((f, i) => <span key={i}>{i ? t('，', ', ') : t('：', ': ')}<span className="whitespace-nowrap">{f}</span></span>)}{t('。', '.')}</>}
@@ -290,10 +304,11 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
     </div>
   );
 
-  /** 从附近登记的店里选。用不到 Google。还没有店可查时，它是主要的一步 */
+  /** Select a restaurant from nearby listings. No Google needed. Primary step when no restaurants are
+   * available. */
   const pickText = saved ? unclear ? waiting ? t(`选一下这 ${unclear} 家`, `Pick the right ${unclear === 1 ? 'one' : unclear}`) : t(`选另外 ${unclear} 家`, `Pick ${unclear} more`) : t(`看没对上的 ${ask.length} 家`, `See ${ask.length} unmatched`)
     : done.length ? t('继续挑店', 'Pick more') : t('挑出我去过的店', 'Pick places I visited');
-  const confirm = unresolved > 0 && ready && ask.length > 0 && <Button primary={waiting} className="flex-1" onClick={() => match.open('todo')}><IconListCheck size={16} />{pickText}</Button>;
+  const confirm = unresolved > 0 && ready && ask.length > 0 && <Button primary={waiting} className="flex-1" onClick={() => pickIn('todo')}><IconListCheck size={16} />{pickText}</Button>;
   const getting = unresolved > 0 && !ready && (comparing ? <Progress {...comparing} doing={t('正在比对店名', 'Matching names')} unit="" /> : <p className="text-[13px] text-muted">{t('正在下载各县的店名表…', 'Loading county place lists…')}</p>);
   const check = !waiting && todo > 0 && (
     <Button primary className="flex-1" onClick={() => void mine.lookupAll(places)}><IconSearch size={16} />{!started ? t(`查这 ${todo} 家的检查`, `Check ${count(todo, 'place')}`) : failed === todo ? t(`重试没查成的 ${todo} 家`, `Retry ${todo} failed`) : t(`查剩下的 ${todo} 家`, `Check ${todo} more`)}</Button>
@@ -314,6 +329,6 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
       {unresolved > 0 && loaded === 'missing' && <p className={small}>{t('有的县的店名表没有取到，那里的店会缺。', 'Some county lists did not load, so places there are missing.')} <button type="button" className={link} onClick={onReload}>{t('重试', 'Retry')}</button></p>}
     </>
   );
-  // 还没有店可列时，下面没有名单，整块都给它
+  // When no stores are available, show nothing below, leave the block blank.
   return waiting ? <Page><div className="space-y-3">{body}</div></Page> : <div className="shrink-0 space-y-3 px-4 pb-2">{body}</div>;
 }

@@ -1,19 +1,21 @@
-import { IconCheck, IconChevronDown, IconPackage, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
+import { IconCheck, IconChevronDown, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { count, lang, t } from '../lib/lang';
 import { type Chosen, shopKey } from '../lib/match';
 import { formatDate, readable } from '../lib/places';
 import { dayOf, type Stay } from '../lib/timeline';
 import { type Match, metersText, type Span } from '../lib/use-match';
+import { ListBox, type ListBoxHandle } from './ListBox';
 import { MonthRange, spanName } from './MonthRange';
-import { Button, Count, IconButton } from './ui';
+import { Button, IconButton } from './ui';
 
-// 中文格式里星期和时间连在一起（周五08:12），补一个空格
+// In Chinese format, weekday and time are joined (e.g., Friday08:12), add a space between them (e.g.,
+// Friday 08:12)
 const clock = (ms: number) => new Intl.DateTimeFormat(lang() === 'zh' ? 'zh-CN' : 'en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(ms).replace(/(周.)(?=\d)/, '$1 ');
 const link = 'underline underline-offset-4 hover:text-ink';
 
-/** 招牌名来自地图数据；登记很久没有新检查的，多半已经关了或换了 */
+/** Placard names come from map data; restaurants without recent inspections likely closed or relocated. */
 function hint(s: Chosen): string {
   if (s.sign === 2 || s.sign === 4) return t('登记名可能不同', 'may be registered under another name');
   if (s.sign === 3) return t('县里可能没有登记', 'may not be in county records');
@@ -21,14 +23,14 @@ function hint(s: Chosen): string {
   return year && year < new Date().getFullYear() - 2 ? t(`${year} 年后没有新检查`, `no inspections since ${year}`) : '';
 }
 
-/** 一个停留过的地点，或收藏的一家店：一行时间或店名，下面是可能的店，点一下就放进盒子 */
-function Stop({ stay, m, onHover }: { stay: Stay; m: Match; onHover(key: string | null): void }) {
+/** Show the visit time or saved name above the candidates. Tapping a restaurant adds it to the list. */
+function Stop({ stay, m, onHover, onToss, onTake }: { stay: Stay; m: Match; onHover(key: string | null): void; onToss(from: HTMLElement, name: string): void; onTake(name: string, to: HTMLElement): void }) {
   const chosen = m.choices[stay.id];
   const wide = m.opened === stay.id;
   const folded = !!chosen?.length && m.editing !== stay.id;
   const row = useRef<HTMLLIElement>(null);
   const was = useRef(folded);
-  // 选完收成一行：键盘焦点留在这一行，从很长的列表里选的也不会滚丢
+  // After selection, keep keyboard focus on the row — don't scroll away when selecting from a long list.
   useEffect(() => {
     if (folded && !was.current) {
       if (document.activeElement === document.body) row.current?.querySelector('button')?.focus({ preventScroll: true });
@@ -38,7 +40,8 @@ function Stop({ stay, m, onHover }: { stay: Stay; m: Match; onHover(key: string 
   }, [folded]);
   const options = m.optionsOf(stay);
   const when = m.when(stay);
-  /** 这一行说的是哪里：收藏的店写店名，时间线没有店名，写去的时间 */
+  /** The line says: Favorite restaurants list restaurant names; the timeline lists visit times, not
+   * restaurant names. */
   const label = stay.saved ?? `${formatDate(dayOf(when))} ${clock(when)}`;
   if (chosen && !chosen.length) {
     return (
@@ -60,8 +63,10 @@ function Stop({ stay, m, onHover }: { stay: Stay; m: Match; onHover(key: string 
     );
   }
   const here = m.focus === stay.id;
+  /** Not picked at another stop too, so taking it out here takes it out of the list */
+  const last = (key: string) => m.box.find((x) => shopKey(x.shop) === key)?.from.length === 1;
   const city = m.saved ? '' : readable(options.find((o) => o.meters < 1000)?.shop.city ?? '');
-  // 收藏的店要靠地址分辨是哪个分店，不展开也写
+  // Favorite restaurants are identified by address to distinguish between locations; no expansion needed.
   const detailed = wide || m.saved;
   const hover = (key: string) => (here ? { onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') onHover(key); }, onPointerLeave: () => onHover(null) } : {});
   return (
@@ -89,8 +94,8 @@ function Stop({ stay, m, onHover }: { stay: Stay; m: Match; onHover(key: string 
           return (
             <button
               key={key} type="button" aria-pressed={on} title={about} {...hover(key)}
-              // 收起后下面的会移上来，连点的第二下不能选到别的店
-              onClick={(e) => { if (e.detail > 1) return; onHover(null); m.toggle(stay.id, shop); }}
+              // After collapsing, items move up; the second tap of a double tap must not pick another restaurant.
+              onClick={(e) => { if (e.detail > 1) return; onHover(null); if (on) { if (last(key)) onTake(readable(shop.name), e.currentTarget); } else onToss(e.currentTarget, readable(shop.name)); m.toggle(stay.id, shop); }}
               className={clsx('flex min-h-8 max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-left font-semibold transition-colors max-md:min-h-10', detailed && 'w-full', on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-ink')}
             >
               <span aria-hidden className={clsx('flex w-4 shrink-0 justify-center text-[13px] font-normal', !on && 'text-muted')}>{on ? <IconCheck size={16} /> : here ? i + 1 : <IconPlus size={16} />}</span>
@@ -109,23 +114,41 @@ function Stop({ stay, m, onHover }: { stay: Stay; m: Match; onHover(key: string 
   );
 }
 
-/** 列出一段时间里去过的地点，点店名就放进盒子。不用逐个确认，随时可以停 */
-export function Matcher({ match: m, phone, onHover }: { match: Match; phone: boolean; onHover(key: string | null): void }) {
+/** Places visited in a period. Tapping a restaurant name adds it to the list. No need to confirm
+ * each one; stop at any time. */
+export function Matcher({ match: m, phone, onHover, onGrow }: { match: Match; phone: boolean; onHover(key: string | null): void; /** The list needs room: on a phone, pull the drawer up */ onGrow(): void }) {
   const list = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const lid = useRef<HTMLSpanElement>(null);
+  const box = useRef<ListBoxHandle>(null);
+  const leaving = useRef(false);
   const [boxOpen, setBoxOpen] = useState(false);
   const full = m.box.length;
-  const before = useRef(full);
   useEffect(() => title.current?.focus({ preventScroll: true }), [m.round]);
   useEffect(() => { list.current?.scrollTo(0, 0); }, [m.queue]);
   useEffect(() => onHover(null), [m.focus]);
-  // 放进一家，盒子跳一下
+  useEffect(() => { if (!full) setBoxOpen(false); }, [full]);
   useEffect(() => {
-    if (full > before.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) lid.current?.animate([{}, { transform: 'translateY(-4px) scale(1.15)' }, {}], { duration: 280, easing: 'ease-in-out' });
-    before.current = full;
-    if (!full) setBoxOpen(false);
-  }, [full]);
+    if (!boxOpen) return;
+    // Escape closes the list first. The page's own Escape (back to 我去过的) skips handled keys
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      setBoxOpen(false);
+    };
+    addEventListener('keydown', onKey, true);
+    return () => removeEventListener('keydown', onKey, true);
+  }, [boxOpen]);
+  const toss = useCallback((from: HTMLElement, name: string) => box.current?.toss(from, name), []);
+  const take = useCallback((name: string, to?: HTMLElement) => box.current?.take(name, to), []);
+  /** Done for now: the box closes here and goes back to the list page */
+  const finish = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    box.current!.shut(() => {
+      box.current?.handOver();
+      m.close();
+    });
+  };
   if (!m.round) return null;
 
   const { likely, rest } = m.queue;
@@ -141,7 +164,9 @@ export function Matcher({ match: m, phone, onHover }: { match: Match; phone: boo
       <header className="border-b border-line px-4 pb-2">
         <div className="flex items-center gap-1">
           <h2 ref={title} tabIndex={-1} className="min-w-0 flex-1 text-base font-bold outline-none">{heading}</h2>
-          <IconButton label={t('先到这里，回到列表', 'Stop here, back to list')} onClick={m.close} className="-mr-2"><IconX size={20} /></IconButton>
+          {/* Up here, so that the line with the period never wraps while it is being dragged */}
+          {!m.saved && m.round === 'todo' && end > 1 && <p role="status" className="shrink-0 text-[13px] text-muted">{t(`还有 ${left} 个`, `${left} left`)}</p>}
+          <IconButton label={t('先到这里，回到列表', 'Stop here, back to list')} onClick={finish} className="-mr-2"><IconX size={20} /></IconButton>
         </div>
         {m.saved && m.round === 'todo' && <p role="status" className="text-[13px] text-muted">{!left ? t('都选好了。', 'All done.') : t(`还有 ${left} 家。同名的有好几家，或登记的名字不完全一样。`, `${left} left. These have several branches or a slightly different registered name.`)}</p>}
         {m.saved && m.round === 'none' && <p className="text-[13px] text-muted">{t('可能登记的是公司名，或者那个城市的检查不在公开数据里（例如 Berkeley）。可以按店名再找。', 'They may be registered under a company name, or the city’s inspections may not be in the public data (Berkeley, for example). You can search by name.')}</p>}
@@ -149,8 +174,8 @@ export function Matcher({ match: m, phone, onHover }: { match: Match; phone: boo
           <>
             <MonthRange months={months} bars={m.bars} value={m.range} onChange={m.pickSpan} />
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-1 text-[13px]">
-              <p role="status" className="text-muted"><b className="font-semibold text-ink">{spanName(months, m.range)}</b>{t(` · 还有 ${left} 个`, ` · ${left} left`)}</p>
-              <div className="flex gap-1">
+              <p role="status" className="font-semibold">{spanName(months, m.range)}</p>
+              <div className="-mr-1.5 flex">
                 {presets.map(([name, n]) => {
                   const to: Span = [Math.max(0, end - n), end];
                   const on = to[0] === m.range[0] && to[1] === m.range[1];
@@ -161,32 +186,45 @@ export function Matcher({ match: m, phone, onHover }: { match: Match; phone: boo
           </>
         )}
       </header>
-      <div ref={list} className="scroller min-h-0 flex-1">
-        <ul>{likely.map((s) => <Stop key={s.id} stay={s} m={m} onHover={onHover} />)}</ul>
-        {!likely.length && !rest.length && <p className="px-6 py-8 text-center text-balance text-muted">{m.saved ? t('没有要选的了。', 'Nothing left to pick.') : t('这段时间没有要确认的地点，换一段时间看看。', 'Nothing to confirm in this period. Try another one.')}</p>}
-        {rest.length > 0 && !m.showRest && <button type="button" className={`min-h-12 w-full px-4 text-[13px] text-muted ${link}`} onClick={m.openRest}>{m.saved ? t(`再看 ${rest.length} 家没有同名登记的，只列出同一位置的店`, `Show ${rest.length} with no matching name, listed by location only`) : t(`再看 ${rest.length} 个不太像餐厅的地点（超市、学校等）`, `Show ${rest.length} less likely stops (groceries, schools, …)`)}</button>}
-        {m.showRest && <ul>{rest.map((s) => <Stop key={s.id} stay={s} m={m} onHover={onHover} />)}</ul>}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div ref={list} inert={boxOpen} className="scroller min-h-0 flex-1">
+          <ul>{likely.map((s) => <Stop key={s.id} stay={s} m={m} onHover={onHover} onToss={toss} onTake={take} />)}</ul>
+          {!likely.length && !rest.length && <p className="px-6 py-8 text-center text-balance text-muted">{m.saved ? t('没有要选的了。', 'Nothing left to pick.') : t('这段时间没有要确认的地点，换一段时间看看。', 'Nothing to confirm in this period. Try another one.')}</p>}
+          {rest.length > 0 && !m.showRest && <button type="button" className={`min-h-12 w-full px-4 text-[13px] text-muted ${link}`} onClick={m.openRest}>{m.saved ? t(`再看 ${rest.length} 家没有同名登记的，只列出同一位置的店`, `Show ${rest.length} with no matching name, listed by location only`) : t(`再看 ${rest.length} 个不太像餐厅的地点（超市、学校等）`, `Show ${rest.length} less likely stops (groceries, schools, …)`)}</button>}
+          {m.showRest && <ul>{rest.map((s) => <Stop key={s.id} stay={s} m={m} onHover={onHover} onToss={toss} onTake={take} />)}</ul>}
+        </div>
+        {/* The user's list lies on top of the places to pick from, which are dimmed: tapping them closes it. It grows out of the footer, so there is no line between the two */}
+        {boxOpen && (
+          <>
+            <div className="fade absolute inset-0 bg-black/40" onClick={() => setBoxOpen(false)} />
+            <section id="picked-box" aria-label={t('我的列表', 'My list')} className="rise absolute inset-x-0 bottom-0 flex max-h-[calc(100%-56px)] flex-col rounded-t-2xl border-t border-line bg-surface shadow-[0_-8px_24px_rgb(0_0_0/0.2)]">
+              <div className="flex items-baseline justify-between gap-3 px-4 pt-3 pb-2">
+                <h3 className="text-base font-bold">{t('我的列表', 'My list')}</h3>
+                <span className="text-[13px] text-muted">{t('点 × 移出', 'Tap × to remove')}</span>
+              </div>
+              <ul className="scroller min-h-0 flex-1">
+                {m.box.map((b) => (
+                  <li key={shopKey(b.shop)} className="flex items-center gap-2 border-t border-line py-1 pr-2 pl-4">
+                    <span className="min-w-0 flex-1 truncate"><b className="font-semibold">{readable(b.shop.name)}</b> <span className="text-[13px] text-muted">{readable(b.shop.city)}</span></span>
+                    <IconButton label={t(`移出 ${readable(b.shop.name)}`, `Remove ${readable(b.shop.name)}`)} onClick={() => { take(readable(b.shop.name)); m.remove(b); }}><IconX size={16} /></IconButton>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </>
+        )}
       </div>
-      {boxOpen && (
-        <ul id="picked-box" className="scroller max-h-[45%] shrink-0 border-t border-line">
-          {m.box.map((b) => (
-            <li key={shopKey(b.shop)} className="flex items-center gap-2 border-b border-line py-1 pr-2 pl-4">
-              <span className="min-w-0 flex-1 truncate"><b className="font-semibold">{readable(b.shop.name)}</b> <span className="text-[13px] text-muted">{readable(b.shop.city)}</span></span>
-              <IconButton label={t(`拿出 ${readable(b.shop.name)}`, `Remove ${readable(b.shop.name)}`)} onClick={() => m.remove(b)}><IconX size={16} /></IconButton>
-            </li>
-          ))}
-        </ul>
-      )}
-      <footer className="flex items-center gap-2 border-t border-line px-4 py-3">
-        <button type="button" disabled={!full} aria-expanded={boxOpen} aria-controls="picked-box" className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setBoxOpen(!boxOpen)}>
-          <span ref={lid} className="shrink-0"><IconPackage size={20} /></span>
-          <span className="min-w-0 flex-1 leading-tight" role="status">
-            <span className="block font-semibold">{full ? <>{t('盒子里 ', '')}<Count value={full} />{t(' 家', full === 1 ? ' place in the box' : ' places in the box')}</> : t('盒子还是空的', 'The box is empty')}</span>
-            {m.added && <span className="block truncate text-[13px] text-muted">{t('刚放进 ', 'Added ')}{m.added}</span>}
+      <footer className="relative flex items-center gap-2 border-t border-line bg-surface px-4 py-3">
+        <p role="status" className="sr-only">{m.added && t(`刚加入 ${m.added}，共 ${full} 家`, `Added ${m.added}, ${count(full, 'place')} in total`)}</p>
+        <button type="button" disabled={!full} aria-expanded={boxOpen} aria-controls="picked-box" className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left" onClick={() => { if (!boxOpen) onGrow(); setBoxOpen(!boxOpen); }}>
+          <ListBox ref={box} open count={full} />
+          <span className="ml-2 min-w-0 flex-1 leading-tight">
+            <span className="block font-semibold">{boxOpen ? t('收起列表', 'Close list') : t('我的列表', 'My list')}<span className="sr-only">{t(`，${full} 家`, `, ${count(full, 'place')}`)}</span></span>
+            {!boxOpen && <span className="block truncate text-[13px] text-muted">{m.added ? t('刚加入 ', 'Added ') + m.added : full ? t('点开看有哪些店', 'Tap to see the places') : t('点店名就会加进来', 'Tap a place to add it')}</span>}
           </span>
           {full > 0 && <IconChevronDown size={16} className={clsx('shrink-0 text-muted transition-transform', !boxOpen && 'rotate-180')} />}
         </button>
-        <Button primary className="shrink-0" onClick={m.close}>{full ? t(`先用这 ${full} 家`, `Use these ${full}`) : t('先到这里', 'Stop here')}</Button>
+        <Button primary className="shrink-0" onClick={finish}>{full ? t('先这些', 'That’s all for now') : t('先到这里', 'Stop here')}</Button>
       </footer>
     </section>
   );

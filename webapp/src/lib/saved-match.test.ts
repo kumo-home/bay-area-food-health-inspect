@@ -6,7 +6,7 @@ import type { Stay } from './timeline';
 import type { Shop } from './types';
 
 const HERE = [37.3, -121.9] as const;
-/** 往北这么多米 */
+/** So many meters north */
 const north = (meters: number) => HERE[0] + meters / 111_320;
 let n = 0;
 const shop = (name: string, meters = 0, more: Partial<Shop> = {}): Shop => ({ id: `scc:${++n}`, county: 'santa_clara', name, address: `${n} MAIN ST`, city: 'SAN JOSE', zip: '95129', lat: north(meters), lng: HERE[1], last: '2026-05', ...more });

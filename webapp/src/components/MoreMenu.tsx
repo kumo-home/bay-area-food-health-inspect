@@ -2,7 +2,7 @@ import { IconDots } from '@tabler/icons-react';
 import { Popover } from 'radix-ui';
 import { t } from '../lib/lang';
 
-/** 少用的几项操作，收在一个按钮里 */
+/** A few rarely used actions, grouped into one button */
 export function MoreMenu({ items }: { items: { text: string; onClick(): void }[] }) {
   const name = t('更多', 'More');
   return (

@@ -3,30 +3,37 @@ import { useEffect, useState } from 'react';
 import { getHealth } from '../lib/api';
 import { formatDate, fullAddress, mainViolations } from '../lib/places';
 import type { Health, Place } from '../lib/types';
-import { Mark, Summary, Tag } from './ui';
+import { Asking, Button, Mark, Summary, Tag } from './ui';
 import { count, lang, t } from '../lib/lang';
 import { zhTitle } from '../lib/violations';
 
-/** 官方写的是要求本身（“洗手设施齐全”），不写没做到，所以每条前面用叉或警示图标标明，读屏念“未达标” */
+/** Officially states the requirement (e.g., 'handwashing facilities available'), not what's missing. So
+ * each entry uses a cross or warning icon, with screen reader announcing 'not met'. */
 const Unmet = ({ major }: { major: boolean }) => (major
   ? <IconAlertTriangleFilled size={16} role="img" aria-label={t('严重 · 未达标', 'Major, not met')} className="note-issue" />
   : <IconX size={16} stroke={2.5} role="img" aria-label={t('未达标', 'Not met')} className="text-muted" />);
 
-/** 地图上一家店的小卡片。电脑上鼠标停住时出现，只看不点；手机上点图标出现，点卡片看全部记录 */
+/** Mini card for a restaurant on the map. Appears when mouse hovers on desktop (view only, no click);
+ * taps icon on mobile to open full record. */
 export function PlaceCard({ place: p, onOpen }: { place: Place; onOpen?(): void }) {
   const [health, setHealth] = useState<Health | 'failed' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!p.id) return;
     let live = true;
-    // 停一下才请求，鼠标扫过去的不算
+    // Debounce requests; only count visits when mouse hovers over a restaurant.
     const timer = setTimeout(() => getHealth(p.id!).then((h) => live && setHealth(h), () => live && setHealth('failed')), onOpen ? 0 : 160);
     return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.id]);
+  }, [p.id, attempt]);
 
   const found = health && health !== 'failed' ? mainViolations(health.inspections, p.kind, p.event?.date) : null;
-  const body = (
-    <>
+  // Official didn't respond, or provided check only, no violations
+  const failed = health === 'failed' || health?.status === 'source_unavailable' || (health?.status === 'partial' && !found);
+  const retry = () => { setHealth(null); setAttempt(attempt + 1); };
+  const look = 'relative block w-[272px] rounded-2xl p-3 text-left text-ink floating';
+  return (
+    <div className={look}>
       <span className="flex gap-3">
         <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} event={p.event} /></span>
         <span className="min-w-0 flex-1">
@@ -37,7 +44,13 @@ export function PlaceCard({ place: p, onOpen }: { place: Place; onOpen?(): void 
           <span className="line-clamp-2 text-[13px] text-muted">{p.away && `${p.away} · `}{fullAddress(p, health === 'failed' ? null : health)}</span>
         </span>
       </span>
-      {p.id && !health && <span aria-label={t('正在读取违规', 'Loading violations')} className="mt-3 block space-y-2 border-t border-line pt-3"><span className="skeleton block h-4 w-1/2" /><span className="skeleton block h-4" /><span className="skeleton block h-4 w-5/6" /></span>}
+      {p.id && !health && <Asking className="mt-3 border-t border-line pt-3" />}
+      {failed && (
+        <span role="status" className="mt-3 block border-t border-line pt-3 text-[13px]">
+          <span className="block">{health === 'failed' ? t('没有读到检查记录，请检查网络后再试。', 'Inspections could not be loaded. Check your connection and try again.') : t('官方网站太慢或连不上，没有读到违规。', 'The official site is slow or not responding, so violations could not be loaded.')}</span>
+          {onOpen && <Button onClick={retry} className="relative z-10 mt-2 w-full">{t('重试', 'Retry')}</Button>}
+        </span>
+      )}
       {found && (
         <span className="mt-3 block border-t border-line pt-2 text-[13px]">
           <span className="flex items-center justify-between font-semibold">
@@ -52,9 +65,8 @@ export function PlaceCard({ place: p, onOpen }: { place: Place; onOpen?(): void 
           ))}
         </span>
       )}
-      {onOpen && <span className="mt-3 flex items-center justify-between border-t border-line pt-2 font-semibold">{p.id ? t('看全部检查记录', 'See all inspections') : t('看详情', 'See details')}<IconChevronRight size={16} /></span>}
-    </>
+      {/* Click area covers the entire card; retry button overlays atop. */}
+      {onOpen && <button type="button" onClick={onOpen} className="mt-3 flex w-full items-center justify-between border-t border-line pt-2 text-left font-semibold after:absolute after:inset-0 after:rounded-2xl">{p.id ? t('看全部检查记录', 'See all inspections') : t('看详情', 'See details')}<IconChevronRight size={16} aria-hidden /></button>}
+    </div>
   );
-  const look = 'block w-[272px] rounded-2xl p-3 text-left text-ink floating';
-  return onOpen ? <button type="button" onClick={onOpen} className={look}>{body}</button> : <div className={look}>{body}</div>;
 }

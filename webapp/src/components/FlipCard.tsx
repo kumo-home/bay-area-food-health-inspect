@@ -5,9 +5,9 @@ import type { Kind } from '../lib/types';
 import { COLOR_NAME } from './ui';
 
 const isBack = (turn: number) => Math.abs(turn / 180) % 2 === 1;
-/** 拖过这么多度就翻过去，不到就弹回来 */
+/** Drag to flip, snap back if not enough distance */
 const ENOUGH = 55;
-/** 鼠标在卡片边上时最多歪几度 */
+/** Max tilt angle when mouse is on card edge? */
 const TILT = 4;
 
 interface Props {
@@ -15,24 +15,24 @@ interface Props {
   back: boolean;
   front: ReactNode;
   reverse: ReactNode;
-  /** 按钮的说明：翻过去看什么 */
+  /** Flip to see what */
   label: string;
   small?: boolean;
   onFlip(back: boolean): void;
 }
 
-/** 可以翻面的玻璃卡片。点一下翻面，也可以左右拖着翻。文字都是真的文字，按钮盖在最上面 */
+/** Flipable glass card. Tap to flip or drag left/right. All text is real. Buttons on top. */
 export function FlipCard({ kind, back, front, reverse, label, small, onFlip }: Props) {
   const [turn, setTurn] = useState(back ? -180 : 0);
   const [held, setHeld] = useState(false);
   const card = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; width: number; by: number; on: boolean } | null>(null);
-  /** 刚拖过，松手时那一下不算点击。键盘按的（detail 是 0）照样算 */
+  /** Just dragged; the release isn't counted as a click. Keyboard input (detail = 0) still counts. */
   const dragged = useRef(false);
   const timer = useRef(0);
 
-  // 在设置里换了视图，卡片也跟着翻
+  // Changed view in settings, and the card flips accordingly.
   useEffect(() => setTurn((now) => (isBack(now) === back ? now : now + (back ? -180 : 180))), [back]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -40,18 +40,18 @@ export function FlipCard({ kind, back, front, reverse, label, small, onFlip }: P
     const next = turn + by;
     setTurn(next);
     clearTimeout(timer.current);
-    // 换视图要重画地图和列表，等翻面动画先开始再换，不然会卡一下
+    // When switching views, redraw the map and list after the flip animation starts, otherwise it will stutter.
     timer.current = window.setTimeout(() => onFlip(isBack(next)), 60);
   };
   const down = (e: PointerEvent) => {
     dragged.current = false;
     if (e.button === 0) drag.current = { x: e.clientX, y: e.clientY, width: e.currentTarget.clientWidth, by: 0, on: false };
   };
-  /** 卡片跟着鼠标微微歪一点，反光也跟着走 */
+  /** Card tilts slightly with mouse, reflection follows. */
   const lean = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
     const box = card.current!.getBoundingClientRect();
-    // 拖着的时候鼠标会跑到卡片外面
+    // Mouse moves outside card when dragging
     const within = (n: number) => Math.min(1, Math.max(0, n));
     const [x, y] = [within((e.clientX - box.left) / box.width), within((e.clientY - box.top) / box.height)];
     const set = (name: string, value: string) => card.current!.style.setProperty(name, value);
@@ -104,7 +104,7 @@ export function FlipCard({ kind, back, front, reverse, label, small, onFlip }: P
   );
 }
 
-/** 卡片角上的箭头，提示可以翻面 */
+/** Arrow on card corner hints you can flip it */
 export function FlipHint({ children }: { children?: ReactNode }) {
   return <span className="flip-hint">{children}<IconArrowForwardUp size={18} aria-hidden /></span>;
 }

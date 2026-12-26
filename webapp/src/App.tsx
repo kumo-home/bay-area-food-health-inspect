@@ -1,4 +1,4 @@
-import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconSearch, IconX } from '@tabler/icons-react';
+import { IconCheck, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconSearch, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { Component, lazy, type ReactNode, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -43,7 +43,7 @@ const NO_ENTRIES: Entry[] = [];
 const NO_ZIPS: string[] = [];
 type View = 'recent' | 'mine';
 
-/** 浏览器不支持 WebGL 时地图出错，列表和明细仍然能用 */
+/** Map fails in browsers without WebGL; list and details still work. */
 class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -57,12 +57,12 @@ export function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [view, setView] = useState<View>('recent');
   const isPublic = view !== 'mine';
-  /** 在设置里选：图标画分数，还是画查到的问题。店还是那些店 */
+  /** In settings: show score as icon, or show violations. Which restaurants? */
   const [angle, setAngle] = useStored<Angle>('angle', 'score');
   const isEvents = angle === 'event';
   const [days, setDays] = useStored<string>('days', DEFAULT_DAYS);
   const [closureOnly, setClosureOnly] = useStored('closureOnly', false);
-  const [hidePassed] = useStored('hidePassed', false); // 旧版的开关，只用来沿用以前的选择
+  const [hidePassed] = useStored('hidePassed', false); // Old toggle, only for carrying forward previous selections
   const [later, setLater] = useStored<Later>('later', hidePassed ? 'open' : 'all');
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [problemsOnly, setProblemsOnly] = useState(false);
@@ -73,32 +73,35 @@ export function App() {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [selected, setSelected] = useState<string | null>(() => readUrl().shop);
   const openingLink = useRef(selected);
-  /** 从搜索或分享链接打开的一家店，它不一定在名单里。关掉明细就从地图上拿走 */
+  /** Open a restaurant from a search or share link—it might not be on the list. Close the details and it
+   * removes from the map. */
   const [link, setLink] = useState<{ id: string; health: Health | null } | 'loading' | null>(selected ? 'loading' : null);
   const [directory, setDirectory] = useState<{ entries: Entry[]; state: Loaded }>({ entries: [], state: 'loading' });
   const [searched, setSearched] = useStored<Shop[]>('searched', NO_SHOPS);
   const [hovered, setHovered] = useState<string | null>(null);
-  /** 手机上点了地图图标的店，先出小卡片，再点才进明细 */
+  /** Tap the restaurant icon on mobile map: first show a mini card, then detail on tap */
   const [carded, setCarded] = useState<string | null>(null);
   const [zips, setZips] = useState<Zips | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
-  /** 正在地图上放图钉，还没定下来 */
+  /** Placing pins on the map, not finalized yet */
   const [placing, setPlacing] = useState(false);
   const [fitKey, setFitKey] = useState(0);
   const [folded, setFolded] = useState(false);
   const [barFirst, setBarFirst] = useStored('barFirst', false);
   const [barOn, setBar] = useState(barFirst);
-  /** 告诉第一次来的人放大镜能查什么。出现过一次就不再出现 */
+  /** Tell new visitors what the magnifying glass reveals. Show it once, then hide it. */
   const [tipSeen, setTipSeen] = useStored('searchTip', barFirst);
   const [tipOpen, setTipOpen] = useState(!tipSeen && !selected);
   const [estimates, setEstimates] = useStored('estimates', true);
-  /** 按这个地点找附近的店。和邮编、地图范围一次只用一种 */
+  /** Find nearby restaurants from this location. Use either ZIP code, map bounds, or one at a time. */
   const [around, setAround] = useState<Near | null>(null);
-  /** 地图上的定位按钮给的位置，和最近点开的一家店。都只用来排序，不筛掉店 */
+  /** The location button shows the restaurant nearest to the clicked point. It's only for sorting, not
+   * filtering. */
   const [located, setLocated] = useState<{ lat: number; lng: number } | null>(null);
   const [lastShop, setLastShop] = useState<Origin | null>(null);
-  /** 没选过排序时为 null：按地点找店就由近到远，其余按检查时间。选定一家店以后再点别的店，仍从原来那家算起 */
+  /** No sort selected: order by distance (nearest first), otherwise by inspection date. After selecting a
+   * store, clicking another starts from the previously selected one. */
   const [sort, setSort] = useState<'default' | Origin | null>(null);
   const [miles, setMiles] = useStored('miles', '1');
   const [snap, setSnap] = useState<Snap>('half');
@@ -112,10 +115,11 @@ export function App() {
   const [listSize, setListSize] = useStored<Size>('listSize', { w: LIST.w, h: null });
   const [detailSize, setDetailSize] = useStored<Size>('detailSize', { w: DETAIL.w, h: null });
   useWindowSize();
-  /** 电脑上把左侧列表收起来，只留一个小按钮 */
+  /** Minimize the left sidebar, leaving only a small button. */
   const [listShut, setListShut] = useStored('listShut', false);
   const listWidth = fitWidth(listSize.w, LIST);
-  /** 左边被列表（或收起后的小按钮）占掉的宽度，上方的搜索栏要让开 */
+  /** The left sidebar (or its compact button) takes up width; the search bar above should expand to fill
+   * the remaining space. */
   const listRoom = listShut ? 116 : listWidth + 12;
   const detailWidth = fitWidth(detailSize.w, DETAIL);
 
@@ -136,7 +140,7 @@ export function App() {
     fetchStyle(theme, look).catch(() => {});
   }, [theme, look]);
 
-  // 文件没拖准时，别让浏览器把页面换成那个文件
+  // File not uploaded on time; don't let browser load that file
   useEffect(() => {
     const stop = (e: DragEvent) => e.preventDefault();
     addEventListener('dragover', stop);
@@ -148,16 +152,16 @@ export function App() {
   }, []);
 
   const counties = meta?.counties ?? NONE;
-  // 网址里的县名可能是错的
+  // County names in the URL might be incorrect.
   const county = !meta || counties.some((c) => c.id === pickedCounty && c.recent) ? pickedCounty : null;
   const latest = useRecent(counties);
   const history = useRecent(days === 'all' ? counties : NONE, true);
   const { state: recent, retry } = days === 'all' ? history : latest;
   const mine = useMine();
   const listing = isPublic || !minePage && !!mine.imported && (mine.imported.places.length > 0 || !mine.imported.unresolved);
-  // 打开搜索栏才取店名表，之后打字都在浏览器里比对
+  // Fetch restaurant names only when search bar is opened; subsequent typing is browser-local comparison.
   const canFind = !!meta?.find && isPublic;
-  // 确认去过哪些店时也用这份表：在浏览器里列出每个地点附近的店
+  // Confirm visited restaurants using this list: display nearby stores in browser
   const needsNames = !isPublic && mine.stays.current.length > 0;
   const [listTry, setListTry] = useState(0);
   useEffect(() => {
@@ -168,7 +172,7 @@ export function App() {
   const showSearch = barOn && listing && !matching;
   const window = days === 'all' ? null : Number(days);
 
-  // ---------- 要显示的店 ----------
+  // Stores to display
   const matched = useMemo(() => {
     if (view === 'mine') return visitedPlaces(mine.imported?.places ?? [], mine.results, problemsOnly, estimates, undefined, isEvents);
     const ready = (s: RecentState | undefined) => (s?.phase === 'ready' ? s.data : null);
@@ -183,7 +187,7 @@ export function App() {
   const onMap = useMemo(() => forCounty(hits, activeCounty), [hits, activeCounty]);
   const visible = useMemo(() => inBounds(hits, inMap ? bounds : null), [hits, inMap, bounds]);
   const counts = useMemo(() => countyCounts(visible), [visible]);
-  /** 每一类有几家：和列表同样的范围，只是不按类型筛 */
+  /** Number per category: same range as the list, but not filtered by type. */
   const typeCounts = useMemo(() => (byType ? eventCounts(forCounty(inBounds(found, inMap ? bounds : null), activeCounty)) : []), [byType, found, inMap, bounds, activeCounty]);
   const aroundOrigin = useMemo<Origin | null>(() => around && { id: 'around', lat: around.lat, lng: around.lng, label: nearName(around).split(',')[0]! }, [around, lang]);
   const origin = sort === 'default' ? null : sort ?? aroundOrigin;
@@ -192,12 +196,18 @@ export function App() {
     return origin ? byDistance(rows, origin) : rows;
   }, [visible, hits, onMap, activeCounty, origin]);
   const passed = useMemo(() => listed.filter((p) => p.passedOn).length, [listed]);
-  // 拖动地图不会关掉明细，但搜索、县或时间筛选排除的店不能留在屏幕上。
-  // 分享链接打开的店例外，名单里没有也显示，换了筛选条件才拿掉。
-  const linked = useMemo(() => (isPublic && link && link !== 'loading' && link.health ? linkedPlace(link.id, link.health, undefined, isEvents) : null), [view, link, isEvents, lang]);
+  // Changing the search, county, time or type filters never closes open details: a shop that no longer
+  // matches leaves the list but keeps its icon and details until the user closes it. Shops from shared
+  // links and search work the same way.
+  const linked = useMemo(() => {
+    if (!isPublic || link === 'loading') return null;
+    const shown = link ?? (selected ? { id: selected, health: lastHealth(selected) } : null);
+    return shown?.health ? linkedPlace(shown.id, shown.health, undefined, isEvents) : null;
+  }, [isPublic, link, selected, onMap, isEvents, lang]);
   const pins = useMemo(() => (linked && !onMap.some((p) => p.key === linked.key) ? [...onMap, linked] : onMap), [onMap, linked]);
   const current = useMemo(() => pins.find((p) => p.key === selected) ?? null, [pins, selected]);
-  // 手机上看列表时明细已经关了，所以记住最近点开的店，回到列表还能按它排
+  // On mobile, when detail panel is closed, remember the last restaurant tapped so users can sort the
+  // list by it upon return.
   const chosenShop = current ?? pins.find((p) => p.key === carded);
   useEffect(() => {
     if (chosenShop?.lat != null && chosenShop.lng != null) setLastShop({ id: `shop:${chosenShop.key}`, lat: chosenShop.lat, lng: chosenShop.lng, label: chosenShop.name });
@@ -210,7 +220,7 @@ export function App() {
     (window === null && recent[c.id]?.phase === 'error' && (latest.state[c.id]?.phase ?? 'loading') === 'loading')
   )));
 
-  // ---------- 操作 ----------
+  // Operations
   const linkedNow = useRef<{ id: string; health: Health | null } | null>(null);
   linkedNow.current = link === 'loading' ? null : link;
   const select = useCallback((key: string | null) => {
@@ -221,7 +231,7 @@ export function App() {
     setCarded(null);
     if (key) setSnap((s) => (s === 'peek' ? 'half' : s));
   }, []);
-  /** 从搜索里打开一家店。名单里没有的，明细开着时才画在地图上 */
+  /** Open a restaurant from search. Only show on map when details are open, not in the list. */
   const openFound = (s: Shop) => {
     select(s.id);
     setSearched(remember(searched, s));
@@ -229,18 +239,20 @@ export function App() {
     const shown = lastHealth(s.id);
     setLink({ id: s.id, health: shown ? withPoint(shown, s) : openingHealth(s) });
     const update = (h: Health) => h.restaurant?.name && setLink((l) => (l && l !== 'loading' && l.id === s.id ? { id: s.id, health: withPoint(h, s) } : l));
-    getHealth(s.id, true).then(update, () => {}); // 失败由明细里显示
+    getHealth(s.id, true).then(update, () => {}); // Failures shown in details
   };
   const tapPin = useCallback((key: string | null) => {
     select(null);
-    // 点的是搜出来的那家自己的图标：从明细换成小卡片，图标还要在
+    // The restaurant's icon appears when selected from the search results: switch detail view to a mini
+    // card, and keep the icon visible.
     if (key) setLink((l) => l ?? (linkedNow.current?.id === key ? linkedNow.current : null));
     setCarded(key);
-    if (key) setSnap('peek'); // 抽屉收低，给卡片让位置
+    if (key) setSnap('peek'); // Draw the drawer down to make room for the cards
   }, [select]);
   useEffect(() => {
     if (carded && !pins.some((p) => p.key === carded)) setCarded(null);
-    // 直接打开含 shop 的链接时才需等待名单。已显示过的店被筛掉后立即清掉网址。
+    // Waitlist only applies when directly opening a link with 'shop'. Immediately clear URL after
+    // filtering out previously shown shops.
     if (current) openingLink.current = null;
     if (!selected || current) return;
     if (openingLink.current === selected) {
@@ -254,13 +266,13 @@ export function App() {
     const key = selected;
     const box = detailBox.current;
     const done = () => {
-      // 窄窗口里列表要先换回来，才能接住键盘焦点
+      // In the narrow window, revert the list first to capture keyboard focus.
       flushSync(() => { setSelected((now) => (now === key ? null : now)); setLink((l) => (l && l !== 'loading' && l.id === key ? null : l)); });
       requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-place="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true, focusVisible: byKey } as FocusOptions));
     };
     if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const fade = box.animate([{}, { opacity: 0, transform: 'translateX(12px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
-      // 淡出时又点了另一家，面板会留着，要把样式还原
+      // When fading out, if another restaurant is clicked, the panel stays open; need to reset the styles.
       fade.onfinish = () => { done(); requestAnimationFrame(() => fade.cancel()); };
     } else done();
   }, [selected]);
@@ -271,24 +283,25 @@ export function App() {
     setMinePage(null);
     match.close();
     setQuery('');
-    if (inMap) setFitKey((k) => k + 1); // 平时由下面的条件变化触发
+    if (inMap) setFitKey((k) => k + 1); // Triggers updated when the following conditions change
   };
   const needZips = useCallback(() => {
     loadZips().then(setZips, () => toast.error(t('邮编边界没有加载出来，请检查网络后再试。', 'ZIP boundaries did not load. Check your connection and try again.')));
   }, []);
-  /** 平时只有放大镜，点了才出现。iPhone 只在点击的当下允许弹键盘，所以要马上画出来再聚焦 */
+  /** Only visible on click. iPhone lets keyboard pop up only at click moment, so draw immediately then focus. */
   const showBar = useCallback(() => {
     flushSync(() => { setBar(true); setTipOpen(false); });
     search.current?.focus();
   }, []);
-  /** 地点一次只用一种，选了新的就去掉别的 */
+  /** Each location can only have one, replace old ones when selecting a new one. */
   const choosePlace = (next: { around?: Near | null; picked?: string[]; inMap?: boolean }) => {
     setAround(next.around ?? null);
-    if (next.around) setSort(null); // 新搜的地点，由近到远
+    if (next.around) setSort(null); // Search location, nearest to farthest
     setPicked(next.picked ?? []);
     setInMap(!!next.inMap);
     if (next.picked?.length) needZips();
-    // 地址比县更具体；不去掉的话，选的县不对就一家都没有
+    // Address is more specific than county; if you don't remove it, selecting the wrong county shows zero
+    // restaurants.
     if (next.around || next.picked?.length) setCounty(null);
   };
   const changeMiles = (v: string) => {
@@ -297,7 +310,7 @@ export function App() {
   };
   const foldList = (shut: boolean, byKey: boolean) => {
     setListShut(shut);
-    // 点过的按钮藏起来了，焦点交给另一个
+    // The clicked button is hidden; focus shifts to another.
     requestAnimationFrame(() => document.getElementById(shut ? 'list-open' : 'list-shut')?.focus({ preventScroll: true, focusVisible: byKey } as FocusOptions));
   };
   const startPicking = () => {
@@ -321,7 +334,7 @@ export function App() {
     setPlacing(false);
     setSnap('half');
   }, []);
-  /** 图钉放下了。拖已有的图钉只换地方，用户选过的排序留着 */
+  /** Pin placed. Move existing pins only, keep user's chosen sort order. */
   const dropPin = (at: { lat: number; lng: number }) => {
     const next: Near = { ...at, label: '', miles: around?.miles ?? Number(miles), me: false, pin: true };
     if (placing) stopPlacing();
@@ -355,16 +368,16 @@ export function App() {
     ? { top: picking ? 130 : showSearch ? 76 : 40, right: 30, left: 30, bottom: Math.min(snapHeight(snap), snapHeight('half')) + 20 }
     : { top: picking ? 130 : showSearch ? 88 : 50, bottom: 60, left: listShut && !single ? 60 : leftRoom + 38, right: rightRoom + 60 }), [phone, snap, single, listShut, leftRoom, rightRoom, showSearch, picking]);
 
-  // ---------- 面板 ----------
+  // Panel
   const countyName = county && counties.find((c) => c.id === county)?.name.replace(/ County$/, '');
-  /** 查过检查的店里，近几次有过黄/红牌的 */
+  /** Restaurants with recent yellow/red placards */
   const lookedUp = isPublic ? [] : (mine.imported?.places ?? []).flatMap((p) => { const h = mine.results.get(p.key); return h?.status === 'ok' ? [h] : []; });
   const hadIssue = lookedUp.filter((h) => h.problems).length;
   const when = [phone && isPublic && countyName, isPublic && (days === 'all' ? t('不限时间', 'all time') : t(`近 ${days} 天`, `last ${days} days`)), isPublic && closureOnly && t('曾关停', 'past closures'), isPublic && later !== 'all' && (later === 'passed' ? t('后续已通过', 'passed later') : t('未见后续通过', 'no later pass')), isPublic && isEvents && eventTypes.length > 0 && eventNames(eventTypes), lookedUp.length > 0 && !hadIssue && !mine.progress && t('近几次没有黄/红牌', 'none recently yellow or red')].filter(Boolean);
-  // 搜索栏开着时，地址和搜索词已经写在里面，这里不重复
+  // When the search bar is open, address and search term are already populated—no need to duplicate.
   const place = [picked.length > 0 && !barOn && zipText(picked), around && (barOn ? '' : `${nearName(around).split(',')[0]} `) + t(`${around.miles} 英里内`, `within ${around.miles} mi`), inMap && !barOn && t('地图范围内', 'map area'), !barOn && filterText && `“${filterText}”`].filter(Boolean);
 
-  // ---------- 排序 ----------
+  // Sort
   const me: Origin | null = located && !around?.me ? { id: 'me', ...located, label: t('我的位置', 'my location') } : null;
   const origins = [aroundOrigin, me, sort !== 'default' ? sort : null, lastShop].filter((o, i, list): o is Origin => !!o && list.findIndex((x) => x?.id === o.id) === i);
   const originName = (o: Origin) => (o.id === 'me' || o.id === 'around' && around?.me ? t('我的位置', 'my location') : o.label);
@@ -375,27 +388,28 @@ export function App() {
       options={[{ id: 'default', text: view === 'mine' ? mine.saved ? t('按店名', 'By name') : t('按去过的次数', 'Most visited') : t('按检查时间，最近的在前', 'Latest inspection') }, ...origins.map((o) => ({ id: o.id, text: t(`按距离，从${originName(o)}算起`, `Distance from ${originName(o)}`) }))]}
       onChange={(id) => {
         setSort(id === 'default' ? id : id === 'around' ? null : origins.find((o) => o.id === id) ?? null);
-        setSnap((s) => (s === 'peek' ? 'half' : s)); // 抽屉收低时只露一两行，看不出顺序
+        setSnap((s) => (s === 'peek' ? 'half' : s)); // When drawer is pulled down, only a few rows are visible, making order unclear.
       }}
     />
   );
   if (origin && origin !== aroundOrigin) place.push(t(`由近到远，从${originName(origin)}算起`, `nearest to ${originName(origin)} first`));
   else if (around) place.push(origin ? t('由近到远', 'nearest first') : view === 'mine' ? mine.saved ? t('按店名排', 'by name') : t('去得多的在前', 'most visited first') : t('最近检查的在前', 'latest first'));
 
-  // ---------- 条件变了，地图缩放到剩下的店 ----------
+  // Conditions changed, map zooms to remaining stores
   const filters = JSON.stringify([view, isPublic ? [days, closureOnly, later, county, eventTypes] : problemsOnly, picked, around, filterText]);
   const fitted = useRef<string | null>(null);
   const linkedUnder = useRef<string | null>(null);
   useEffect(() => {
     if (!meta) return;
-    if (linkedUnder.current !== null && linkedUnder.current !== filters) setLink(null);
+    if (linkedUnder.current !== null && linkedUnder.current !== filters) setLink((l) => (l && l !== 'loading' && l.id === selected ? l : null));
     linkedUnder.current = filters;
   }, [filters, meta]);
-  /** 数据还没到齐，到齐后再缩放一次；用户这期间自己动过地图就算了 */
+  /** Data not complete yet; once it is, zoom once. Any map changes made by user during this period are
+   * their own responsibility. */
   const refit = useRef(!!county && !selected);
   useEffect(() => {
-    if (picking || !meta) return; // 在地图上点选邮编时别乱动，点完再缩放
-    // 输入后马上点了某一家，不能让延迟执行的搜索缩放又把地图拉远。
+    if (picking || !meta) return; // When you click a ZIP code on the map, don't move the cursor—click then zoom.
+    // After selecting a restaurant, don't let delayed search zoom reset the map to a wider view.
     if (current && filterText) {
       fitted.current = filters;
       refit.current = false;
@@ -410,7 +424,8 @@ export function App() {
     const timer = setTimeout(() => {
       fitted.current = filters;
       refit.current = loading;
-      // “只看地图范围内”是拿地图当条件，地图就不能自己动
+      // "Only viewing within map bounds" treats the map as a condition, preventing the map from panning
+      // automatically
       if (!inMap) setFitKey((k) => k + 1);
     }, typing ? 500 : 0);
     return () => clearTimeout(timer);
@@ -504,20 +519,21 @@ export function App() {
       official={official}
     />
   );
-  /** 开始确认：明细要关掉，列表要露出来，地图才看得到那个地点 */
+  /** Start by hiding the details and showing the list so the map can display the location. */
   const asking = { ...match, open: (which: Parameters<typeof match.open>[0]) => {
     select(null);
     setListShut(false);
     setFolded(false);
-    setSnap('full'); // 手机上主要是点列表，地图往下拉就能看
+    setSnap('full'); // On mobile, it's mostly a list of spots; scroll down to see the map.
     match.open(which);
   } };
   const own = !isPublic && meta && <Mine meta={meta} mine={mine} match={asking} loaded={directory.state} onReload={() => setListTry((n) => n + 1)} phone={phone} page={minePage} onPage={setMinePage} onGrow={() => setSnap('full')} onImported={() => setFitKey((k) => k + 1)} />;
   const onlyBad = !isPublic && (hadIssue > 0 || problemsOnly) && <Switch checked={problemsOnly} onChange={setProblemsOnly} end>{t(`只看有过黄/红牌的 ${hadIssue} 家`, `Yellow or red only (${hadIssue})`)}</Switch>;
   const rows = <PlaceList places={listed} query={filterText} near={near} selected={selected ?? carded} lift={!!carded} order={origin ? `${origin.id} ${origin.lat} ${origin.lng}` : ''} empty={empty} onSelect={select} onHover={setHovered} />;
 
-  // 手机上抽屉只有半屏：一行切换和按钮，一行说明，其余都留给列表
-  const matcher = matching && <Matcher match={match} phone={phone} onHover={setHovered} />;
+  // Drawer on mobile shows only half-screen: one row for toggle and buttons, one for instructions, rest
+  // for the list.
+  const matcher = matching && <Matcher match={match} phone={phone} onHover={setHovered} onGrow={() => setSnap('full')} />;
   const pocket = matcher || (
     <>
       <h1 className="sr-only">{t('湾区餐厅卫生检查', 'Bay Area inspections')}</h1>
@@ -566,14 +582,16 @@ export function App() {
       </>}
     </>
   );
-  /** 换视图不动筛选条件。开着的店可能正好没有选中的那类问题，当成从链接打开的留住，明细才不会关 */
+  /** Switch view without changing filters. Open restaurants might have no selected issues; keep the
+   * detail panel open when navigating from links. */
   const turnTo = (to: Angle) => {
     if (to === 'event' && eventTypes.length && current) setLink((l) => l ?? { id: current.key, health: lastHealth(current.key) });
     startTransition(() => setAngle(to));
   };
   const detail = current && <Detail key={current.key} place={current} county={counties.find((c) => c.id === current.county)} estimates={estimates} sheet={phone} events={isEvents} onFlip={(events) => turnTo(events ? 'event' : 'score')} onClose={close} onChoose={(id) => mine.choose(current.key, id)} asking={mine.asking.has(current.key)} onAsk={() => mine.lookupOne(current.key)} />;
 
-  // 名单出来以后再提示。手机上抽屉拉满时放大镜旁边没有地方，等放下来
+  // Show list later. On mobile, when drawer is fully open, there's no space next to the magnifier until
+  // drawer is closed.
   const showTip = tipOpen && canFind && !barOn && !loading && !picking && !placing && !(phone && snap === 'full');
   useEffect(() => { if (showTip) setTipSeen(true); }, [showTip, setTipSeen]);
 
@@ -586,7 +604,7 @@ export function App() {
       </MapBoundary>
       {phone ? (
         <Sheet snap={snap} onSnap={setSnap}>
-          {/* 列表留着不卸载，返回时滚动位置还在 */}
+          {/* Keep the list mounted so scroll position is preserved on return */}
           <div className={detail ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>{pocket}</div>
           {detail}
         </Sheet>
@@ -609,7 +627,8 @@ export function App() {
         </div>
       )}
       {!picking && !placing && (
-        // 手机上抽屉拉满时，上面只露出 56px：两个按钮横排；开着搜索栏时放不下，先收起
+        // When drawer is fully extended on mobile, only 56px of top is visible: two buttons in a row; search
+        // panel overflows, so it's collapsed first
         <div className={clsx('float-spot', showSearch && 'under-bar', showSearch && phone && snap === 'full' && 'hidden')}>
           <div className={clsx('glass divide-ink/15 rounded-xl', phone && snap === 'full' ? 'flex divide-x' : 'divide-y')}>
             {listing && !barOn && !matching && <button type="button" aria-label={t('显示搜索栏', 'Show search bar')} title={t('搜索（/）', 'Search (/)')} className="float-button flex size-10 items-center justify-center" onClick={showBar}><IconSearch size={20} /></button>}
@@ -635,7 +654,7 @@ export function App() {
           <div className="fade pointer-events-auto w-full max-w-[420px]"><PinBar onCancel={stopPlacing} /></div>
         </div>
       )}
-      <Toaster theme={theme} position="top-center" offset={{ top: showSearch ? 76 : 24 }} mobileOffset={{ top: showSearch ? 64 : 16 }} />
+      <Toaster theme={theme} icons={{ success: <IconCheck size={18} /> }} position="top-center" offset={{ top: showSearch ? 76 : 24 }} mobileOffset={{ top: showSearch ? 64 : 16 }} />
     </main>
   );
 }

@@ -1,15 +1,16 @@
 import { lang } from './lang';
 
-/** 服务器只说中文，英文版在这里对照。server-text.test.ts 会检查有没有漏掉的 */
+/** Server only speaks Chinese; English version here for reference. server-text.test.ts checks for any
+ * missing entries. */
 const EXACT: Record<string, string> = {
-  // 各县说明
+  // County descriptions
   '唯一有百分制分数的县。牌色只看严重违规，和分数是两回事。只保留最近两年。': 'The only county with a 100-point score. Placard color depends on major violations only, not on the score. Covers the last two years.',
   '没有官方分数，只有通过 / 有条件通过 / 关停；≈ 是估算分。2025 年 7 月后公开记录明显变少，近期名单可能不全。': 'No official score, only pass / conditional pass / closure; ≈ marks an estimate. Far fewer records have been published since July 2025, so the recent list may be incomplete.',
   '没有官方分数；≈ 是估算分。只能列出“最新结果仍是黄/红牌”的店，已复查通过的不会出现。': 'No official score; ≈ marks an estimate. Only places whose latest result is still yellow or red can be listed, so places that have since passed do not appear.',
   '没有官方分数；≈ 是按严重违规标记算的估算分。常缺现场描述。': 'No official score; ≈ is an estimate based on the major-violation flags. Inspector findings are often missing.',
   '没有分数，信息太少也不估算。只收录有违规的检查，所以查不到不代表没检查过。不含 Berkeley。': 'No score, and too little detail to estimate one. Only inspections with violations are published, so no record does not mean no inspection. Berkeley is not included.',
   '没有分数。县网站不允许批量查询，所以不列名单，只能在搜索栏或店的明细里一家一家查。': 'No score. The county site does not allow bulk lookups, so there is no list here. Look places up one at a time in their details or in the search bar.',
-  // 不估分的原因
+  // Reason for not scoring
   '红牌/关停不估分': 'red placards and closures are not estimated',
   '没有牌色结果': 'no placard result',
   '违规明细不完整': 'violation details are incomplete',
@@ -19,13 +20,13 @@ const EXACT: Record<string, string> = {
   '不是例行检查，不估分': 'not a routine inspection',
   '可能是复查或其他检查，不估分': 'this may be a re-inspection or another kind of visit',
   '没写检查类型，也没有违规明细，不估分': 'no inspection type and no violation details',
-  // 查去过的店
+  // Check visited restaurants
   '这是你选的登记门店': 'This is the registered place you chose',
   '这个地址没有同名的登记，可能换过店名或用公司名登记': 'No registration with this name at this address. It may have been renamed or registered under a company name',
   'Contra Costa 不批量查询，请单独问或打开官方查询页': 'Contra Costa does not allow bulk lookups. Please use the official search page',
   'Contra Costa 不批量查询，请打开官方查询页': 'Contra Costa does not allow bulk lookups. Please use the official search page',
   '缺少城市，请补齐 city 后再批量查询': 'The city is missing, so this place cannot be looked up',
-  // 错误
+  // Error
   '请写门牌号、街名和城市。': 'Please enter the street number, street and city.',
   '这个县不能按日期列出名单。': 'This county cannot be listed by date.',
   '今天查 Contra Costa 的次数用完了，请到官方网站查。': 'Today’s Contra Costa lookups are used up. Please use the official site.',
@@ -61,7 +62,7 @@ const PATTERNS: [RegExp, string][] = [
 ];
 export const REDACTED = '[邮箱已隐藏]';
 
-/** 没有对照的原样返回，总比不显示好 */
+/** Return raw data without comparison rather than show nothing. */
 export function serverText(zh: string): string {
   if (lang() === 'zh') return zh;
   const hit = EXACT[zh];

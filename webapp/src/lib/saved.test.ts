@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cellPoint, parseCsv, placeId, readSaved, savedStays } from './saved';
 
 const link = (name: string, a = '0x808fbb37673c2507', b = '0x4b12cc71ee9fa7b4') => `https://www.google.com/maps/place/${name}/data=!4m2!3m1!1s${a}:${b}`;
-/** 和 2026-12-25 真实导出的格式一样：表头后面有一个空行，引号写两遍 */
+/** Same as the real export from 2026-12-25: a blank line after the header, quotes written twice */
 const CSV = `Title,Note,URL,Tags,Comment
 ,,,,
 Evvia Estiatorio,"备注, ""quoted"" note",${link('Evvia+Estiatorio')},,
@@ -12,7 +12,7 @@ A web page,,https://example.com/place/x,,
 `;
 const csv = (text = CSV, name = 'Eat.csv') => new File([text], name);
 
-/** 压缩包里的大小写在后面（Google 就是这样），所以前面的头里都是 0 */
+/** Google writes ZIP entry sizes after the data, leaving zeros in the local header. */
 async function zip(files: Record<string, string>, method = 8): Promise<File> {
   const parts: Uint8Array<ArrayBuffer>[] = [];
   const directory: Uint8Array<ArrayBuffer>[] = [];

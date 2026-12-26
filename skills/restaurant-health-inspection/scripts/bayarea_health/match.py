@@ -27,6 +27,10 @@ SUFFIX = {
 }
 SUFFIXES = set(SUFFIX.values())
 WAYS = {"NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W"}
+# Seattle: 2746 NE 45th St, 500 9th Ave N. Only for counties that say so, because in the Bay Area a
+# letter after the street is a unit.
+QUADRANTS = {**WAYS, "NORTHEAST": "NE", "NORTHWEST": "NW", "SOUTHEAST": "SE", "SOUTHWEST": "SW"}
+AFTER_STREET = re.compile(r"(?<=\w)\s+(?:N|S|E|W|NE|NW|SE|SW)\b\.?(?=\s*(?:$|,|#|(?:STE|SUITE|UNIT|APT|SPC|SPACE|BLDG|FL)\b))")
 ORDINALS = {
     w: f"{n}{'ST' if n == 1 else 'ND' if n == 2 else 'RD' if n == 3 else 'TH'}"
     for n, w in enumerate("FIRST SECOND THIRD FOURTH FIFTH SIXTH SEVENTH EIGHTH NINTH TENTH ELEVENTH TWELFTH".split(), 1)
@@ -53,7 +57,7 @@ def street_part(address: str) -> str:
     return next((p for p in parts if re.match(r"\d", p)), parts[0])
 
 
-def street(address: str) -> Street | None:
+def street(address: str, quadrants: bool = False) -> Street | None:
     """'10123 North Wolfe Road #2' -> ('10123', 'N', 'WOLFE', 'RD'). None without a house number."""
     text = UNIT_TAIL.sub("", street_part(address).upper())
     text = re.sub(r"^(\s*\d+)\s*-\s*\d+\b", r"\1", text)  # 101-105 MAIN ST
@@ -62,17 +66,25 @@ def street(address: str) -> Street | None:
     if not m:
         return None
     words = [ORDINALS.get(w, re.sub(r"^0+(?=\d)", "", w)) for w in re.findall(r"[A-Z0-9]+", re.sub(r"['’`]", "", m[2]))]
-    words = [SUFFIX.get(w, WAYS.get(w, w)) for w in words]
+    ways = QUADRANTS if quadrants else WAYS
+    words = [SUFFIX.get(w, ways.get(w, w)) for w in words]
     if not words:
         return None
     way = ""
     # In "S B ST" the B is the street's name; in "E ST" so is the E.
-    if len(words) > 1 and words[0] in WAYS.values() and words[1] not in SUFFIXES:
+    if len(words) > 1 and words[0] in ways.values() and words[1] not in SUFFIXES:
         way, words = words[0], words[1:]
+    if quadrants and not way and len(words) > 1 and words[-1] in ways.values():
+        way, words = words[-1], words[:-1]
     if len(words) > 1 and words[0] == "THE":
         words = words[1:]
     end = next((i for i, w in enumerate(words) if i and w in SUFFIXES), len(words))
     return Street(m[1], way, " ".join(words[:end]), words[end] if end < len(words) else "")
+
+
+def street_word(address: Street) -> str | None:
+    """The one word to ask a county's street search for: WOLFE, 196TH, 99 of HWY 99."""
+    return next((w for w in address.core.split() if len(w) > 1 and w not in SUFFIXES), None)
 
 
 def _unit_like(word: str) -> bool:
@@ -105,7 +117,9 @@ def short_number(typed: Street, official: Street) -> bool:
             and official.number.endswith(typed.number) and same_road(typed, official))
 
 
-def unit(address: str) -> str:
+def unit(address: str, quadrants: bool = False) -> str:
+    if quadrants:
+        address = AFTER_STREET.sub("", (address or "").upper())
     text = street_part(address).upper() if re.search(r"#|\d", street_part(address)) else ""
     rest = (address or "").upper()
     m = re.search(rf"(?:#|\b(?:{UNIT_WORDS})\b\.?)\s*#?\s*([A-Z]?-?\d+[A-Z]?|[A-Z])\b", rest)
@@ -122,6 +136,9 @@ GENERIC = set("""THE A AN AND OF AT BY IN ON DE LA EL RESTAURANT RISTORANTE REST
 BAKERY PIZZA PIZZERIA BURGER BURGERS SUSHI RAMEN NOODLE NOODLES PHO BBQ BREAKFAST LUNCH DINNER BRUNCH FOOD FOODS CUISINE
 EATERY BISTRO DELI MARKET SHOP STORE COMPANY CO INC LLC CORP HOT POT HOTPOT SEAFOOD CHICKEN DUMPLING DUMPLINGS GARDEN EXPRESS
 CHINESE JAPANESE KOREAN THAI VIETNAMESE INDIAN MEXICAN ITALIAN AMERICAN ASIAN NEW ORIGINAL USA CALIFORNIA""".split())
+# The part of GENERIC that says nothing about the food: "ROLLATI LLC" can still be "Rollati Ristorante".
+FILLER = set("""THE A AN AND OF AT BY IN ON DE LA EL RESTAURANT RISTORANTE RESTAURANTE CAFE BAR GRILL KITCHEN HOUSE FOOD FOODS
+CUISINE EATERY BISTRO SHOP STORE COMPANY CO INC LLC CORP NEW ORIGINAL USA CALIFORNIA""".split())
 # Where a branch is, not what it is called.
 MALLS = re.compile(r"\b(?:WESTFIELD\s+)?VALLEY FAIR\b|\bWESTFIELD\b|\bGREAT MALL\b|\bSANTANA ROW\b|\bSTANFORD SHOPPING CENTER\b"
                    r"|\bSTONESTOWN(?: GALLERIA)?\b|\bSERRAMONTE(?: CENTER)?\b|\bSTONERIDGE(?: MALL)?\b|\bHILLSDALE SHOPPING CENTER\b")
@@ -145,6 +162,14 @@ def distinctive(name: str, city: str = "") -> list[str]:
     return [w for w in text.split() if w not in drop and w not in ("S", "N")]
 
 
+def _other_dish(mine: list[str], theirs: list[str], whole: list[str], full: list[str]) -> bool:
+    """True when the registered name shares only its first word with the typed one and then names a
+    different dish or cuisine: "Little Festive Lobby Bar" is not LITTLE THAI RESTAURANT."""
+    if len(theirs) != 1 or len(mine) < 2 or mine[0] != theirs[0]:
+        return False
+    return bool({w for w in full if not w.isdigit()} - FILLER - {theirs[0], *whole})
+
+
 def name_score(name: str, official: str, city: str = "") -> float:
     """0-1 over the distinctive words. SAME and above stands alone; SIMILAR needs the address."""
     host = None if "@" in (name or "") else re.search(r"@\s*(.+)$", official or "")
@@ -164,7 +189,8 @@ def name_score(name: str, official: str, city: str = "") -> float:
     short, long = sorted((mine, theirs), key=lambda w: len("".join(w)))
     head = "".join(short)
     if long[: len(short)] == short and len(head) >= 4 or len(head) >= 6 and "".join(long).startswith(head):
-        return 0.95
+        # 0.8 is offered as a candidate, never taken for the same place on the name alone.
+        return 0.8 if _other_dish(mine, theirs, whole, full) else 0.95
     # Long words may differ by a letter or two (THALAPPAKATTI / THALAPAKATTI).
     common = [w for w in mine if len(w) > 2 and any(
         w == t or (min(len(w), len(t)) >= 6 and SequenceMatcher(None, w, t).ratio() >= 0.85) for t in theirs)]

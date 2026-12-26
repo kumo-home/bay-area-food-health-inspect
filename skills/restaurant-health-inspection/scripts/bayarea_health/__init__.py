@@ -1,7 +1,7 @@
-"""Bay Area restaurant health inspections: county adapters + one query API.
+"""Bay Area and Seattle-area restaurant health inspections: county adapters + one query API.
 
-Shared by the Claude skill (scripts/health_lookup.py, a thin CLI) and the MCP server
-(bay-area-food-health-inspect-mcp, which packages this directory). Standard library only
+Shared by the Claude skill (scripts/health_lookup.py, a thin CLI) and the two MCP
+servers (Bay Area and Seattle, which package this directory). Standard library only
 (Python 3.9+); importing it creates no files and reads no personal data.
 
     from bayarea_health import service

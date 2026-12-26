@@ -1,15 +1,14 @@
-// 根目录的提示页。以后有了别的地区，这里可以改成选地区，所以只在网页里跳，不用会被浏览器记住的永久重定向。
-// 站点的 CSP 不允许内联脚本，所以单独一个文件。
+// Use a client redirect so this page can become a region selector later. CSP requires an external script.
 (() => {
   const target = '%BASE%' + location.search + location.hash;
   const root = document.documentElement;
-  // 以前分享出去的 /?shop=… 直接打开那家店
+  // Open legacy /?shop=… links directly.
   if (/[?&](shop|county)=/.test(location.search)) {
     root.dataset.leaving = '';
     location.replace(target);
     return;
   }
-  // 和地图用同一份设置（src/lib/hooks.ts 的 useStored）
+  // Use the map's useStored settings from src/lib/hooks.ts.
   const saved = (key) => {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
   };
@@ -28,7 +27,7 @@
     at('title').textContent = zh ? '湾区地图搬到了新地址' : 'The Bay Area map has moved';
     at('go').textContent = zh ? '现在打开' : 'Open now';
     at('go').href = target;
-    // 用 replace，在地图里按返回不会又回到这一页
+    // Replace the history entry so Back skips this page.
     at('go').addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();

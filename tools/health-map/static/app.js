@@ -4,7 +4,7 @@ const LABEL = { closure: '红牌/关停', conditional_pass: '黄牌/有条件通
 const SYMBOL = { closure: '✕', conditional_pass: '!', pass: '✓', unknown: '?' };
 const state = { view: 'recent', counties: {}, recent: {}, mine: [], files: null, selected: null, run: 0, lookupRun: 0, detailRun: 0 };
 
-// 所有外部文字都用 textContent 放进页面
+// Insert external text using textContent.
 function el(tag, props = {}, ...kids) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -16,7 +16,7 @@ function el(tag, props = {}, ...kids) {
 function link(url, text) {
   return /^https:\/\//.test(url || '') ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : null;
 }
-// 估算分始终带 ≈，不和官方分数混在一起
+// Prefix estimates with ≈ and keep them separate from official scores.
 function estimateText(e) { return `估算 ≈${e.score}${e.low !== e.high ? `（${e.low}–${e.high}）` : ''}`; }
 function estimateLine(e) {
   if (!e) return null;
@@ -71,7 +71,7 @@ function render(fit) {
   const list = $('list'); list.replaceChildren();
   const seen = new Map();
   for (const r of data) {
-    // 复查没有分数：分数不是这一次的，就只在文字里写明日期，不放进图标
+    // Show older scores with their date in the text only. Keep them off the latest inspection marker.
     const text = r.score != null && r.pinScore !== false ? String(Math.round(r.score)) : r.guess != null ? `≈${r.guess}` : SYMBOL[r.kind];
     const item = el('li', { tabIndex: 0, onclick: () => select(r, true), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(r, true); } } },
       pin(r.kind, text, r.past, r.done, r.guess != null),
@@ -79,7 +79,7 @@ function render(fit) {
     item.dataset.key = r.key;
     list.append(item);
     if (r.lat == null || r.lng == null) continue;
-    // 同一商场的店坐标常常一样，稍微错开才点得到
+    // Offset coincident markers so each restaurant in a mall can be selected.
     const spot = `${r.lat.toFixed(4)},${r.lng.toFixed(4)}`, n = seen.get(spot) || 0; seen.set(spot, n + 1);
     const angle = n * 2.4, d = n ? 0.00016 * Math.sqrt(n) : 0;
     const m = L.marker([r.lat + d * Math.sin(angle), r.lng + d * Math.cos(angle)], {
@@ -176,7 +176,7 @@ function countyStatus() {
 async function readFiles(files) {
   const texts = await Promise.all([...files].map(f => f.text()));
   if (texts.length === 1) return texts[0];
-  // 旧版 Takeout 每月一个文件，合并成一个
+  // Merge the monthly files from legacy Takeout exports.
   const all = texts.map(t => JSON.parse(t));
   if (!all.every(d => d && Array.isArray(d.timelineObjects))) throw new Error('一次选多个文件只支持旧版 Takeout 的月份文件。');
   return JSON.stringify({ timelineObjects: all.flatMap(d => d.timelineObjects) });

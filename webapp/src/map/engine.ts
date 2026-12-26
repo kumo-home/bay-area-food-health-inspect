@@ -23,14 +23,14 @@ export interface Handlers {
   bounds(b: Bounds): void;
   baseMapFailed(): void;
   locateFailed(): void;
-  /** 地图上的定位按钮拿到了位置 */
+  /** The location button on the map now has a position. */
   located(at: { lat: number; lng: number }): void;
-  /** 用户自己拖动或缩放了地图 */
+  /** User manually panned or zoomed the map */
   moved(): void;
   zip(code: string): void;
-  /** 图钉放下了，或者放图钉时点了地图 */
+  /** Pin placed, or pin placed while clicking the map */
   dropped(at: LngLat): void;
-  /** 鼠标停在哪家店上 */
+  /** Mouse over a restaurant */
   hover(key: string | null): void;
 }
 
@@ -43,19 +43,19 @@ const mapText = () => ({
   'GeolocateControl.LocationNotAvailable': t('拿不到位置', 'Location not available'),
   'AttributionControl.ToggleAttribution': t('底图来源', 'Map credits'),
 });
-/** 按钮的 class -> 上面的哪一句 */
+/** Button class -> Which line above? */
 const BUTTONS = {
   'zoom-in': 'NavigationControl.ZoomIn', 'zoom-out': 'NavigationControl.ZoomOut', geolocate: 'GeolocateControl.FindMyLocation', 'attrib-button': 'AttributionControl.ToggleAttribution',
 } as const;
 const GLOW: Record<Theme, string> = { light: '235, 40, 30', dark: '255, 62, 48' };
 
-/** 卡片放大多少倍。选中时就已经够大，再展开时不变 */
+/** Zoom level for cards. Large enough when selected; stays the same when expanded. */
 const grown = (open: number) => 1 + 0.25 * Math.min(1, open / FAN.picked);
 
-/** 展开到第几格，开头和结尾慢一点 */
+/** Expand to which grid? Slow down at the start and end. */
 const frameOf = (open: number) => Math.round(open * open * (3 - 2 * open) * FRAMES);
 
-/** 小卡片离展开的图标多远，不挡住后面几张 */
+/** How far should the mini-card be from the expand icon so it doesn't overlap with the cards behind? */
 const CLEAR: Offset = { center: [0, 0], top: [0, 38], 'top-left': [0, 38], 'top-right': [0, 38], bottom: [0, -24], 'bottom-left': [0, -24], 'bottom-right': [0, -24], left: [62, 0], right: [-36, 0] };
 
 const EMPTY: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
@@ -74,34 +74,35 @@ export class MapEngine {
   private spots = new Map<string, { place: Place; lng: number; lat: number }>();
   private selected: string | null = null;
   private hovered: string | null = null;
-  /** 鼠标在地图上直接停着的店，事件视图里也要展开 */
+  /** When the mouse hovers over a restaurant on the map, the event view should also expand. */
   private pointed: string | null = null;
-  /** 要显示的店还没加载出来，等有了再移过去 */
+  /** Restaurants not yet loaded; move them once available. */
   private waiting: string | null = null;
-  /** 正在展开或收拢的店 */
+  /** Expanding or collapsing a restaurant */
   private fans: Fans;
-  /** 原来的图标已经藏起来、由画大的那份代替的店 */
+  /** Old icons hidden; replaced with larger ones for stores */
   private lifted = new Set<string>();
-  /** 画过的展开的图 */
+  /** Expanded map of areas that have been inspected */
   private frames = new Set<string>();
   private mouse = matchMedia('(hover: hover)').matches;
   private glow: Glow;
-  /** 地图停稳时眼前的店和聚合圆圈。空的表示正在动，先不画红光 */
+  /** When map stabilizes, show the restaurant and aggregated circles visible. Empty = moving, don't draw
+   * red light yet. */
   private still: Shape[] = [];
-  /** 小卡片的内容由 React 画在这里面 */
+  /** The content of the mini-cards is rendered here by React. */
   readonly card = document.createElement('div');
   private popup = new Popup({ closeButton: false, closeOnClick: false, focusAfterOpen: false, offset: 24, className: 'pin-card', maxWidth: 'none' }).setDOMContent(this.card);
   private carded: string | null = null;
-  /** 手机上的卡片要能点，也要整张露出来 */
+  /** Cards on mobile should be tappable and fully visible. */
   private pinned = false;
   private resized = new ResizeObserver(() => this.placeCard());
   private zips = NO_ZIPS;
   private picked: string[] = [];
   private near: Near | null = null;
   private spot: Spot;
-  /** 正在放图钉：图钉先摆在中间，点地图就放到那里 */
+  /** Pinning maps: place pin in center, map loads there */
   private placing = false;
-  /** 正在地图上点选邮编，这时点图标不打开店 */
+  /** Clicking a ZIP code on the map doesn't open the restaurant details. */
   private picking = false;
   private creditTimer = 0;
   private theme: Theme;
@@ -123,7 +124,7 @@ export class MapEngine {
     this.fans = new Fans(this.motion, (key) => !!this.spots.get(key)?.place.event, () => this.drawFocus());
     this.glow = new Glow(map);
     this.spot = new Spot(map, () => {
-      // 右边一列是地图按钮，图钉放到下面就不好抓了
+      // The right column has map buttons; pinning them below is hard to click.
       const [left, top, right, bottom] = this.room();
       return [left, top, Math.min(right, container.clientWidth - 76), bottom];
     }, {
@@ -137,7 +138,8 @@ export class MapEngine {
     map.touchZoomRotate.disableRotation();
     map.addControl(new AttributionControl({ compact: true }), 'bottom-right');
     if (creditSeen()) this.foldCredit();
-    // 浏览器只在 https 或本机地址上给位置；手机走局域网 http 打开时，按钮点了也没用，就不放
+    // Browser only provides location for https or local addresses; when on mobile over local http, the
+    // button doesn't work, so we don't include it.
     if (isSecureContext) {
       const locate = new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 14 } });
       locate.on('error', () => this.on.locateFailed());
@@ -169,11 +171,11 @@ export class MapEngine {
       }
       const { key, cluster } = this.at(e.point);
       if (cluster) return;
-      // 小卡片收起来，图标不收，鼠标还停在上面
+      // Collapse the mini-cards, keep the icons visible, mouse stays on the icon
       if (key) this.on.hover(null);
       this.on.select(key);
     });
-    // 图标会互相压住，所以每次只认最上面那一家
+    // Icons stack on top of each other, so we only recognize the one on top each time.
     map.on('mousemove', (e) => {
       const { key, cluster } = this.at(e.point);
       this.hover(key, cluster);
@@ -190,12 +192,12 @@ export class MapEngine {
     void this.applyStyle(theme, look);
   }
 
-  /** 正在地图上选地点，点店的图标不打开店 */
+  /** Clicking a restaurant icon on the map doesn't open the restaurant details. */
   private get busy() {
     return this.picking || this.placing;
   }
 
-  /** MapLibre 只在建按钮时读一次文字，换语言要自己改 */
+  /** MapLibre reads text only once, when the button is created. Language changes must be handled manually. */
   relabel() {
     this.spot.label(t('所选地点。拖动它，或按方向键，换一个地方', 'Selected spot. Drag it or press the arrow keys to move it'));
     const text = mapText();
@@ -216,16 +218,17 @@ export class MapEngine {
     }
     if (theme !== this.theme || look !== this.look) return;
     this.map.setStyle(style, { diff: false });
-    // 底图来源第一次打开时显示 5 秒，之后默认收起，只留 ⓘ。这是 OpenStreetMap 署名指南允许的做法
+    // Base map shows for 5 seconds on first load, then collapses to just ⓘ. This follows the OpenStreetMap
+    // attribution guidelines.
     if (style.glyphs && !creditSeen()) this.map.once('idle', () => {
       this.creditTimer = window.setTimeout(() => {
         this.foldCredit();
-        try { localStorage.setItem(CREDIT_SEEN, '1'); } catch { /* 存不了就每次显示 5 秒 */ }
+        try { localStorage.setItem(CREDIT_SEEN, '1'); } catch { /* Can't save, so shows 5 seconds each time */ }
       }, 5000);
     });
   }
 
-  /** 先标成收起，MapLibre 之后就不会自动展开；点 ⓘ 照样能打开 */
+  /** Mark as collapsed; MapLibre won't auto-expand afterward. Click ⓘ to expand. */
   private foldCredit() {
     const box = this.map.getContainer().querySelector('.maplibregl-ctrl-attrib');
     box?.classList.add('maplibregl-compact');
@@ -234,7 +237,8 @@ export class MapEngine {
   }
 
   setPlaces(places: Place[]) {
-    // 连续输入时可能命中完全相同的店。顺序和内容没变就不必让地图重新聚合。
+    // When entering continuously, the same restaurant may be matched. If order and content don't change,
+    // skip re-aggregating the map.
     if (this.places.length === places.length && places.every((p, i) => p === this.places[i])) return;
     this.places = places;
     this.unsettle();
@@ -245,7 +249,7 @@ export class MapEngine {
       features: points.map(({ place, lng, lat }) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [lng, lat] },
-        // 绿圈在聚合里也算通过，单店仍保留当时的牌色和分数。
+        // Green circles count as pass in aggregates, but individual stores keep their original color and score.
         properties: { key: place.key, live: !!place.event?.live, kind: place.passedOn ? 'pass' : place.kind, icon: pinId(place), order: ORDER[place.kind] - (place.passedOn ? 4 : 0), ...(place.event && { name: place.name }) },
       })),
     };
@@ -258,7 +262,7 @@ export class MapEngine {
     if (this.waiting && this.spots.has(this.waiting)) this.show(this.waiting);
   }
 
-  /** 事件视图放大到有店名时，字不压在别的图标上。平时图标不挤掉底图的地名 */
+  /** Keep zoomed-in restaurant labels clear of other icons. Preserve basemap labels at lower zoom levels. */
   private keepClear() {
     if (!this.map.getLayer('pins')) return;
     const events = this.places.some((p) => p.event);
@@ -283,7 +287,7 @@ export class MapEngine {
     this.drawZips();
   }
 
-  /** placing 不为空就是正在放图钉，数字是要画的半径（英里） */
+  /** A non-null placing value sets the radius in miles while positioning a pin. */
   setNear(near: Near | null, placing: number | null) {
     if (this.placing !== (placing !== null)) {
       this.placing = placing !== null;
@@ -299,14 +303,14 @@ export class MapEngine {
     this.drawNear();
   }
 
-  /** 没有被面板挡住的那一块：左、上、右、下 */
+  /** The visible areas: left, top, right, bottom */
   private room(): [number, number, number, number] {
     const { clientWidth: w, clientHeight: h } = this.map.getContainer();
     const { top, bottom, left, right } = this.padding;
     return [left, top, Math.max(left, w - right), Math.max(top, h - bottom)];
   }
 
-  /** 图钉刚放在眼前，圆的大小也合适，就不动地图，免得一松手画面就跳 */
+  /** The pin is right in front of us, the right size—don't move the map, or the view will jump when we let go. */
   private pinInView(): boolean {
     const n = this.near;
     if (!n?.pin) return false;
@@ -338,7 +342,7 @@ export class MapEngine {
     const { clientWidth: w, clientHeight: h } = this.map.getContainer();
     const visible = x > pad.left && x < w - pad.right && y > pad.top && y < h - pad.bottom;
     const zoom = this.map.getZoom();
-    // 已经看得清就不动地图
+    // Once visible, don't move the map
     if (visible && zoom >= 12.5) return;
     this.map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(zoom, 14), offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2], duration: this.motion ? 550 : 0 });
   }
@@ -346,7 +350,7 @@ export class MapEngine {
   fit() {
     if (this.pinInView()) return;
     const b = new LngLatBounds();
-    // 选了邮编就看整个边界，店都在里面
+    // Selected ZIP code shows entire boundary, all stores within
     for (const code of this.picked) {
       const box = this.zips.get(code)?.box;
       if (box) b.extend(box);
@@ -354,7 +358,7 @@ export class MapEngine {
     if (this.near) for (const c of ring(this.near)) b.extend(c);
     if (b.isEmpty()) for (const p of this.spots.values()) b.extend([p.lng, p.lat]);
     if (b.isEmpty()) return;
-    // 窗口很窄时，面板之间可能一点空都不剩
+    // When the window is narrow, panels may touch with no gap.
     const { clientWidth: w, clientHeight: h } = this.map.getContainer();
     const { top, bottom, left, right } = this.padding;
     const padding = left + right < w - 40 && top + bottom < h - 40 ? this.padding : 20;
@@ -405,7 +409,7 @@ export class MapEngine {
     });
     map.addLayer({
       id: 'glow', type: 'circle', source: 'places', filter: ['all', ['!', ['has', 'point_count']], ['get', 'live']],
-      // 不动的底光。要呼吸时，亮的那一层由 glow.ts 另外画
+      // Static base layer. The glowing layer is drawn by glow.ts when breathing.
       paint: { 'circle-color': `rgb(${GLOW[this.theme]})`, 'circle-blur': 0.75, 'circle-radius': this.motion ? 26 : 29, 'circle-opacity': this.motion ? 0.45 : 0.65 },
     });
     map.addLayer({
@@ -415,14 +419,14 @@ export class MapEngine {
     this.keepClear();
     map.addLayer({
       id: 'focus-ring', type: 'circle', source: 'focus',
-      filter: ['!', ['get', 'cards']], // 卡片展开已经够明显，不用再垫灰圈
+      filter: ['!', ['get', 'cards']], // Card expansion is already clear—no need for gray circles padding
       paint: { 'circle-radius': 24, 'circle-color': this.theme === 'dark' ? '#fff' : '#14191e', 'circle-opacity': 0.16 },
     });
     map.addLayer({
       id: 'focus', type: 'symbol', source: 'focus',
       layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['get', 'size'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'open'] },
     });
-    // 底图没加载出来时没有字体，就不写邮编号码
+    // When the base map hasn't loaded, there's no font, so don't display postal codes.
     if (map.getStyle().glyphs) {
       map.addLayer({
         id: 'zip-names', type: 'symbol', source: 'zip-names',
@@ -430,7 +434,8 @@ export class MapEngine {
         paint: { 'text-color': ink, 'text-halo-color': this.theme === 'dark' ? '#1c2126' : '#fff', 'text-halo-width': 1.5 },
       }, 'clusters');
     }
-    // 事件视图：放大后图标下面写店名，问题类型看图标就够。挤不下的不写，图标都在
+    // Event view: After zooming, the restaurant name appears below the icon; violation type is visible in
+    // the icon. If space is tight, no text is shown—icons only.
     if (map.getStyle().glyphs) {
       map.addLayer({
         id: 'event-names', type: 'symbol', source: 'places', minzoom: 15, filter: ['all', ['!', ['has', 'point_count']], ['has', 'name']],
@@ -446,7 +451,7 @@ export class MapEngine {
     this.drawFocus();
   }
 
-  /** 平时只画选中的，点选时画出全部 */
+  /** Draw only selected by default; draw all when point-selected */
   private drawZips() {
     const on = new Set(this.picked);
     const shown = [...this.zips].filter(([code]) => this.picking || on.has(code));
@@ -454,7 +459,7 @@ export class MapEngine {
     this.source('zip-names')?.setData({ ...EMPTY, features: shown.map(([code, { feature: f }]) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [f.properties.x, f.properties.y] }, properties: { zip: code, on: on.has(code) },
     })) });
-    // 点选时店的图标变淡，不挡邮编号码
+    // When a restaurant is clicked, its icon fades so the street number is not obscured.
     const shade = this.picking ? 0.3 : 1;
     if (this.map.getLayer('clusters')) this.map.setPaintProperty('clusters', 'icon-opacity', shade);
     if (this.map.getLayer('pins')) this.map.setPaintProperty('pins', 'icon-opacity', ['case', ['boolean', ['feature-state', 'lifted'], false], 0, shade]);
@@ -466,10 +471,12 @@ export class MapEngine {
     this.map.getCanvas().style.cursor = over || this.busy ? 'pointer' : '';
   }
 
-  /** 选中的和鼠标停着的店要画大一点。事件视图里的卡片用一小段动画展开，离开时收拢 */
+  /** Highlight selected and hovered restaurant pins with larger size. Use a short animation to expand and
+   * collapse the card in event view. */
   private focus() {
     const now = new Map<string, number>();
-    // 选中的只展开一部分，鼠标停上去再全展开。没有鼠标的设备上直接全展开
+    // Expand only partially for selected items; fully expand when mouse hovers. On mouse-less devices,
+    // expand fully by default.
     if (this.selected && this.spots.has(this.selected)) now.set(this.selected, this.mouse && this.spots.get(this.selected)!.place.event ? FAN.picked : 1);
     for (const key of [this.hovered, this.pointed]) if (key && this.spots.has(key)) now.set(key, 1);
     for (const key of this.fans.open.keys()) if (!this.spots.has(key)) this.fans.open.delete(key);
@@ -487,22 +494,22 @@ export class MapEngine {
       if (place.event && frame) this.frames.add(icon);
       return { type: 'Feature', geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { key, icon, cards: !!place.event, open, size: place.event ? grown(open) : 1.25 } };
     }) });
-    // 都收拢了就丢掉展开的图，看过很多家店也不占内存
+    // Collapse expanded views and discard them once collected; visiting many stores doesn't consume memory.
     if (!this.fans.open.size) {
       for (const icon of this.frames) if (this.map.hasImage(icon)) this.map.removeImage(icon);
       this.frames.clear();
     }
-    // 画大的那份时把原来的藏起来，不然展开的卡片缝里会露出没展开的
+    // When enlarging, hide the original one, otherwise gaps in the expanded cards will show unexpanded content.
     const up = new Set([...this.fans.open].filter(([key, open]) => open > 0.2 && this.spots.get(key)?.place.event).map(([key]) => key));
     for (const key of new Set([...up, ...this.lifted])) if (up.has(key) !== this.lifted.has(key)) this.map.setFeatureState({ source: 'places', id: key }, { lifted: up.has(key) });
     this.lifted = up;
     this.drawGlow();
   }
 
-  /** 地图停稳了：记下眼前的图标，画上会呼吸的红光 */
+  /** Map is stable: note current icons, highlight pulsing red lights */
   private settle() {
     const layers = ['pins', 'clusters'].filter((l) => this.map.getLayer(l));
-    // 眼前没有要发红光的店，就不用找其他图标
+    // No need to look for other icons if no restaurant has red light violations.
     const any = this.motion && !this.picking && !!this.map.getLayer('glow') && this.map.queryRenderedFeatures({ layers: ['glow'] }).length > 0;
     this.still = !any ? [] : this.map.queryRenderedFeatures({ layers }).map((f) => {
       const { key, icon, red, yellow, green, point_count: n } = f.properties as Record<string, string>;
@@ -520,7 +527,7 @@ export class MapEngine {
 
   private drawGlow() {
     const lit = this.still.filter((s) => s.key && this.spots.get(s.key)?.place.event?.live);
-    // 展开着的那家用展开后的样子
+    // The restaurant shown in expanded view
     this.glow.draw(lit, this.still.map((s) => {
       const open = s.key ? this.fans.open.get(s.key) : undefined;
       const place = s.key ? this.spots.get(s.key)?.place : undefined;
@@ -528,7 +535,7 @@ export class MapEngine {
     }));
   }
 
-  /** 这一点上最上面的是哪家店，还是区域圆圈 */
+  /** Which restaurant is at the top, or the regional circle? */
   private at(point: MapPoint): { key: string | null; cluster: boolean } {
     const layers = ['focus', 'pins', 'clusters'].filter((l) => this.map.getLayer(l));
     for (const f of this.busy ? [] : this.map.queryRenderedFeatures(point, { layers })) {
@@ -559,7 +566,7 @@ export class MapEngine {
     this.placeCard();
   }
 
-  /** 内容读出来以后卡片会变高，要重新摆一次 */
+  /** After reading content, card height increases; need to reposition. */
   private placeCard() {
     const p = this.carded ? this.spots.get(this.carded) : undefined;
     if (!p) return void this.popup.remove();
@@ -567,7 +574,7 @@ export class MapEngine {
     this.popup.setOffset(p.place.event ? CLEAR : 24);
     if (!this.popup.isOpen()) this.popup.addTo(this.map);
     if (!this.pinned) return;
-    // 卡片被搜索栏、抽屉或右边的按钮挡住时，把地图挪开一点
+    // When the card is obscured by the search bar, drawer, or right-side button, pan the map slightly.
     const outer = this.map.getContainer().getBoundingClientRect();
     const c = this.card.getBoundingClientRect();
     if (!c.height) return;
@@ -585,7 +592,7 @@ export class MapEngine {
   }
 
   private reportBounds() {
-    // 只算没有被面板挡住的那一块
+    // Only count the part not obscured by the panel
     const { clientWidth: w, clientHeight: h } = this.map.getContainer();
     const a = this.map.unproject([this.padding.left, h - this.padding.bottom]);
     const b = this.map.unproject([w - this.padding.right, this.padding.top]);

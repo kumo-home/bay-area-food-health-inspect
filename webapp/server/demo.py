@@ -1,4 +1,4 @@
-"""--demo 用的虚构数据：店名、检查结果都是编的，坐标只落在城市附近，不对应真实餐厅。"""
+"""Fictional demo restaurants and inspections. Coordinates indicate only the general area."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import estimate
 
 NOTE = "虚构数据，仅供演示。"
 R, Y, G = "closure", "conditional_pass", "pass"
-# id, 店名, 城市, 县, lat, lng, [(几天前, 结果, 分数, 类型), ...]
+# id, name, city, county, lat, lng, [(days ago, result, score, type), ...]
 SHOPS = [
     ("scc:DEMO1", "示例面馆", "San Jose", "santa_clara", 37.3120, -121.9760, [(3, R, 58, "Routine"), (190, Y, 71, "Routine"), (380, G, 88, "Routine")]),
     ("scc:DEMO2", "示例火锅", "Cupertino", "santa_clara", 37.3235, -122.0110, [(6, G, None, "Follow-up"), (9, Y, 74, "Routine"), (240, G, 90, "Routine")]),
@@ -25,7 +25,7 @@ SHOPS = [
 VISITS = {"scc:DEMO1": 6, "scc:DEMO2": 4, "scc:DEMO4": 9, "scc:DEMO5": 2, "sf:DEMO1": 3, "smc:DEMO2": 5, "ala:DEMO1": 1}
 
 
-# 和下面 health() 里编的违规对得上
+# Match the synthetic violations in health() below.
 TYPES = {R: ["pest", "temp"], Y: ["temp", "sanitize", "hands"]}
 
 

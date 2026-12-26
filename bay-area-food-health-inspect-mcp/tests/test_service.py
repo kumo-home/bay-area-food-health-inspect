@@ -293,3 +293,21 @@ def test_other_name_at_the_address_is_offered_not_reported(backend):
     assert result.facilities == []
     assert result.candidates[0].restaurant_id == "scc:PR100"
     assert result.candidates[0].match.name == "different"
+
+
+@pytest.mark.parametrize(
+    "where", [{"city": "Seattle"}, {"county": "king"}, {"address": "1 Pike St, Tacoma, WA 98402"}]
+)
+def test_seattle_places_point_to_the_other_server(backend, others, where):
+    service, source = backend
+    result = service.lookup_restaurant("Example Kitchen", **where)
+    assert result.status == "unsupported_county"
+    assert "seattle-food-health-inspect-mcp" in result.where_to_look
+    assert not source.calls and not any(a.searched for a in others.values())
+
+
+def test_only_bay_area_counties_are_loaded(backend):
+    service, _ = backend
+    assert len(service.instances) == 6 and "king" not in service.instances
+    assert service.get_restaurant_health("king:PFE-PR-1").status == "unsupported_county"
+    assert service.list_recent_problem_inspections("king").status == "unsupported_county"

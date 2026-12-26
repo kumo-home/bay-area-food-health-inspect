@@ -13,9 +13,9 @@ interface Props {
   query: string;
   near: boolean;
   selected: string | null;
-  /** 选中的行滚到最上面。手机抽屉收低时，只看得见最上面一两行 */
+  /** Scroll selected row to top. When drawer is collapsed on mobile, only show top 1-2 rows. */
   lift: boolean;
-  /** 按什么排，变了就回到最上面 */
+  /** Sort by what, then reset to top when changed */
   order: string;
   empty: ReactNode;
   onSelect(key: string): void;
@@ -32,7 +32,7 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
   useEffect(() => {
     const i = places.findIndex((p) => p.key === selected);
     if (i >= 0) rows.scrollToIndex(i, { align: lift ? 'start' : 'auto' });
-    // 只在选中的店变化时滚动，数据刷新时不动
+    // Scroll only when selected store changes; don't scroll when data refreshes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
@@ -48,7 +48,7 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
   const enter = (p: Place) => {
     onHover(p.key);
     clearTimeout(timer.current);
-    // 停一下才预取，滚过去的不请求
+    // Pause before prefetching; skip the ones that don't request
     if (p.id) timer.current = window.setTimeout(() => void getHealth(p.id!).catch(() => {}), 160);
   };
   const leave = () => {

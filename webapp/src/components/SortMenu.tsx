@@ -10,7 +10,7 @@ interface Props {
   phone: boolean;
 }
 
-/** 名单怎么排。只有知道一个地点（定位、地址或选过的店）时才出现 */
+/** How to sort the list. Shows only when a location (coordinate, address, or selected restaurant) is known. */
 export function SortMenu({ options, value, onChange, phone }: Props) {
   const name = t('排序', 'Sort');
   const now = options.find((o) => o.id === value)?.text;

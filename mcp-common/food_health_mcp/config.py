@@ -36,10 +36,9 @@ class Settings:
         return core
 
     @classmethod
-    def from_env(cls) -> "Settings":
-        default_cache = (
-            Path.home() / ".cache" / "bay-area-food-health-inspect-mcp" / "cache.sqlite3"
-        )
+    def from_env(cls, app: str) -> "Settings":
+        """`app` is the server's package name; each server keeps its own cache by default."""
+        default_cache = Path.home() / ".cache" / app / "cache.sqlite3"
         return cls(
             cache_path=Path(
                 os.environ.get("FOOD_HEALTH_INSPECT_CACHE_PATH", default_cache)

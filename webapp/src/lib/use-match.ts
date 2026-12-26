@@ -9,35 +9,37 @@ import type { Stay } from './timeline';
 import type { Place } from './types';
 import { useSaved } from './use-saved';
 
-/** 列哪些地点：还没确认的、已经确认的、附近没有店的 */
+/** List locations: unconfirmed, confirmed, near no stores */
 export type Round = 'todo' | 'done' | 'none';
-/** 每个地点先列这么多家，其余点“更多” */
+/** List several spots per location first, others with 'More' */
 const FIRST = 4;
-/** 收藏的店，每个选项要写地址，占的地方大 */
+/** Favorited restaurants: each option must include the address; takes up a lot of space */
 const FIRST_SAVED = 3;
 const FOUND = 12;
-/** 一开始只看最近几个月，不把几百个地点一次摆出来 */
+/** Start with only the most recent months, don't show hundreds of locations at once */
 const RECENT = 3;
 
 const NO_OPTIONS: Option[] = [];
 const NO_STAYS: Stay[] = [];
-/** 从第几个月到第几个月，不含后一个 */
+/** From which month to which month, excluding the latter */
 export type Span = readonly [number, number];
 interface Queue { likely: Stay[]; rest: Stay[] }
 const EMPTY: Queue = { likely: [], rest: [] };
 
-/** 一页列出一段时间里的地点，点一下店名就放进盒子。列表和地图用同一份选项，序号对得上 */
+/** One page lists locations over a period; click a restaurant name to add it to the box. The list and
+ * map share the same options with matching indices. */
 export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], ready: boolean) {
   const [round, setRound] = useState<Round | null>(null);
   const [span, setSpan] = useState<Span | null>(null);
-  /** 打开或换时间段时排好的。选了一家，那个地点还留在原处 */
+  /** When opening or switching time periods, the schedule is prepped. When a restaurant is selected, the
+   * location stays in place. */
   const [queue, setQueue] = useState<Queue>(EMPTY);
   const [showRest, setShowRest] = useState(false);
-  /** 地图上正在看的地点。turn 变了地图就移过去 */
+  /** The location currently viewed on the map. Turn the map, and it moves. */
   const [focus, setFocus] = useState<{ id: string | null; turn: number }>({ id: null, turn: 1 });
-  /** 展开了全部选项的地点 */
+  /** Expanded all location options */
   const [opened, setOpened] = useState<string | null>(null);
-  /** 已经选过、又点开来改的地点。没点开的收成一行 */
+  /** Locations already selected and edited. Unopened locations show a single line. */
   const [editing, setEditing] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [added, setAdded] = useState('');
@@ -47,12 +49,13 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
   const { saved } = mine;
   const { found: byName, progress: comparing } = useSaved(saved ? stays : NO_STAYS, entries, ready, mine.decideAll);
   const near: Nearby = useMemo(() => (saved ? new Map([...byName].map(([id, m]) => [id, m.options])) : nearby(stays, grid)), [saved, byName, stays, grid]);
-  /** 这个地点列出来的店里有没有像样的：时间线看附近有没有餐饮店，收藏看有没有同名的 */
+  /** Does this location have a restaurant? Check the timeline for nearby dining spots, and the collection
+   * for same-named ones. */
   const promising = (s: Stay) => (saved ? !!byName.get(s.id)?.named : isLikely(near.get(s.id)!));
   const groups = useMemo(() => groupStays(stays, mine.names.current, mine.choices, near), [mine.imported, mine.choices, near]);
   const months = useMemo(() => monthsOf(stays), [stays]);
   const calendar = useMemo(() => calendarOf(stays), [stays]);
-  /** 每个月还有几个没确认的 */
+  /** Still a few unconfirmed for this month? */
   const bars = useMemo(() => months.map((m) => groups.todo.filter((s) => calendar.get(s.id)?.has(m)).length), [months, calendar, groups]);
   const box = useMemo(() => boxOf(stays, mine.choices), [stays, mine.choices]);
   const range: Span = span ?? [Math.max(0, months.length - RECENT), months.length];
@@ -84,7 +87,7 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
     fill('todo', next);
   };
   const close = useCallback(() => setRound(null), []);
-  // 又导入了一份，原来的时间段就作废了
+  // Importing a new one overrides the original time period.
   useEffect(() => {
     close();
     setSpan(null);
@@ -98,9 +101,10 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
     return [...new Map(shops.map((shop) => [shopKey(shop), { shop, meters: metersFrom(stay, shop) }])).values()].slice(0, FOUND);
   }, [stays, opened, text, entries]);
 
-  /** 没展开时先列的几家 */
+  /** List a few restaurants when not expanded */
   const first = (all: Option[]) => (saved ? all.slice(0, FIRST_SAVED) : all.filter((o) => o.meters <= REACH).slice(0, FIRST));
-  /** 这个地点现在列出来的店。选了的一直看得见，哪怕是按店名找来的 */
+  /** The restaurant listed at this location. Selected ones remain visible, even when searched by
+   * restaurant name. */
   const optionsOf = (stay: Stay): Option[] => {
     const all = near.get(stay.id) ?? NO_OPTIONS;
     const listed = stay.id === opened ? found ?? all : first(all);
@@ -113,7 +117,7 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
     const next = toggled(mine.choices[id], shop);
     setAdded(next && next.length > (mine.choices[id]?.length ?? 0) ? readable(shop.name) : '');
     mine.decide(id, next);
-    // 选完就收起来。点开来改的先不收，可以接着选几家
+    // Select then collapse. Don't collapse the one you've opened to edit—keep it open to select more.
     if (id !== editing) {
       setEditing(null);
       setOpened(null);
@@ -123,7 +127,7 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
   const expand = (id: string) => {
     setText('');
     setOpened((old) => (old === id ? null : id));
-    // 圈的大小跟着变，地图要重新对一次
+    // Circle size changes dynamically; map needs realignment.
     setFocus((old) => ({ id, turn: old.turn + 1 }));
   };
   const edit = (id: string | null) => {
@@ -135,7 +139,7 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
     if (opened === id) setOpened(null);
     mine.decide(id, []);
   };
-  /** 从盒子里拿出来：选过它的地点都去掉它 */
+  /** Pull out: remove any location that has been selected */
   const remove = ({ shop, from }: Boxed) => {
     setAdded('');
     for (const id of from) mine.decide(id, toggled(mine.choices[id], shop));
@@ -144,7 +148,7 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
   const wide = !!stay && stay.id === opened;
   const ring: Near | null = useMemo(() => (stay && !saved && stay.lat !== null && stay.lng !== null
     ? { lat: stay.lat, lng: stay.lng, label: '', miles: (wide ? WIDE : REACH) / 1609.344, me: false, fixed: true } : null), [stay, saved, wide]);
-  /** 画在地图上的选项：选中的是实心，没选的是空心 */
+  /** Options on the map: selected are solid, not selected are hollow */
   const pins = useMemo(() => {
     const on = new Set((stay && mine.choices[stay.id])?.map(shopKey));
     return (stay ? optionsOf(stay) : NO_OPTIONS).map(({ shop, meters }, i): Place => ({
@@ -157,15 +161,15 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
   return {
     round, groups, months, bars, range, queue, showRest, focus: stay?.id ?? null, opened, editing, text, added, box, ring, pins, turn: focus.turn,
     choices: mine.choices, optionsOf, saved,
-    /** 正在拿收藏的店名和登记的比 */
+    /** Comparing saved restaurant names with registered ones */
     comparing,
     promising,
-    /** 没展开时有没有藏起来的店 */
+    /** When collapsed, are any restaurants hidden? */
     more: (s: Stay) => { const all = near.get(s.id) ?? NO_OPTIONS; return all.length - first(all).length; },
-    /** 时间段里最近一次去的时间 */
+    /** Most recent visit time within the period */
     when: (s: Stay) => (round === 'todo' && lastIn(calendar, s.id, months.slice(...range))) || s.last,
     open, close, pickSpan, toggle, expand, edit, ignore, remove, setText, look, undo: (id: string) => mine.decide(id, null), openRest: () => setShowRest(true),
-    /** 点了地图上的图标 */
+    /** Clicked an icon on the map */
     tapPin: (key: string) => {
       const shop = stay && optionsOf(stay).find((o) => shopKey(o.shop) === key)?.shop;
       if (shop) toggle(stay.id, shop);

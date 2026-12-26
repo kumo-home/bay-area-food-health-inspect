@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { HOSTED } from './api';
 
-/** 网址里只放公开名单的县和店。“我去过的”和搜索词是私人内容，不写进网址，也就不会留在浏览历史里 */
+/** The URL contains only public county and restaurant lists. "My visits" and search terms are private
+ * and not included in URLs, so they don't appear in browsing history. */
 export function readUrl(): { county: string | null; shop: string | null } {
   const q = new URLSearchParams(location.search);
   return { county: q.get('county'), shop: q.get('shop') };
 }
 
-/** 地图所在的子路径，见 vite.config.ts。接口不分地区，仍在根目录的 /api */
+/** Path under the map, see vite.config.ts. API endpoints are region-agnostic and reside at the root /api */
 const BASE = import.meta.env.BASE_URL;
 
-/** 别人打不开 127.0.0.1 和局域网地址，所以本机版复制出来的也是线上的链接 */
+/** Others can't open 127.0.0.1 or LAN addresses, so the local version copies over the same online link. */
 const SITE = 'https://food.cloud-kumo-home.com';
 export const shareUrl = (id: string, site = HOSTED ? location.origin : SITE) => `${site}${BASE}?shop=${encodeURIComponent(id).replaceAll('%3A', ':')}`;
 
-const inDetail = () => !!(history.state as { detail?: boolean } | null)?.detail;
+/** True on the entry added for open details, false once they were closed on the page, otherwise undefined. */
+const detailEntry = () => (history.state as { detail?: boolean } | null)?.detail;
+const inDetail = () => detailEntry() === true;
 
-/** 刷新后还在原来的店；打开明细算一步，按返回键（手机上滑动返回）就关掉它 */
+/** After refresh, still at the same restaurant; open details, then tap back (swipe up on mobile) to close. */
 export function useUrl(isPublic: boolean, county: string | null, shop: string | null, onShop: (key: string | null) => void) {
   const [pops, setPops] = useState(0);
   const now = useRef(shop);
@@ -24,7 +27,8 @@ export function useUrl(isPublic: boolean, county: string | null, shop: string | 
   useEffect(() => {
     const pop = () => {
       const next = inDetail() ? readUrl().shop : null;
-      // 关掉明细时网址自己退一步，也会走到这里；那时已经选好了，别把刚点出来的小卡片又关掉
+      // When details are collapsed, the URL rolls back to this page; once selected, don't collapse the small
+      // card again.
       if (next !== now.current) onShop(next);
       setPops((n) => n + 1);
     };
@@ -36,11 +40,14 @@ export function useUrl(isPublic: boolean, county: string | null, shop: string | 
     if (isPublic && county) q.set('county', county);
     if (isPublic && shop) q.set('shop', shop);
     const url = q.size ? `${BASE}?${q}` : BASE;
-    if (shop && !inDetail()) {
-      // 直接打开带店的网址时，返回要落在列表上
+    if (shop && detailEntry() === false) history.replaceState({ detail: true }, '', url);
+    else if (shop && !inDetail()) {
+      // Directly opening a URL with a store returns it to the list.
       if (readUrl().shop) history.replaceState(null, '', BASE);
       history.pushState({ detail: true }, '', url);
-    } else if (!shop && inDetail()) history.back();
+      // Closing on the page keeps the entry for the next restaurant. Calling history.back() here would make
+      // the browser visibly go back on every click on the map.
+    } else if (!shop && inDetail()) history.replaceState({ detail: false }, '', url);
     else history.replaceState(history.state, '', url);
   }, [isPublic, county, shop, pops]);
 }

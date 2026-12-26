@@ -5,12 +5,13 @@ import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from '
 import { copyToast } from '../lib/copy';
 
 const HOLD = 450;
-/** 手指按住时难免抖一下，超过这个距离才算拖动 */
+/** Tap and hold to initiate drag; movement only counts if distance exceeds a threshold. */
 const SLOP = 8;
 
 /**
- * 手机上长按这段文字，旁边弹出“复制”按钮。
- * 不在长按时直接复制：iPhone 只允许在点击的当下写剪贴板。也不用系统选字，它会和抽屉的拖动互相抢。
+ * Long-press this text on mobile to reveal a 'Copy' button. Don't copy immediately on tap: iPhone
+ * only allows clipboard writes at the moment of tap. Also avoid system text selection—it conflicts
+ * with drawer drag.
  */
 export function HoldToCopy({ text, label, done, children }: { text: string; label: string; done: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -20,7 +21,8 @@ export function HoldToCopy({ text, label, done, children }: { text: string; labe
   const cancel = () => clearTimeout(timer.current);
   useEffect(() => () => { clearTimeout(timer.current); release.current(); }, []);
 
-  /** 按钮弹出后手指还没松开，这段时间不让抽屉跟着动。抽屉在 document 上监听，所以要在 window 上拦 */
+  /** After popup button, don't let drawer move until finger is released. Drawer listens to document, so
+   * block it on window. */
   const holdStill = () => {
     const stop = (e: TouchEvent) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
     release.current = () => {

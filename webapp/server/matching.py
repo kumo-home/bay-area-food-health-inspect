@@ -1,8 +1,4 @@
-"""去过的店 -> 县里登记的门店。
-
-Google 上的店名和县里登记的名字经常不一样（Seapot Hot Pot & Bar 登记成 SEAPOT，Starbucks Coffee Company
-登记成 STARBUCKS COFFEE #20170），所以先按门牌和街道找，再比店名；地址找不到才按店名找。
-同一地址只有别的名字时不替用户认定，把登记的门店列出来让用户自己选。"""
+"""Match visits to registered facilities. A shared address alone cannot establish a match."""
 
 from __future__ import annotations
 
@@ -13,7 +9,7 @@ from difflib import SequenceMatcher
 from bayarea_health import service
 
 LIMIT = 50
-# 只剩这些词相同不能算同一家
+# Shared generic terms alone do not identify a business.
 GENERIC = set("""THE A AN AND OF AT BY IN ON DE LA EL RESTAURANT RISTORANTE RESTAURANTE CAFE COFFEE TEA BAR GRILL KITCHEN HOUSE
 BAKERY PIZZA PIZZERIA BURGER BURGERS SUSHI RAMEN NOODLE NOODLES PHO BBQ BREAKFAST LUNCH DINNER BRUNCH FOOD FOODS CUISINE
 EATERY BISTRO DELI MARKET SHOP STORE COMPANY CO INC LLC CORP HOT POT HOTPOT SEAFOOD CHICKEN DUMPLING DUMPLINGS GARDEN EXPRESS
@@ -31,14 +27,14 @@ def distinctive(name: str, city: str = "") -> list[str]:
 
 
 def name_score(name: str, official: str, city: str = "") -> float:
-    """0–1。只比有辨识度的词；0.6 以上当作同一个名字。"""
+    """Compare distinctive words on a 0–1 scale. Treat scores of at least 0.6 as matches."""
     mine, theirs = distinctive(name, city), distinctive(official, city)
     whole = words(name)
-    # 县里的名字包含整个店名，全是通用词也算
+    # A registered name containing the entire supplied name can match even for generic words.
     if whole and set(whole) <= set(words(official)):
         return 1.0 if len(whole) == len(words(official)) else 0.9
     if not mine or not theirs:
-        # 店名全是通用词（“The Kitchen”）时要求整体几乎一样
+        # Require near equality for wholly generic names such as The Kitchen.
         a, b = "".join(words(name)), "".join(words(official))
         return 1.0 if a and a == b else 0.0
     a, b = "".join(mine), "".join(theirs)
@@ -47,7 +43,7 @@ def name_score(name: str, official: str, city: str = "") -> float:
     short, long = sorted((a, b), key=len)
     if len(short) >= 4 and long.startswith(short):
         return 0.95
-    # 长词允许拼写差一两个字母（THALAPPAKATTI / THALAPAKATTI）
+    # Allow minor spelling differences in long words.
     common = [w for w in mine if len(w) > 2 and any(
         w == t or (min(len(w), len(t)) >= 6 and SequenceMatcher(None, w, t).ratio() >= 0.85) for t in theirs)]
     if common:
@@ -71,7 +67,7 @@ def unit(address: str) -> str:
 
 
 def same_number(street: str, address: str) -> bool:
-    """Google 有时少写开头一位（855 / 2855），所以也接受结尾相同。"""
+    """Google sometimes drops a leading digit (855 vs 2855). Accept matching endings."""
     mine, theirs = house_number(street), house_number(address)
     return bool(mine) and (mine == theirs or (len(mine) >= 3 and theirs.endswith(mine)))
 
@@ -93,14 +89,14 @@ def _names(c: dict) -> list[str]:
 
 
 def find(name: str, city: str, street: str, instances: dict | None = None) -> dict:
-    """{status, county, restaurant_id, note, candidates}。status: ok / ambiguous / not_found / 其他沿用查询层的状态。"""
+    """Return the status, county, restaurant ID, note and candidates. Preserve upstream error statuses."""
     def score(c: dict) -> float:
         return max(name_score(name, n, city) for n in _names(c))
 
     here: list[dict] = []
     county = ""
     if house_number(street):
-        out = service.search(None, city, street, limit=LIMIT, instances=instances)
+        out = service.search(None, city, street, limit=LIMIT, instances=instances, region="bay_area")
         county = out.get("county") or ""
         if out["status"] not in ("ok", "ambiguous", "not_found"):
             return {**out, "county": county}
@@ -113,16 +109,16 @@ def find(name: str, city: str, street: str, instances: dict | None = None) -> di
             note = f"这个地址有 {len(hits)} 个名字相近的许可证，只列了一个" if len(hits) > 1 else ""
             return {"status": "ok", "county": county, "restaurant_id": best["restaurant_id"], "note": note}
 
-    # 地址写法对不上，或者没有地址：用最有辨识度的词按店名找
+    # Retry with distinctive name tokens when the address is missing or formatted differently.
     named: list[dict] = []
-    # 县里写成 HUCKLEBERRY'S，去掉词尾的 S 才搜得到
+    # Drop the final S to match registrations such as HUCKLEBERRY'S.
     keys = [k[:-1] if len(k) > 4 and k.endswith("S") else k for k in distinctive(name, city)]
     for query in dict.fromkeys([" ".join(keys[:2]), keys[0]] if keys else [name]):
-        out = service.search(query, city, None, limit=LIMIT, instances=instances)
+        out = service.search(query, city, None, limit=LIMIT, instances=instances, region="bay_area")
         county = out.get("county") or county
         if out["status"] not in ("ok", "ambiguous", "not_found"):
             return {**out, "county": county}
-        # 地址不能帮忙确认时，名字要更像才算；门牌一样的可以宽一点
+        # Require stronger name agreement without a matching house number.
         named = [c for c in out.get("candidates") or []
                  if score(c) >= (0.6 if same_number(street, c.get("address") or "") else 0.9)]
         if named:

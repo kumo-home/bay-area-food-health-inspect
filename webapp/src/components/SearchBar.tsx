@@ -15,11 +15,12 @@ interface Props {
   ref: Ref<HTMLInputElement>;
   text: string;
   onText(v: string): void;
-  /** 店名或地址里有这些字的店 */
+  /** Restaurants or establishments with names or addresses containing these terms: county, placard,
+   * restaurant, visits, street number, violation */
   shops: Place[];
   issues: boolean;
   loading: boolean;
-  /** 服务器能边打边提示地址 */
+  /** Server can show address while processing */
   suggest: boolean;
   onShop(key: string): void;
   near: Near | null;
@@ -33,7 +34,7 @@ interface Props {
   inMap: boolean;
   onInMap(v: boolean): void;
   onHide(): void;
-  /** 能查名单以外的店时才有 */
+  /** Only show when checking a restaurant not on the list */
   official: Official | null;
 }
 
@@ -41,14 +42,14 @@ export interface Official {
   counties: County[];
   entries: Entry[];
   loaded: Loaded;
-  /** 地图中心，同名的店近的在前 */
+  /** Map center: restaurants with closest distance, same name first */
   center(): Point | null;
   history: Shop[];
   onClearHistory(): void;
   onOpen(shop: Shop): void;
 }
 
-function Row({ icon, title, note, more, onClick }: { icon: ReactNode; title: ReactNode; note?: ReactNode; /** 点了还有下一层 */ more?: boolean; onClick(): void }) {
+function Row({ icon, title, note, more, onClick }: { icon: ReactNode; title: ReactNode; note?: ReactNode; /** Click for more details */ more?: boolean; onClick(): void }) {
   return (
     <button type="button" onClick={onClick} className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left -outline-offset-2 hover:bg-sunken">
       <span className="flex w-5 shrink-0 justify-center text-muted">{icon}</span>
@@ -63,7 +64,7 @@ function Row({ icon, title, note, more, onClick }: { icon: ReactNode; title: Rea
 
 const at = (s: Shop) => [readable(s.address), readable(s.city)].filter(Boolean).join(', ');
 const former = (now: string) => t(`可能是 ${now} 改名前的登记`, `Possibly registered before it became ${now}`);
-/** 名字来自地图的店，先说明点开会看到什么 */
+/** Name comes from the restaurant on the map. First, explain what you'll see. */
 const about = (s: Shop) => [at(s), s.now ? former(s.now) : (s.sign === 2 || s.sign === 4) ? t('登记名可能不同', 'May be registered under another name') : s.sign === 3 && t('县里可能没有登记', 'May not be in county records')].filter(Boolean).join(' · ');
 const store = <IconBuildingStore size={20} />;
 
@@ -73,7 +74,7 @@ const failed = (status: Exclude<AddressStatus, 'ok'>) => ({
     : t('Esri 没有接受这次查询。请检查 .env 里的 ARCGIS_API_KEY、它的 Geocoding 权限，和这个月的额度。', 'Esri refused this request. Check ARCGIS_API_KEY in .env, its Geocoding permission and this month’s quota.'),
 })[status];
 
-/** 这里找不到时，去 Google 地图看名字和地址。点了才打开 */
+/** Can't find it? Check Google Maps for name and address. Open only when clicked. */
 const OnGoogle = ({ name, note }: { name: string; note: string }) => (
   <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} Bay Area`)}`} target="_blank" rel="noreferrer" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 -outline-offset-2 hover:bg-sunken">
     <span className="flex w-5 shrink-0 justify-center text-muted"><IconMapSearch size={20} /></span>
@@ -81,18 +82,19 @@ const OnGoogle = ({ name, note }: { name: string; note: string }) => (
   </a>
 );
 
-/** 还在等的东西：转圈加一句话 */
+/** Still pending: spinner + one sentence */
 const Loading = ({ children }: { children: ReactNode }) => (
   <p className="flex min-h-9 items-center gap-3 px-3 py-1.5 text-[13px] text-muted">
     <span className="flex w-5 shrink-0 justify-center"><IconLoader2 size={18} aria-hidden className="animate-spin" /></span>
     <span className="min-w-0">{children}</span>
   </p>
 );
-/** 结果很长时也贴在菜单底边，不用拉到底才知道还没查完 */
+/** Results are displayed at the bottom of the menu even when long, so you don't know it's still loading
+ * until you scroll to the end. */
 const STUCK = 'sticky -bottom-2 -mx-2 border-line not-first:border-t bg-surface px-2 pb-1 last:-mb-2 last:rounded-b-2xl';
 
-/** 现查的结果。先回来的县先显示，没回来的写明 */
-function Found({ live, signs, onOpen, onSign, onRetry, onByName }: { live: Live; /** 地图上叫这个名字的店 */ signs: Shop[]; onOpen(s: Shop): void; onSign(s: Shop): void; onRetry(): void; onByName(s: Shop): void }) {
+/** Current results. Show counties that returned first; those that didn't return are listed as 'no data'. */
+function Found({ live, signs, onOpen, onSign, onRetry, onByName }: { live: Live; /** Restaurant on the map */ signs: Shop[]; onOpen(s: Shop): void; onSign(s: Shop): void; onRetry(): void; onByName(s: Shop): void }) {
   const { same, near, more, english } = foundShops(live.got);
   const names = (list: County[]) => list.map((c) => c.name.replace(/ County$/, '')).join(t('、', ', '));
   const row = (s: Shop & { closed?: boolean }) => <Row key={s.id} icon={store} title={readable(s.name)} note={[at(s), live.pick && otherUnit(live.pick.address, s.address) ? t('单元号不同，多半是另一家', 'Different unit, probably another place') : s.closed ? t('许可证已关闭', 'Permit closed') : s.last && t(`最近检查 ${byMonth(s.last)}`, `Last inspected ${byMonth(s.last)}`)].filter(Boolean).join(' · ')} onClick={() => onOpen(s)} />;
@@ -120,34 +122,35 @@ function Found({ live, signs, onOpen, onSign, onRetry, onByName }: { live: Live;
   );
 }
 
-/** 地图上方的搜索栏：一个地点（地址、附近、邮编或地图范围）加店名 */
+/** Search bar at top: a location (address, nearby, ZIP, or map area) plus restaurant name */
 export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, onShop, near, onNear, miles, onMiles, picked, onPicked, onPickOnMap, onDropPin, inMap, onInMap, onHide, official }: Props) {
   const [open, setOpen] = useState(false);
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [note, setNote] = useState('');
   const box = useRef<HTMLDivElement>(null);
-  /** 等结果时用户又改了字或选了别的，旧结果就不要了 */
+  /** If user edits input or selects a different option, discard previous results. */
   const run = useRef(0);
   const kind = guess(text);
   const [asked, setAsked] = useState<{ text: string; status: AddressStatus; items: Suggestion[] } | null>(null);
-  /** 点开的一组：同一地址的几家店，或同名的几家店 */
+  /** A group opened: multiple stores or stores with the same name at the same address */
   const [group, setGroup] = useState<Extract<Tip, { kind: 'group' }> | null>(null);
-  /** 现查的结果，六个县各自回来 */
+  /** Current results show six counties returning data. */
   const [live, setLive] = useState<Live | null>(null);
   const searching = useRef<AbortController | null>(null);
   const entries = official?.entries;
-  // 打字时只在浏览器里比对，不发请求
+  // Type only in browser for comparison; no requests sent
   const guesses = useMemo(() => {
     if (!official || !open || kind === 'empty' || kind === 'zip') return [];
     const listed = new Set(shops.slice(0, 5).map((s) => s.key));
     return suggestShops(official.entries, text, official.center()).filter((x) => x.kind === 'group' || !listed.has(x.shop.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, text, open, kind, shops]);
-  // “7 Leaves”这样的店名已经认出来了，就不用再当地址去问 Esri
+  // Recognized store names like '7 Leaves' don't need to be queried as addresses with Esri.
   const isName = guesses.some((x) => (x.kind === 'shop' ? !x.shop.address.startsWith(text.trim().split(' ')[0]!) : x.by === 'name'));
   const asking = open && suggest && !note && !hits.length && !live && !group && !isName && wantsSuggest(text, shops);
   const tips = asking && asked?.text === text ? asked.items : [];
-  // 停一下才问。改字或关掉菜单时，取消旧请求，也不让人选到上一个地址。
+  // Pause before asking. When editing text or closing the menu, cancel old requests and prevent
+  // selecting the previous address.
   useEffect(() => {
     if (!asking) return;
     const controller = new AbortController();
@@ -160,13 +163,13 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
     return () => { controller.abort(); clearTimeout(timer); };
   }, [text, asking]);
 
-  /** 县里没有中文名，中文只在浏览器里比对 */
+  /** County has no Chinese name; Chinese is only used for browser comparison. */
   const chinese = kind === 'name' && hasCjk(text);
   const alsoCalled = useMemo(() => (live && !live.pick && entries ? signs(entries, live.text, official!.center()) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [live?.text, live?.pick, entries]);
   const half = kind === 'address' && halfTyped(text);
-  /** 还在打字时的提示。没找到要等真正查过才说 */
+  /** Tips while typing. No findings until officially inspected. */
   const hint = official && chinese ? (guesses.length || live || group || official.loaded === 'loading' || text.trim().length < 2 ? '' : t('没有找到这个中文名。县里只登记英文名，可以先在地图上找到英文名或地址，再回来搜。', 'No match for this name. Counties register names in English letters. Find the English name or address on the map, then search for that.')) : kind !== 'address' || note || hits.length || tips.length || guesses.length || live || (half && shops.length) ? ''
     : asked?.text === text && asked.status !== 'ok' ? (HOSTED ? '' : failed(asked.status))
       : half ? (suggest ? t('继续输入街名，会出现匹配的地址。', 'Keep typing the street to see matching addresses.') : t('请写全门牌号、街名和城市。', 'Enter the street number, street and city.')) : '';
@@ -236,9 +239,10 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
   };
   const openShop = (s: Shop) => {
     official!.onOpen(s);
-    shut(); // 字留着，再点搜索栏还能看到别的结果
+    shut(); // Keep the query so reopening search shows the other results.
   };
-  /** 去官方现查。pick：提示里选的那家还没有官方编号，要先在它的县里对上 */
+  /** Check officially. Pick: The selected restaurant hasn't got an official ID yet. Need to match it with
+   * the county first. */
   const search = (words: string, pick?: Shop) => {
     reset();
     const { signal } = (searching.current = new AbortController());
@@ -260,15 +264,15 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
   const choose = (s: Shop) => (s.id ? openShop(s) : search(`${s.address}, ${s.city}`, s));
   const enter = () => {
     if (kind === 'zip') void addZips();
-    else if (official && chinese) return; // 提示就在下面，县里查不了中文
+    else if (official && chinese) return; // Tip is below; can't look up Chinese in counties
     else if (official && kind !== 'empty' && !shops.length) { if (!half) search(text.trim()); }
-    // 店里就有这几个字时，回车只筛选；要查地址就点那一行
+    // Enter filters matching restaurant names. Select the address row to geocode instead.
     else if (kind === 'address' && !shops.length) { if (!half) void find(); }
     else shut();
   };
 
   const keys = (e: KeyboardEvent) => {
-    if (e.nativeEvent.isComposing) return; // 拼音还没选字
+    if (e.nativeEvent.isComposing) return; // Pinyin not selected yet
     if (e.key === 'Escape') {
       e.preventDefault();
       if (text) type('');
@@ -316,7 +320,7 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
         </span>
       </div>
       {open && (
-        // 点菜单时焦点留在输入框里，菜单才不会先关掉
+        // Keep focus in the input box when clicking the menu so the menu doesn't close first.
         <div data-menu className="floating fade scroller absolute inset-x-0 top-14 max-h-[60vh] rounded-2xl p-2" onMouseDown={(e) => e.preventDefault()}>
           {kind === 'empty' && (
             <>
@@ -344,7 +348,7 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
                   ))}
                 </div>
               )}
-              {/* 浏览器只在 https 或本机地址上给位置 */}
+              {/* Browser only provides location for https or local addresses */}
               {isSecureContext && !near?.me && <Row icon={<IconCurrentLocation size={20} />} title={t('附近', 'Nearby')} note={t('位置只在浏览器里用，不会发给服务器', 'Your location stays in the browser')} onClick={locate} />}
               {!near && <Row icon={<IconMapPinPlus size={20} />} title={t('在地图上放图钉', 'Drop a pin on the map')} note={t('拖到哪里，就找哪里附近的店', 'Finds places near wherever you put it')} onClick={() => { finish(); onDropPin(); }} />}
               {!inMap && <Row icon={<IconMap2 size={20} />} title={t('地图范围内', 'Map area')} note={t('拖动地图，列表跟着变', 'The list follows as you move the map')} onClick={() => { onInMap(true); finish(); }} />}
@@ -380,7 +384,7 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
           )}
           {hint && !group && <p role="status" className="px-3 py-2 text-[13px] text-muted">{hint}</p>}
           {note && <p role="status" className="px-3 py-2 text-[13px]">{note}</p>}
-          {/* Esri 要求标注清楚可见。地址结果只在这里出现，所以放在这里 */}
+          {/* Esri requires clear, visible labeling. Address results appear only here, so they're placed here. */}
           {suggest && kind === 'address' && !group && !isName && <p className="px-3 pt-2 pb-1 text-right text-xs text-muted">Powered by <Out href="https://www.esri.com">Esri</Out></p>}
           {official && !group && !live && kind !== 'zip' && official.loaded !== 'ready' && (
             <div role="status" className={STUCK}>

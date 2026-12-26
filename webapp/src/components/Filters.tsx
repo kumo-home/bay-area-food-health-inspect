@@ -3,7 +3,7 @@ import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { t } from '../lib/lang';
 
-/** changed：和默认不一样的条件有几项，显示在按钮里 */
+/** Show the number of non-default filters on the button. */
 export function Filters({ changed, children }: { changed: number; children: ReactNode }) {
   return (
     <Popover.Root>

@@ -1,24 +1,24 @@
-# ---- 个人数据：时间线原件，以及由它导出的一切（到访时间、坐标、Places 缓存……）----
+# Personal Timeline exports, visit times, coordinates and Places caches
 Timeline.json
 Timeline*.json
 location-history*.json
 Semantic Location History/
 data/*
 
-# ---- 例外：benchmark 的脱敏数据要提交 ----
-# data/benchmark/ 只有公开店名、地址、place_id、官方检查记录和评测结果，
-# 没有到访次数/时间/坐标（见 benchmark/sanitize_places.py）。新增文件前先确认这一点。
+# Exception for sanitized public benchmark records
+# Only public names, addresses, place IDs, inspection records and evaluation results belong here.
+# Check for visit counts, timestamps and coordinates before adding files. See benchmark/sanitize_places.py.
 !data/benchmark/
-# 标注过程中的临时备份不提交
+# Exclude temporary labeling backups.
 data/benchmark/**/*.before_*
 
-# ---- 密钥与本机配置 ----
+# Credentials and local configuration
 .env
 .env.*
 !.env.example
 .claude/settings.local.json
 
-# ---- 构建产物、缓存、系统文件 ----
+# Build output, caches and OS files
 __pycache__/
 *.py[cod]
 .venv/
@@ -30,3 +30,8 @@ dist/
 build/
 .DS_Store
 _backup/
+
+# Private working notes: query audits, design reviews and anything under docs/private/
+docs/private/
+docs/query-*.md
+.impeccable/

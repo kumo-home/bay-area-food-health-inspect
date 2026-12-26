@@ -1,17 +1,10 @@
 #!/usr/bin/env python3
-"""例子：用 skill 的命令行（health_lookup.py lookup）批量查 timeline_restaurants.py 产出的餐厅。
+"""Query restaurants exported by timeline_restaurants.py using the skill CLI and write CSV and Markdown reports.
+Skip Contra Costa and rows without a city. Record the reason for each skipped row.
 
-每家店调用一次：
-  python3 skills/restaurant-health-inspection/scripts/health_lookup.py lookup \\
-      --name <店名> --city <城市> --address <街道地址> --max-facilities 3 --history 5
-然后把结果汇总成一张表（CSV + Markdown）。只用标准库，不需要装任何东西。
-
-批量查询跳过缺少城市的行和 Contra Costa 的店，原因写入汇总表。
-
-用法：
+  python3 skills/restaurant-health-inspection/scripts/health_lookup.py lookup --name NAME --city CITY --address STREET --max-facilities 3 --history 5
   python3 tools/timeline-restaurants/query_with_skill.py data/timeline_restaurants.csv --limit 5
-  python3 tools/timeline-restaurants/query_with_skill.py data/timeline_restaurants.csv \\
-      --out data/health_summary_skill
+  python3 tools/timeline-restaurants/query_with_skill.py data/timeline_restaurants.csv --out data/health_summary_skill
 """
 
 from __future__ import annotations

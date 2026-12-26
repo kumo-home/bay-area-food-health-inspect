@@ -89,6 +89,34 @@ def http_post_form_json(url: str, form: dict, timeout: float) -> object:
         raise SourceError("Official data returned invalid JSON.") from exc
 
 
+def _read(request: Request, timeout: float) -> bytes:
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            payload = response.read(MAX_RESPONSE_BYTES + 1)
+    except HTTPError as exc:
+        raise SourceError(f"Official data request failed (HTTP {exc.code}).") from exc
+    except (URLError, TimeoutError, OSError) as exc:
+        raise SourceError(f"Official data could not be reached: {exc}") from exc
+    if len(payload) > MAX_RESPONSE_BYTES:
+        raise SourceError("Official data response exceeded the size limit.")
+    return payload
+
+
+def http_post_json(url: str, body: dict, timeout: float) -> object:
+    """POST a JSON body and parse the JSON reply."""
+    payload = _read(Request(url, data=json.dumps(body).encode(), headers={
+        "Accept": "application/json", "Content-Type": "application/json", "User-Agent": USER_AGENT}), timeout)
+    try:
+        return json.loads(payload)
+    except ValueError as exc:
+        raise SourceError("Official data returned invalid JSON.") from exc
+
+
+def http_get_text(url: str, timeout: float) -> str:
+    """GET an HTML page."""
+    return _read(Request(url, headers={"Accept": "text/html", "User-Agent": USER_AGENT}), timeout).decode("utf-8", "replace")
+
+
 class CachedFetcher:
     """GET (or form-POST) JSON with a small SQLite cache; falls back to a stale copy if the
     source is down. For POSTs pass `form` and a stable `cache_key` (the form may carry
@@ -108,6 +136,17 @@ class CachedFetcher:
             "(url TEXT PRIMARY KEY, payload TEXT NOT NULL, retrieved_at REAL NOT NULL)"
         )
         return db
+
+    def store(self, key: str, payload, retrieved_at: float, warnings: list[str]) -> None:
+        """Cache a response at its original fetch time, including embedded details."""
+        try:
+            with closing(self._db()) as db, db:
+                db.execute(
+                    "INSERT OR REPLACE INTO responses VALUES (?, ?, ?)",
+                    (key, json.dumps(payload, ensure_ascii=False), retrieved_at),
+                )
+        except (sqlite3.Error, OSError):
+            warnings.append("Could not save the response to the local cache.")
 
     def get(self, url: str, label: str, form: dict | None = None, cache_key: str | None = None,
             loader=None) -> tuple[object, dict, list[str]]:
@@ -151,14 +190,7 @@ class CachedFetcher:
                 )
             else:
                 retrieved_at, status = self.clock(), "live"
-                try:
-                    with closing(self._db()) as db, db:
-                        db.execute(
-                            "INSERT OR REPLACE INTO responses VALUES (?, ?, ?)",
-                            (key, json.dumps(payload, ensure_ascii=False), retrieved_at),
-                        )
-                except (sqlite3.Error, OSError):
-                    warnings.append("Could not save the response to the local cache.")
+                self.store(key, payload, retrieved_at, warnings)
         source = {
             "dataset": label,
             "url": url,

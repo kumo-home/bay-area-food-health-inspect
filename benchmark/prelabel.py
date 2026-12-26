@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Step 2 (需联网): 对 data/benchmark/places.csv 跑预标注并自动分桶，生成人工/LLM复核队列。
+"""Group preliminary matches from data/benchmark/places.csv for human or model review. Requires network access.
 
-对每家已支持县的餐厅，调用 health_lookup.py 的 search 接口分别尝试：
+For each restaurant in supported counties, call the search interface in health_lookup.py with:
   1) name + address + city
-  2) address + city (纯地址兜底)
-  3) name + city (纯店名兜底)
+  2) address + city (address only)
+  3) name + city (name only)
 
-然后自动分桶：
-  - AUTO_HIGH: 唯一强匹配（门牌号一致且店名重合度高），默认免复核
-  - NEEDS_REVIEW_AMBIGUOUS: 多个候选（如商场同门牌多店、同名多分店）-> 需 LLM/人工复核
-  - NEEDS_REVIEW_MISMATCH: 未命中或重合度低（注册名不同/歇业/超出2年窗口）-> 需 LLM/人工复核
-  - UNSUPPORTED: 未支持县（如 Napa/Capitola）或按规则跳过的 Contra Costa
+Auto-bucket results into:
+  - AUTO_HIGH: Strong match (same street number and high name overlap) → default skip review
+  - NEEDS_REVIEW_AMBIGUOUS: Multiple candidates (e.g., multiple shops at same mall address, multiple branches with same name) → requires LLM/human review
+  - NEEDS_REVIEW_MISMATCH: No match or low overlap (different registered name, closed, or >2-year window) → requires LLM/human review
+  - UNSUPPORTED: County not supported (e.g., Napa, Capitola) or skipped per rules (Contra Costa)
 
-注意：遵循 SKILL.md 规则，默认跳过 contra_costa 批量查询（如确需单条核实可传 --include-contra-costa）。
-结果支持断点续跑（缓存到 data/benchmark/prelabel_raw.json）。
+Note: Follow SKILL.md rules; default to skip Contra Costa bulk queries. Use --include-contra-costa to review individual cases.
+Supports resume from interruption (caches to data/benchmark/prelabel_raw.json).
 
-用法:
+Usage:
   python3 benchmark/prelabel.py
-  python3 benchmark/prelabel.py --limit 10          # 先试跑 10 家
-  python3 benchmark/prelabel.py --delay 0.3         # 调整请求间隔（秒）
+  python3 benchmark/prelabel.py --limit 10          # Test with 10 restaurants
+  python3 benchmark/prelabel.py --delay 0.3         # Adjust request interval (seconds)
 """
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ def run_probes(adapter, place: dict, delay: float) -> dict:
 
 
 def classify(place: dict, probes: dict) -> dict:
-    # 合并去重所有候选
+    # Merge and deduplicate candidates.
     by_id: dict[str, dict] = {}
     hit_sources: dict[str, list[str]] = collections.defaultdict(list)
     for label, p in probes.items():
@@ -162,7 +162,7 @@ def classify(place: dict, probes: dict) -> dict:
             "top_candidates": scored[:8],
         }
 
-    # 仅有 1 个候选但门牌号不一致或名称重合度低
+    # One candidate, but the house number differs or the name barely overlaps.
     return {
         "bucket": "NEEDS_REVIEW_MISMATCH",
         "review_needed": "yes",

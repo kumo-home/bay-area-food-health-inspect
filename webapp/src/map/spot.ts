@@ -2,20 +2,21 @@ import { Marker, type Map as MapLibre } from 'maplibre-gl';
 
 export interface LngLat { lng: number; lat: number }
 interface Handlers {
-  /** 正在拖，位置还没定 */
+  /** Dragging, position not set yet */
   move(at: LngLat): void;
-  /** 松手了，或者按方向键停下来了 */
+  /** Let go, or press direction keys to stop */
   drop(at: LngLat): void;
 }
 
-// 图钉用正文的黑白色，彩色只留给检查结果
+// Use black and white for pin bodies; reserve colors for inspection results.
 const SHAPE = '<svg width="32" height="42" viewBox="0 0 32 42" aria-hidden="true"><path d="M16 40.5C11 32 3 25.5 3 15.5a13 13 0 0 1 26 0C29 25.5 21 32 16 40.5Z" fill="var(--ink)" stroke="var(--surface)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="16" cy="15.5" r="4.5" fill="var(--surface)"/></svg>';
-/** 手指会盖住针尖，拖动时把图钉往上抬这么多 */
+/** Your finger covers the needle tip; when dragging, lift the pin up by this much */
 const LIFT = 36;
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /**
- * 代表所选地点的图钉。没有用 Marker 自带的拖动：鼠标在面板上松开时它收不到，图钉会一直粘在鼠标上。
+ * Pin representing the selected location. No drag handling from Marker: it doesn't receive events
+ * when mouse is released on the panel, and the pin stays stuck to the mouse.
  */
 export class Spot {
   readonly el = document.createElement('div');
@@ -25,7 +26,7 @@ export class Spot {
   private timer = 0;
   private stopDrag: (() => void) | null = null;
 
-  /** room 是没有被面板挡住的范围：左、上、右、下（像素） */
+  /** room is the area not obscured by the panel: left, top, right, bottom (in pixels) */
   constructor(private map: MapLibre, private room: () => [number, number, number, number], private on: Handlers) {
     const el = this.el;
     el.className = 'spot';
@@ -33,7 +34,7 @@ export class Spot {
     el.setAttribute('role', 'button');
     el.innerHTML = SHAPE;
     this.marker = new Marker({ element: el, anchor: 'bottom' });
-    // 按在图钉上时，地图不能跟着动，也不能当成点了地图
+    // When pinning, the map doesn't move and isn't considered a map click.
     for (const type of ['mousedown', 'touchstart', 'click', 'dblclick']) el.addEventListener(type, (e) => e.stopPropagation());
     el.addEventListener('pointerdown', (e) => this.grab(e));
     el.addEventListener('keydown', (e) => this.key(e));
@@ -54,7 +55,7 @@ export class Spot {
     this.shown = !!at;
   }
 
-  /** 地点从别处变了，或者地图要关了：手上的拖动和还没生效的按键都作废 */
+  /** Location changed from elsewhere, or map is closed: drag and pending button actions are invalid */
   cancel() {
     this.stopDrag?.();
     clearTimeout(this.timer);
@@ -62,7 +63,7 @@ export class Spot {
 
   private to(x: number, y: number) {
     const [left, top, right, bottom] = this.room();
-    // 不让针尖钻到面板或抽屉下面，不然就拿不回来了
+    // Don't let the needle poke below the panel or drawer, or you'll never get it back.
     const { lng, lat } = this.map.unproject([Math.max(left, Math.min(right, x)), Math.max(top, Math.min(bottom, y))]);
     this.at = { lng, lat };
     this.marker.setLngLat(this.at);
@@ -82,7 +83,7 @@ export class Spot {
       const dx = m.clientX - e.clientX;
       const dy = m.clientY - e.clientY;
       const far = Math.hypot(dx, dy);
-      if (!moved && far < 4) return; // 只是点了一下
+      if (!moved && far < 4) return; // Just clicked
       moved = true;
       el.dataset.held = '';
       this.to(tip.x + dx, tip.y + dy - (e.pointerType === 'mouse' ? 0 : Math.min(LIFT, far)));
@@ -102,7 +103,7 @@ export class Spot {
       }
     };
     const up = (u: PointerEvent) => { if (u.pointerId === e.pointerId) finish(true); };
-    // 来电话、切走应用之类：放回原处
+    // Call in, swipe away: put back where it belongs
     const lost = (u: PointerEvent) => { if (u.pointerId === e.pointerId) finish(false); };
     this.stopDrag = () => finish(false);
     el.addEventListener('pointermove', move);
@@ -120,7 +121,7 @@ export class Spot {
     const size = e.shiftKey ? 60 : 12;
     const p = this.map.project(this.at);
     this.to(p.x + step[0] * size, p.y + step[1] * size);
-    // 连着按时不必每一下都重算名单
+    // Connect and update automatically—no need to recalculate lists every time.
     this.timer = window.setTimeout(() => this.on.drop(this.at), 500);
   }
 }

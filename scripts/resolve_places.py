@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""用 Google Places API (New) 把 candidates.csv 里的 placeID 转成店名、地址和地点类型，再筛出餐饮类地点。
+"""Resolve candidates.csv place IDs with Places API (New) and keep food businesses.
 
-需要设置环境变量 GOOGLE_MAPS_API_KEY（在 GCP 项目里启用 "Places API (New)"）。
-查询结果会缓存到 data/places_cache.json，重复运行不会重复计费。
+Set GOOGLE_MAPS_API_KEY and enable Places API (New). Reuse data/places_cache.json.
+Write restaurants.csv and places_resolved.csv under data/.
 
-用法：
-  export GOOGLE_MAPS_API_KEY=...
-  python3 scripts/resolve_places.py --dry-run        # 只看要查多少个，不调用接口
-  python3 scripts/resolve_places.py --limit 10       # 先试 10 个
-  python3 scripts/resolve_places.py                  # 全量查询
-输出：data/restaurants.csv（餐饮类地点）、data/places_resolved.csv（所有候选地点及其类型）
+  python3 scripts/resolve_places.py --dry-run
+  python3 scripts/resolve_places.py --limit 10
+  python3 scripts/resolve_places.py
 """
 from __future__ import annotations
 
@@ -25,7 +22,7 @@ from pathlib import Path
 
 FIELDS = "id,displayName,formattedAddress,location,types,primaryType,primaryTypeDisplayName,businessStatus"
 
-# 地点类型包含以下任意一个，就算餐饮类。完整类型列表见：
+# Food-related place types. See the full list below.
 # https://developers.google.com/maps/documentation/places/web-service/place-types
 FOOD_TYPES = {
     "restaurant", "food", "meal_takeaway", "meal_delivery", "cafe", "bakery", "bar",
@@ -38,7 +35,7 @@ FOOD_TYPES = {
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:
-    """从 .env 读取环境变量（不覆盖已存在的环境变量，仅用标准库）。"""
+    """Load .env with the standard library and preserve existing environment variables."""
     if not path.exists():
         return
     for line in path.read_text().splitlines():
@@ -59,12 +56,12 @@ def fetch_place(pid: str, key: str, lang: str) -> dict:
             return json.load(r)
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="replace")
-        # placeID 过期或失效时，接口会返回 404 NOT_FOUND
+        # Expired or invalid place IDs can return 404 NOT_FOUND.
         return {"_error": e.code, "_body": body[:500]}
 
 
 def is_food(place: dict) -> bool:
-    """优先看 primaryType：商场、超市、药店等的 types 里也常带 "food"，不能只看 types。"""
+    """Prefer primaryType. Malls, supermarkets and pharmacies may also list food."""
     pt = place.get("primaryType", "")
     if pt:
         return pt in FOOD_TYPES or pt.endswith("_restaurant")

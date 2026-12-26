@@ -12,7 +12,7 @@ export interface Zip {
 }
 export type Zips = ReadonlyMap<string, Zip>;
 
-/** 邮编的分界常常是马路中线。线外这么多米以内也算，路两边的店就都在 */
+/** Include a buffer along ZIP boundaries so restaurants on both sides of a street are visible. */
 const EDGE_M = 50;
 const M_PER_DEG = 111_320;
 
@@ -38,7 +38,7 @@ export const noZip = (missing: string[]) => t(`没有 ${missing.join('、')} 的
 
 let loading: Promise<Zips> | null = null;
 
-/** 边界文件约 90 KB，用到邮编时才加载 */
+/** Boundary file is about 90 KB and loads only when using ZIP codes */
 export function loadZips(): Promise<Zips> {
   loading ??= fetch(url).then((r) => {
     if (!r.ok) throw new Error(String(r.status));
@@ -48,7 +48,7 @@ export function loadZips(): Promise<Zips> {
   return loading;
 }
 
-/** 在边界里，或者离边界不超过 EDGE_M 米 */
+/** Within the boundary or within EDGE_M meters of the boundary */
 export function inZip(zip: Zip, lng: number, lat: number): boolean {
   const kx = M_PER_DEG * Math.cos((lat * Math.PI) / 180);
   const [w, s, e, n] = zip.box;
@@ -71,7 +71,8 @@ export function inZip(zip: Zip, lng: number, lat: number): boolean {
   return inside;
 }
 
-/** 没有坐标的店看官方邮编，没有就看地址末尾的；门牌号也可能是五位数，所以只认州名后面的 */
+/** Prefer the official ZIP when coordinates are missing. Only accept a fallback ZIP after the state to
+ * avoid mistaking a street number for it. */
 const written = (address: string) => /\bCA,?\s+(\d{5})\b/.exec(address)?.[1];
 
 export function filterByZip<T extends { lng: number | null; lat: number | null; where: string; zip?: string }>(places: T[], picked: string[], zips: Zips): T[] {
@@ -81,7 +82,7 @@ export function filterByZip<T extends { lng: number | null; lat: number | null; 
     : picked.includes(p.zip || written(p.where) || '')));
 }
 
-/** 从输入里取出完整的五位邮编，剩下没打完的留在框里 */
+/** Extract a complete five-digit ZIP code; keep any incomplete ones in the input field */
 export function takeZips(text: string): { found: string[]; rest: string } {
   const found = text.match(/(?<!\d)\d{5}(?!\d)/g) ?? [];
   return { found: [...new Set(found)], rest: found.length ? '' : text.replace(/[^\d\s,，、]/g, '').slice(0, 5) };

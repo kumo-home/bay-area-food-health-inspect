@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""一次查询能不能认对店：对每家真值店调用一次 service.find（skill 和 MCP 实际走的入口），联网。
+"""Measure one live service.find call per labeled restaurant, skipping Contra Costa.
 
-和 eval_retrieval.py 不同，这里不拼三次检索，也不用评测专用匹配器，量的是产品自己给出的答案：
-  first    match_level=confirmed，第一名就是正确的店
-  listed   confirmed，但正确的店排在后面
-  offered  没有认定，正确的店在候选里
-  missed   没有认定，候选里也没有
-  WRONG    认定了，却不是正确的店（最危险）
-Contra Costa 一律跳过。
+Use the same matching path as the skill and both MCP servers.
+  first    The first confirmed candidate is correct.
+  listed   The correct facility appears later among confirmed matches.
+  offered  The correct facility appears among unconfirmed candidates.
+  missed   No confirmed match and the correct facility is absent.
+  WRONG    The query confirmed the wrong facility.
 
-用法: python3 benchmark/eval_find.py [--county santa_clara]
+Run python3 benchmark/eval_find.py [--county santa_clara]
 """
 from __future__ import annotations
 

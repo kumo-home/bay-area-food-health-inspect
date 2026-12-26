@@ -21,12 +21,13 @@ export function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
     setValue(v);
     try {
       localStorage.setItem(key, JSON.stringify(v));
-    } catch { /* 隐私模式下存不了也不影响使用 */ }
+    } catch { /* Can't save in private mode, but usage is unaffected. */ }
   }, [key]);
   return [value, set];
 }
 
-/** App 最先调用，之后这次渲染里的 t() 都用新语言。chosen 为 null 时跟随浏览器 */
+/** App calls first, then all t() calls in this render use the new language. If chosen is null, follow
+ * browser language. */
 export function useLang(): { lang: Lang; chosen: Lang | null; choose(l: Lang | null): void } {
   const [chosen, choose] = useStored<Lang | null>('lang', null);
   const l = chosen ?? browserLang(navigator.languages);
@@ -46,7 +47,7 @@ export function useMedia(query: string): boolean {
   return on;
 }
 
-/** 窗口大小变了就重新渲染 */
+/** Resize window → re-render */
 export function useWindowSize(): void {
   useSyncExternalStore((changed) => {
     addEventListener('resize', changed);
@@ -55,27 +56,28 @@ export function useWindowSize(): void {
 }
 
 const HOUR = 60 * 60 * 1000;
-/** 名单多久算过期，和服务器快照的有效期一致（server.py、cloud.py） */
+/** List expiry matches server snapshot validity (server.py, cloud.py) */
 const listLife = (all: boolean) => (all ? (HOSTED ? 6 : 24) : 1) * HOUR;
-/** CDN 会先给过期的名单，里面的 stale 是存进去那一刻的，所以按保存时间再判断一次 */
+/** CDN sends expired lists first; 'stale' is when it's stored, so verify again by save time */
 export const isStale = (r: Pick<RecentResponse, 'stale' | 'saved_at'>, all: boolean, now = Date.now()) => r.stale || (HOSTED && r.saved_at !== null && now - r.saved_at * 1000 > listLife(all));
 
-/** 每个县各自加载：先拿快照马上显示，过期的再在后台换成新的。all：全部历史，用到时才取。
- *  页面开着放很久再切回来时，在后台重取，旧名单先留着 */
+/** Each county loads independently: show snapshot immediately, replace expired ones in background. All:
+ * full history, fetched only when needed. When page is open for a long time and then returned, refresh
+ * in background; keep old list until updated. */
 export function useRecent(counties: County[], all = false) {
-  /** 每个县最近一次开始加载的时间 */
+  /** Last load time for each county */
   const started = useRef(new Map<string, number>());
   const [state, setState] = useState<Record<string, RecentState>>({});
   const load = useCallback(async (id: string, quiet = false) => {
     const at = Date.now();
     started.current.set(id, at);
-    // 又开始了新的一次，旧的结果就不要了
+    // Start over, discard old results.
     const put = (s: RecentState) => { if (started.current.get(id) === at) setState((old) => ({ ...old, [id]: s })); };
     if (!quiet) put({ phase: 'loading' });
     let shown = quiet;
     try {
       const first = await getRecent(id, false, all);
-      // 旧版服务不认识 all，会把最近 90 天当成全部返回
+      // Old service doesn't recognize 'all'; it returns only the last 90 days.
       if (all && !first.all) return put({ phase: 'error', outdated: true });
       if (first.status !== 'ok') {
         if (quiet) throw new Error(first.status);
@@ -110,7 +112,7 @@ export function useRecent(counties: County[], all = false) {
   return { state, retry };
 }
 
-/** 一次查几个店名。分批才有进度，中途断了也不用从头来 */
+/** Check multiple restaurants at once. Batch processing shows progress; if interrupted, no need to restart. */
 const NAME_BATCH = 25;
 
 export function useMine() {
@@ -118,35 +120,36 @@ export function useMine() {
   const [results, setResults] = useState<ReadonlyMap<string, Lookup>>(new Map());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const run = useRef<AbortController | null>(null);
-  /** 正在单独查的店 */
+  /** Checking a restaurant individually */
   const [asking, setAsking] = useState<ReadonlySet<string>>(new Set());
-  /** 刚导入的停留和查到的店名，只在内存里 */
+  /** Recent visits and restaurant names imported are only in memory. */
   const stays = useRef<Stay[]>([]);
   const names = useRef(new Map<string, PlaceName>());
   const outside = useRef(0);
   const [naming, setNaming] = useState<{ done: number; total: number } | null>(null);
   const namingRun = useRef<AbortController | null>(null);
-  /** 用户选的店，记在这个浏览器里，下次导入接着用 */
+  /** The restaurant user picks, saved in browser, reused on next import. */
   const [stored, save] = useStored<unknown>('matches', null);
   const choices = useMemo(() => readChoices(stored), [stored]);
   const latest = useRef(choices);
   latest.current = choices;
 
-  /** 停留、店名或选择变了，重新拼出去过的店 */
+  /** Whenever stay, restaurant name, or selection changes, regenerate the list of visited restaurants. */
   const rebuild = useCallback(() => setImported(withChoices(stays.current, names.current, latest.current)), []);
   const setChoices = useCallback((next: Choices) => {
     latest.current = next;
     save(Object.keys(next).length ? next : null);
     if (stays.current.length) rebuild();
   }, [save, rebuild]);
-  /** 现在有几家去过的店。刚查完时 imported 还没更新，所以另外算 */
+  /** Several restaurants have been visited. The imported data hasn't been updated yet, so we'll count
+   * those separately. */
   const found = () => withChoices(stays.current, names.current, latest.current).places.length;
-  /** 空的是“不是餐厅”，null 是改回还没确认 */
+  /** Empty means 'not a restaurant'; null means pending confirmation. */
   const decide = useCallback((id: string, shops: Chosen[] | null) => {
     const { [id]: _, ...rest } = latest.current;
     setChoices(shops ? { ...rest, [id]: shops } : rest);
   }, [setChoices]);
-  /** 一次记下好几个，已经选过或忽略的不动 */
+  /** Mark multiple at once; don't toggle already selected or ignored ones. */
   const decideAll = useCallback((more: Choices) => setChoices({ ...more, ...latest.current }), [setChoices]);
   const forget = useCallback(() => setChoices({}), [setChoices]);
 
@@ -160,7 +163,7 @@ export function useMine() {
     setProgress(null);
   }, []);
 
-  /** 导入了一份时间线，或几个收藏列表。away：收藏里不在湾区的有几个 */
+  /** Imported a timeline or several saved lists. away: a few in the lists are outside the Bay Area. */
   const take = useCallback((found: Stay[], away = 0) => {
     stop();
     stopNaming();
@@ -168,7 +171,7 @@ export function useMine() {
     outside.current = away;
     rebuild();
   }, [stop, stopNaming, rebuild]);
-  /** 服务器整理好的餐厅表，已经有店名 */
+  /** Server-processed restaurant list with restaurant names already included */
   const show = useCallback((r: ImportResult) => {
     stop();
     stopNaming();
@@ -176,7 +179,8 @@ export function useMine() {
     setImported(r);
   }, [stop, stopNaming]);
 
-  /** 分批问 Google，查到一批就先列出一批。key：访客自己填的，浏览器直接问；没有就用本机 .env 里的。返回没查完的原因；中途停下或重新导入返回 null */
+  /** Query Google in batches; list results as they come in. Key: from visitor input (browser prompt); if
+   * missing, use local .env. Return reason if query incomplete; return null if paused or re-imported. */
   const nameAll = useCallback(async (key = ''): Promise<string | null> => {
     namingRun.current?.abort();
     namingRun.current = new AbortController();
@@ -213,12 +217,12 @@ export function useMine() {
     let done = 0;
     let pending = new Map<string, Lookup>();
     setProgress({ done, total });
-    // 结果攒一小会儿再一起画，列表和地图不会一家一家地闪
+    // Batch results for a short time before rendering; list and map won't flash one by one.
     const flush = () => {
       if (signal.aborted || !pending.size) return;
       const batch = pending;
       pending = new Map();
-      // 这期间单独查到的不要被盖掉
+      // Don't mask individual findings during this period.
       setResults((old) => new Map([...old, ...[...batch].filter(([key]) => needsLookup(old.get(key)))]));
       setProgress({ done, total });
     };
@@ -237,7 +241,7 @@ export function useMine() {
     if (!signal.aborted) setProgress(null);
   }, [results]);
 
-  /** 在明细里单独查一家 */
+  /** Search for a single restaurant in detail view */
   const lookupOne = useCallback(async (key: string) => {
     const p = imported?.places.find((x) => x.key === key);
     if (!p) return;
@@ -255,13 +259,13 @@ export function useMine() {
     const p = imported?.places.find((x) => x.key === key);
     if (!p) return;
     const r = await lookupPlace(p, { id, one: true });
-    // 地图数据里的店，记住选定的是哪条登记，下次不用再选
+    // Remember which registration the user selected for this map entry.
     const held = Object.entries(latest.current).filter(([, shops]) => shops.some((s) => !s.id && shopKey(s) === key));
     if (held.length) setChoices({ ...latest.current, ...Object.fromEntries(held.map(([place, shops]) => [place, shops.map((s) => (shopKey(s) === key ? { ...s, reg: id } : s))])) });
     setResults((old) => new Map(old).set(key, r));
   }, [imported, setChoices]);
 
-  /** 导入的是收藏列表，不是时间线。没有去过几次、什么时候去的 */
+  /** Importing favorite list, not timeline. No visits, or when they occurred. */
   const saved = stays.current.some((s) => s.saved !== undefined);
   return { stays, saved, away: outside.current, names, choices, decide, decideAll, forget, restore: setChoices, found, take, naming, nameAll, stopNaming, imported, results, progress, show, stop, lookupAll, lookupOne, asking, choose };
 }

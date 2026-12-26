@@ -1,4 +1,4 @@
-"""按店名和地址找店的离线测试，全部用合成数据。"""
+"""Offline test for finding restaurants by name and address, using synthetic data."""
 
 import sys
 import unittest
@@ -38,7 +38,7 @@ class StreetTests(unittest.TestCase):
 
 
 class Table:
-    """假的 Santa Clara 门店表"""
+    """Fake Santa Clara store table"""
     ROWS = [("PR1", "HAI DI LAO", "19409 STEVENS CREEK BL", "CUPERTINO"), ("PR2", "7 LEAVES CAFE", "11111 N WOLFE RD", "CUPERTINO"),
             ("PR3", "MC DONALD'S-1060", "1060 RENGSTORFF AV", "MOUNTAIN VIEW"), ("PR4", "TASTE OF FREMONT", "7 MAIN ST", "SAN JOSE")]
 
@@ -94,7 +94,7 @@ class FindTests(unittest.TestCase):
         self.assertEqual(self.names("Haidilao Hot Pot"), (["HAI DI LAO"], True))
         self.assertEqual(self.names("Taste of Fremont"), (["TASTE OF FREMONT"], False))
         self.assertEqual(self.names("no such place"), ([], False))
-        self.assertEqual(self.names("Fremont Yacht Club"), ([], False))  # 城市名相同不算相近
+        self.assertEqual(self.names("Fremont Yacht Club"), ([], False))  # Same city name doesn't count as similar
 
     def test_name_starting_with_a_number(self):
         self.assertEqual(self.names("7 Leaves"), (["7 LEAVES CAFE"], False))

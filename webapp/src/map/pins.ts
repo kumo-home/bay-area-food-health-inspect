@@ -1,12 +1,13 @@
 import { cardAt, cardKinds, CARDS, EVENT_ICONS, fanAngle, fanPivot } from '../lib/events';
 import type { EventType, Kind, Place } from '../lib/types';
+import type { Spot } from './landmarks';
 
 export const COLOR: Record<Kind, string> = { closure: '#cf3a2f', conditional_pass: '#f4bb24', pass: '#1b7d4b', unknown: '#616c77' };
 const INK: Record<Kind, string> = { closure: '#fff', conditional_pass: '#2b2100', pass: '#fff', unknown: '#fff' };
 const RATIO = 2;
 const FONT = '"Instrument Sans Variable", system-ui, sans-serif';
 
-/** frame 是卡片展开到第几格，只有事件视图用 */
+/** "frame" is the card expansion index; used only in event view */
 export const pinId = (p: Place, frame = 0) => (p.event ? ['cards', cardKinds(p.event), p.passedOn ? 1 : 0, p.event.types.slice(0, CARDS), frame] : ['pin', p.kind, p.badge, p.passedOn ? 1 : 0, p.past ? 1 : 0, p.guess ? 1 : 0]).join('|');
 
 function canvas(w: number, h: number) {
@@ -20,7 +21,7 @@ function canvas(w: number, h: number) {
 
 const read = (g: CanvasRenderingContext2D) => g.getImageData(0, 0, g.canvas.width, g.canvas.height);
 
-/** 颜色之外还用形状和符号区分：关停是方块 ✕，黄牌是 !，通过是 ✓ */
+/** Beyond color, differentiate by shape and symbol: shutdown is □ ✕, yellow placard is !, pass is ✓ */
 function drawPin(kind: Kind, badge: string, done: boolean, past: boolean, guess: boolean): ImageData {
   const h = 26;
   const w = badge.length > 2 ? 18 + badge.length * 6 : h;
@@ -45,7 +46,7 @@ function drawPin(kind: Kind, badge: string, done: boolean, past: boolean, guess:
   }
   box(done || past ? -3 : -1, r);
   g.fillStyle = guess ? '#fff' : COLOR[kind];
-  // 之后已通过的店：底色变淡，外圈是绿的
+  // Passed restaurants: lighter background, outer ring green
   if (done) g.globalAlpha = 0.38;
   g.fill();
   g.globalAlpha = 1;
@@ -91,17 +92,19 @@ function drawGlyph(g: CanvasRenderingContext2D, kind: Kind, cx: number, cy: numb
   g.stroke();
 }
 
-/** 展开动画分几格画。每格是一张图，画过的留着 */
+/** Animate expansion in chunks. Each chunk is a single image. Keep drawn images. */
 export const FRAMES = 14;
 export const CARD = 28;
 
-/** 事件视图的图标：一类问题一张卡片，像手里的牌一样展开。每张用查到它那次的牌色。历史事件半透明、虚线边。和 ui.tsx 里的 Cards 一样。
- *  画布以最前面那张没转时的中心为中心，所以展开时图标不会移位 */
+/** Icon in event view: one card per issue type, like a placard unfolded. Each card uses the color from
+ * the inspection that found it. Historical events are semi-transparent with dashed borders. Matches
+ * Cards in ui.tsx. Canvas centers on the center of the frontmost issue (not rotated), so icons don't
+ * shift when expanded. */
 function drawCards(kinds: Kind[], done: boolean, types: EventType[], open: number): ImageData {
   const n = types.length;
   const drop = CARD * fanPivot(open);
   const angles = types.map((_, back) => (fanAngle(back, n, open) * Math.PI) / 180);
-  // 四个角转完以后离中心最远多少
+  // After rotating to all four corners, how far can any corner be from the center?
   const half = CARD / 2;
   let w = 0;
   let h = 0;
@@ -109,7 +112,7 @@ function drawCards(kinds: Kind[], done: boolean, types: EventType[], open: numbe
     w = Math.max(w, Math.abs(x * Math.cos(a) - y * Math.sin(a)));
     h = Math.max(h, Math.abs(x * Math.sin(a) + y * Math.cos(a) + drop));
   }
-  const pad = 3; // 图标下面有字，留白小一点，字才能靠近
+  const pad = 3; // Less whitespace below icons so text appears closer
   w = Math.ceil(w) + pad;
   h = Math.ceil(h) + pad;
   const g = canvas(w * 2, h * 2);
@@ -125,7 +128,7 @@ function drawCards(kinds: Kind[], done: boolean, types: EventType[], open: numbe
     g.rotate(angles[back]!);
     g.translate(0, -drop);
     if (done) {
-      // 后面的卡片不透过来，不然符号会叠在一起
+      // Don't carry over the card details, or the symbols will overlap.
       g.globalCompositeOperation = 'destination-out';
       box(0.8);
       g.fill();
@@ -166,10 +169,11 @@ function drawCards(kinds: Kind[], done: boolean, types: EventType[], open: numbe
   return read(g);
 }
 
-/** 离图标中心 (x, y) 像素的一点是不是在卡片上。图片四周有留白，不能算 */
+/** Is a point one pixel from the icon center (x, y) within the card? There's padding around the image,
+ * so it doesn't count. */
 export const onCards = (p: Place, x: number, y: number, open: number, size: number) => cardAt(x / size / CARD, y / size / CARD, Math.min(CARDS, p.event!.types.length), open) >= 0;
 
-/** 聚合点：外圈按牌色占比分段，中间是家数 */
+/** Aggregate point: outer ring segments by placard color ratio, center shows restaurant count */
 function drawCluster(counts: [Kind, number][], total: number): ImageData {
   const size = total < 10 ? 36 : total < 40 ? 42 : 50;
   const pad = 5;
@@ -202,13 +206,35 @@ function drawCluster(counts: [Kind, number][], total: number): ImageData {
   return read(g);
 }
 
-/** 高速路牌：外形照美国的习惯，颜色压低，不用红和绿 */
+/** Expressway placard: follow U.S. convention, subdued colors, no red or green */
 const SHIELD = {
   light: { fill: '#ffffff', edge: '#8c98a3', ink: '#46515b', interstate: '#5b7590', interstateInk: '#ffffff' },
   dark: { fill: '#333d46', edge: '#74818d', ink: '#d5dce2', interstate: '#3d5670', interstateInk: '#e8eef4' },
 };
-const SPOT = { light: '#5f7488', dark: '#8facc7' };
-const PLANE = 'M12.868 2.504l3.712 6.496h3.42a3 3 0 0 1 0 6h-3.42l-3.712 6.496a1 1 0 0 1 -.868 .504h-3a1 1 0 0 1 -.962 -1.275l1.636 -5.725h-2.26l-1.707 1.707a1 1 0 0 1 -.707 .293h-3a1 1 0 0 1 -.894 -1.447l1.776 -3.553l-1.776 -3.553a1 1 0 0 1 .894 -1.447h3a1 1 0 0 1 .707 .293l1.707 1.707h2.26l-1.636 -5.725a1 1 0 0 1 .962 -1.275h3a1 1 0 0 1 .868 .504';
+const SPOT = { light: { ink: '#5f7488', halo: '#f7f8f7' }, dark: { ink: '#8facc7', halo: '#171c21' } };
+/** Landmark icons for the base map on a 24 x 24 grid. Most shapes are from Tabler. */
+const SPOTS: Record<Spot | 'plane', { fill: string; line?: string }> = {
+  plane: { fill: 'M12.868 2.504l3.712 6.496h3.42a3 3 0 0 1 0 6h-3.42l-3.712 6.496a1 1 0 0 1 -.868 .504h-3a1 1 0 0 1 -.962 -1.275l1.636 -5.725h-2.26l-1.707 1.707a1 1 0 0 1 -.707 .293h-3a1 1 0 0 1 -.894 -1.447l1.776 -3.553l-1.776 -3.553a1 1 0 0 1 .894 -1.447h3a1 1 0 0 1 .707 .293l1.707 1.707h2.26l-1.636 -5.725a1 1 0 0 1 .962 -1.275h3a1 1 0 0 1 .868 .504' },
+  college: { fill: 'M19 13.431v2.569c0 2.398 -3.205 4 -7 4s-7 -1.602 -7 -4v-2.569l5.886 2.354a3 3 0 0 0 2.011 .078l.217 -.078zm2 -2.955l-8.629 3.452a1 1 0 0 1 -.742 0l-10 -4c-.839 -.335 -.839 -1.521 0 -1.856l10 -4a1 1 0 0 1 .245 -.064l.126 -.008l.126 .008a1 1 0 0 1 .245 .064l10.032 4.013l.108 .055l.099 .068l.088 .076l.075 .082l.035 .044l.073 .115l.052 .115l.034 .102l.025 .135l.006 .058l.002 6.065a1 1 0 0 1 -2 0z' },
+  elementary: { fill: 'M14.200 4.400l5.400 5.400l-10.400 10.400l-7.200 1.800l1.800-7.200zM15.700 2.900a2 2 0 0 1 2.800 0l2.600 2.600a2 2 0 0 1 0 2.800l-.500 .500l-5.400-5.400z' },
+  middle: { fill: 'M8 5.500a4 4 0 0 1 8 0a6 6 0 0 1 3 5.200V20a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-9.300a6 6 0 0 1 3-5.200zM10 4.900h4a2 2 0 0 0-4 0zM7.500 12.500v1.800h3v2h3v-2h3v-1.800z', line: 'M2.600 14v5.500M21.400 14v5.500' },
+  high: { fill: 'M11 1h7v4h-5v2l5 3.5h4V22h-7.500v-5h-5v5H2V10.500h4L11 7zM12 10a1.8 1.8 0 1 0 0 3.600a1.8 1.8 0 1 0 0-3.600z' },
+  school: { fill: 'M3 3h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM6 7v2h12V7zM6 11v2h7v-2z', line: 'M8.500 18l-2 4M15.500 18l2 4' },
+  park: { fill: 'M9.824 16a3 3 0 0 1 -2.743 -3.69a3 3 0 0 1 .304 -4.833a3 3 0 0 1 4.615 -3.707a3 3 0 0 1 4.614 3.707a3 3 0 0 1 .305 4.833a3 3 0 0 1 -2.919 3.695z', line: 'M12 21.5v-7' },
+  sight: { fill: 'M15 3a2 2 0 0 1 1.995 1.85l.005 .15a1 1 0 0 0 .883 .993l.117 .007h1a3 3 0 0 1 2.995 2.824l.005 .176v9a3 3 0 0 1 -2.824 2.995l-.176 .005h-14a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-9a3 3 0 0 1 2.824 -2.995l.176 -.005h1a1 1 0 0 0 1 -1a2 2 0 0 1 1.85 -1.995l.15 -.005h6zm-3 7a3 3 0 0 0 -2.985 2.698l-.011 .152l-.004 .15l.004 .15a3 3 0 1 0 2.996 -3.15z' },
+  museum: { fill: 'M12 2l9.5 4.500v3.500h-19V6.500z', line: 'M3 20.800h18M5.5 11v9M12 11v9M18.5 11v9' },
+  zoo: { fill: 'M12 10c-1.32 0 -1.983 .421 -2.931 1.924l-.244 .398l-.395 .688a50.89 50.89 0 0 0 -.141 .254c-.24 .434 -.571 .753 -1.139 1.142l-.55 .365c-.94 .627 -1.432 1.118 -1.707 1.955c-.124 .338 -.196 .853 -.193 1.28c0 1.687 1.198 2.994 2.8 2.994l.242 -.006c.119 -.006 .234 -.017 .354 -.034l.248 -.043l.132 -.028l.291 -.073l.162 -.045l.57 -.17l.763 -.243l.455 -.136c.53 -.15 .94 -.222 1.283 -.222c.344 0 .753 .073 1.283 .222l.455 .136l.764 .242l.569 .171l.312 .084c.097 .024 .187 .045 .273 .062l.248 .043c.12 .017 .235 .028 .354 .034l.242 .006c1.602 0 2.8 -1.307 2.8 -3c0 -.427 -.073 -.939 -.207 -1.306c-.236 -.724 -.677 -1.223 -1.48 -1.83l-.257 -.19l-.528 -.38c-.642 -.47 -1.003 -.826 -1.253 -1.278l-.27 -.485l-.252 -.432c-1.011 -1.696 -1.618 -2.099 -3.053 -2.099zM19.78 7h-.03c-1.219 .02 -2.35 1.066 -2.908 2.504c-.69 1.775 -.348 3.72 1.075 4.333c.256 .109 .527 .163 .801 .163c1.231 0 2.38 -1.053 2.943 -2.504c.686 -1.774 .34 -3.72 -1.076 -4.332a2.05 2.05 0 0 0 -.804 -.164zM9.025 3c-.112 0 -.185 .002 -.27 .015l-.093 .016c-1.532 .206 -2.397 1.989 -2.108 3.855c.272 1.725 1.462 3.114 2.92 3.114l.187 -.005a1.26 1.26 0 0 0 .084 -.01l.092 -.016c1.533 -.206 2.397 -1.989 2.108 -3.855c-.27 -1.727 -1.46 -3.114 -2.92 -3.114zM14.972 3c-1.459 0 -2.647 1.388 -2.916 3.113c-.29 1.867 .574 3.65 2.174 3.867c.103 .013 .2 .02 .296 .02c1.39 0 2.543 -1.265 2.877 -2.883l.041 -.23c.29 -1.867 -.574 -3.65 -2.174 -3.867a2.154 2.154 0 0 0 -.298 -.02zM4.217 7c-.274 0 -.544 .054 -.797 .161c-1.426 .615 -1.767 2.562 -1.078 4.335c.563 1.451 1.71 2.504 2.941 2.504c.274 0 .544 -.054 .797 -.161c1.426 -.615 1.767 -2.562 1.078 -4.335c-.563 -1.451 -1.71 -2.504 -2.941 -2.504z' },
+  ride: { fill: 'M2.5 8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M9.5 4a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M2.5 16a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 16a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', line: 'M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M8 22l4-10l4 10' },
+  bridge: { fill: 'M6 4h2.5v16H6zM15.5 4H18v16h-2.5z', line: 'M2 16.5h20M2 11.5q3.5-1 5.2-6q4.8 11 9.6 0q1.700 5 5.2 6' },
+  station: { fill: 'M8 2h8a4 4 0 0 1 4 4v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a4 4 0 0 1 4-4zM7 6v4.5h10V6zM8 12.8a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 1 0 0-2.4zM16 12.8a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 1 0 0-2.4z', line: 'M8 19l-2 3M16 19l2 3' },
+  mall: { fill: 'M5 7.5h14l1.5 12a2 2 0 0 1-2 2.5h-13a2 2 0 0 1-2-2.5z', line: 'M8.5 8V6a3.5 3.5 0 0 1 7 0v2' },
+  market: { fill: 'M6 2a1 1 0 0 1 .993 .883l.007 .117v1.068l13.071 .935a1 1 0 0 1 .929 1.024l-.01 .114l-1 7a1 1 0 0 1 -.877 .853l-.113 .006h-12v2h10a3 3 0 1 1 -2.995 3.176l-.005 -.176l.005 -.176c.017 -.288 .074 -.564 .166 -.824h-5.342a3 3 0 1 1 -5.824 1.176l-.005 -.176l.005 -.176a3.002 3.002 0 0 1 1.995 -2.654v-12.17h-1a1 1 0 0 1 -.993 -.883l-.007 -.117a1 1 0 0 1 .883 -.993l.117 -.007h2zm0 16a1 1 0 1 0 0 2a1 1 0 0 0 0 -2m11 0a1 1 0 1 0 0 2a1 1 0 0 0 0 -2' },
+  hospital: { fill: 'M10 2l-.117 .007a1 1 0 0 0 -.883 .993v4h-4a1 1 0 0 0 -1 1v4l.007 .117a1 1 0 0 0 .993 .883h4v8a1 1 0 0 0 1 1h4l.117 -.007a1 1 0 0 0 .883 -.993v-8h4a1 1 0 0 0 1 -1v-4l-.007 -.117a1 1 0 0 0 -.993 -.883h-4v-4a1 1 0 0 0 -1 -1h-4z' },
+  library: { fill: 'M21.5 5.134a1 1 0 0 1 .493 .748l.007 .118v13a1 1 0 0 1 -1.5 .866a8 8 0 0 0 -7.5 -.266v-15.174a10 10 0 0 1 8.5 .708m-10.5 -.707l.001 15.174a8 8 0 0 0 -7.234 .117l-.327 .18l-.103 .044l-.049 .016l-.11 .026l-.061 .01l-.117 .006h-.042l-.11 -.012l-.077 -.014l-.108 -.032l-.126 -.056l-.095 -.056l-.089 -.067l-.06 -.056l-.073 -.082l-.064 -.089l-.022 -.036l-.032 -.06l-.044 -.103l-.016 -.049l-.026 -.11l-.01 -.061l-.004 -.049l-.002 -13.068a1 1 0 0 1 .5 -.866a10 10 0 0 1 8.5 -.707' },
+  hall: { fill: 'M11.2 1h1.6v3a6 6 0 0 1 5.2 6H6a6 6 0 0 1 5.2-6z', line: 'M4 11.5h16M3 20.8h18M6 13v7M10 13v7M14 13v7M18 13v7' },
+  church: { fill: 'M11 1h2v2h2v2h-2v2.2l5 4.300v2.5l3 2V22h-7v-3.5a2 2 0 0 0-4 0V22H3v-6l3-2v-2.5l5-4.300V5H9V3h2z' },
+  stadium: { fill: 'M8 12a4 2.3 0 1 0 8 0a4 2.3 0 1 0-8 0', line: 'M2.5 12a9.5 6.5 0 1 0 19 0a9.5 6.5 0 1 0-19 0' },
+};
 
 function drawShield(theme: 'light' | 'dark', network: string, ref: string): ImageData {
   const c = SHIELD[theme];
@@ -221,7 +247,7 @@ function drawShield(theme: 'light' | 'dark', network: string, ref: string): Imag
   g.beginPath();
   if (county) g.roundRect(0, 0, w, h, 3);
   else if (network === 'us-state') {
-    // 加州州道的铲形
+    // California state highway shield.
     g.moveTo(w / 2, 0);
     g.bezierCurveTo(w * 0.78, h * 0.12, w, h * 0.42, w, h * 0.72);
     g.quadraticCurveTo(w, h, w * 0.8, h);
@@ -250,24 +276,31 @@ function drawShield(theme: 'light' | 'dark', network: string, ref: string): Imag
   return read(g);
 }
 
-function drawSpot(theme: 'light' | 'dark', what: string): ImageData {
-  const g = canvas(16, 16);
-  g.fillStyle = g.strokeStyle = SPOT[theme];
-  if (what === 'plane') {
-    g.translate(8, 8);
-    g.rotate(-Math.PI / 2);
-    g.scale(0.62, 0.62);
-    g.translate(-12, -12);
-    g.fill(new Path2D(PLANE), 'nonzero');
-    return read(g);
+/** Icons whose inner shapes are holes. */
+const CUT = new Set<Spot | 'plane'>(['middle', 'high', 'school', 'station']);
+
+function drawSpot(theme: 'light' | 'dark', what: Spot | 'plane'): ImageData {
+  const { fill, line } = SPOTS[what] ?? SPOTS.sight;
+  const { ink, halo } = SPOT[theme];
+  const g = canvas(20, 20);
+  g.translate(10, 10);
+  if (what === 'plane') g.rotate(-Math.PI / 2);
+  g.scale(0.68, 0.68);
+  g.translate(-12, -12);
+  g.lineCap = g.lineJoin = 'round';
+  // The first pass is a wider outline in the ground color, to lift the icon off roads and buildings.
+  for (const outline of [true, false]) {
+    g.fillStyle = g.strokeStyle = outline ? halo : ink;
+    if (outline) {
+      g.lineWidth = 3.6;
+      g.stroke(new Path2D(fill));
+    }
+    if (line) {
+      g.lineWidth = outline ? 5.6 : 2.2;
+      g.stroke(new Path2D(line));
+    }
+    g.fill(new Path2D(fill), outline || !CUT.has(what) ? 'nonzero' : 'evenodd');
   }
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.ellipse(8, 8, 6.5, 4.5, 0, 0, Math.PI * 2);
-  g.stroke();
-  g.beginPath();
-  g.ellipse(8, 8, 2.6, 1.5, 0, 0, Math.PI * 2);
-  g.fill();
   return read(g);
 }
 
@@ -280,6 +313,6 @@ export function drawImage(id: string): ImageData | null {
     return drawCluster([['closure', red], ['conditional_pass', yellow], ['pass', green], ['unknown', total - red - yellow - green]], total);
   }
   if (type === 'shield') return drawShield(a[0] === 'dark' ? 'dark' : 'light', a[1] ?? '', a[2] ?? '');
-  if (type === 'spot') return drawSpot(a[0] === 'dark' ? 'dark' : 'light', a[1] ?? '');
+  if (type === 'spot') return drawSpot(a[0] === 'dark' ? 'dark' : 'light', a[1] as Spot);
   return null;
 }

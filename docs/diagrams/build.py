@@ -118,14 +118,21 @@ class Canvas:
                 f'<defs>{marks}</defs>\n{body}</svg>\n')
 
 
-def sources(c, x, y, w):
-    """The county data sources panel shared by both architecture diagrams."""
+BAY = [("Socrata 开放数据", "Santa Clara、SF、Marin"), ("ArcGIS 图层", "Alameda"),
+       ("县门户接口", "San Mateo"), ("县网站表单", "Contra Costa，只做单店查询")]
+SEATTLE = [("Socrata 开放数据", "King"), ("县门户接口", "Snohomish"),
+           ("ArcGIS 图层和网页", "Kitsap"), ("县网站表单", "Pierce")]
+BOTH = [("Socrata 开放数据", "Santa Clara、SF、Marin、King"), ("ArcGIS 图层", "Alameda、Kitsap"),
+        ("县门户接口", "San Mateo、Snohomish"), ("县网站表单", "Contra Costa、Pierce")]
+
+
+def sources(c, x, y, w, items):
+    """The county data sources panel shared by the architecture diagrams."""
     t, cw = c.t, (w - 48) / 2
     c.box(x, y, w, 190, t["panel"], t["edge"], 10)
     c.icon("county", x + 18, y + 10)
     c.text(x + 46, y + 26, "各县官方数据源", 14, bold=True)
-    for i, (n, d) in enumerate([("Socrata 开放数据", "Santa Clara、SF、Marin"), ("ArcGIS 图层", "Alameda"),
-                                ("县门户接口", "San Mateo"), ("县网站表单", "Contra Costa，只做单店查询")]):
+    for i, (n, d) in enumerate(items):
         c.card(x + 18 + (i % 2) * (cw + 12), y + 40 + (i // 2) * 68, cw, 60, n, d, mono=False)
 
 
@@ -158,7 +165,7 @@ def skill_architecture(t):
     c.text(48, 338, "references/", 13, t["ink"], bold=True, mono=True)
     c.text(140, 338, "用到时再读", 13, t["mute"])
     for i, (n, d, ic) in enumerate([
-            ("counties/", "六个县各自的规则和数据缺陷", "county"), ("interpreting.md", "怎么解读检查结果", "search"),
+            ("counties/", "各县自己的规则和数据缺陷", "county"), ("interpreting.md", "怎么解读检查结果", "search"),
             ("answer-style.md", "回答的结构和语气", "pen"), ("detailed-report.md", "怎么读官方 PDF 报告", "doc"),
             ("company-cafeterias.md", "怎么查公司食堂", "pin")]):
         c.card(48, 352 + i * 67, 260, 58, n, d, icon=ic)
@@ -181,8 +188,8 @@ def skill_architecture(t):
     c.box(358, 492, 504, 90, t["card"], t["accedge"], 6)
     c.icon("plug", 372, 501, 20, t["acc"])
     c.text(400, 516, "adapters/", 14, bold=True, mono=True)
-    c.text(488, 516, "六个县各一个适配器", 13, t["mute"])
-    c.chips(372, 538, [84, 70, 48, 82, 60, 96], 7.2, COUNTIES, t["chip"], t["ink"])
+    c.text(488, 516, "十个县各一个适配器", 13, t["mute"])
+    c.chips(372, 538, [140, 328], 8, ["湾区六个县", "西雅图地区：King、Snohomish、Pierce、Kitsap"], t["chip"], t["ink"])
     c.card(358, 606, 244, 62, "calcode.py", "加州食品法规条款对照", stroke=t["accedge"], icon="book", tone=t["acc"])
     c.card(618, 606, 244, 62, "common.py", "网络请求、缓存、统一格式", stroke=t["accedge"], icon="globe", tone=t["acc"])
 
@@ -194,7 +201,7 @@ def skill_architecture(t):
                                 ("已报告的检查", "定期监听时不重复提醒")]):
         c.text(66, 814 + i * 46, n, 13)
         c.text(66, 833 + i * 46, d, 13, t["mute"])
-    sources(c, 340, 758, 540)
+    sources(c, 340, 758, 540, BOTH)
 
     # arrows
     c.path("M380 84V116H296V222")
@@ -208,7 +215,7 @@ def skill_architecture(t):
     c.path("M786 84V124H908V437H868", t["acc"], dash=True)
     c.path("M380 692V734H178V752", both=True)
     c.path("M610 686V752")
-    return c.svg("Skill 架构图：AI agent 读说明文档，运行脚本查询六个县的官方数据")
+    return c.svg("Skill 架构图：AI agent 读说明文档，运行脚本查询湾区和西雅图地区的官方数据")
 
 
 def skill_workflow(t):
@@ -216,7 +223,7 @@ def skill_workflow(t):
     mid = 480
     c.pill(340, 24, 280, 48, "用户问餐厅卫生情况", "user")
     # three kinds of question
-    c.card(24, 140, 256, 84, "lookup --name", "按店名搜六个县", "适合问连锁店", icon="search", tone=t["acc"])
+    c.card(24, 140, 256, 84, "lookup --name", "按店名搜湾区六县", "适合问连锁店", icon="search", tone=t["acc"])
     c.card(340, 140, 280, 84, "route", "按城市找到负责检查的县", icon="pin", tone=t["acc"])
     c.card(680, 140, 256, 84, "recent", "按县列出近期有问题的检查", "不含 Contra Costa", icon="alert", tone=t["warn"])
     c.path("M480 72V134")
@@ -266,7 +273,11 @@ def skill_workflow(t):
     return c.svg("Skill 工作流图：从用户提问到写出回答")
 
 
-def mcp_architecture(t):
+def seattle_architecture(t):
+    return mcp_architecture(t, "seattle-food-health-inspect-mcp", "四个县", ["King", "Snohomish", "Pierce", "Kitsap"], SEATTLE)
+
+
+def mcp_architecture(t, folder="bay-area-food-health-inspect-mcp", count="六个县", counties=COUNTIES, data=BAY):
     c = Canvas(t, 1206)
     # who calls it
     c.box(48, 24, 130, 60, t["card"], t["edge"], 30)
@@ -280,7 +291,8 @@ def mcp_architecture(t):
     c.text(259, 44, "提问 / 回答", 13, t["mute"], mid=True)
     # MCP package
     c.box(24, 148, 912, 390, t["panel"], t["edge"], 12)
-    c.text(48, 180, "bay-area-food-health-inspect-mcp/", 14, bold=True, mono=True)
+    c.text(48, 180, f"{folder}/", 14, bold=True, mono=True)
+    c.text(456, 180, "service、models、config 在 mcp-common/", 13, t["mute"])
     c.box(48, 200, 540, 118, t["card"], t["edge"], 6)
     c.icon("server", 62, 210)
     c.text(90, 225, "server.py", 14, bold=True, mono=True)
@@ -301,8 +313,9 @@ def mcp_architecture(t):
     c.box(48, 738, 864, 88, t["card"], t["accedge"], 6)
     c.icon("plug", 62, 748, 20, t["acc"])
     c.text(90, 763, "adapters/", 14, bold=True, mono=True)
-    c.text(178, 763, "六个县各一个适配器", 13, t["mute"])
-    c.chips(62, 784, [132.6] * 6, 8, COUNTIES, t["chip"], t["ink"])
+    n = len(counties)
+    c.text(178, 763, f"{count}各一个适配器", 13, t["mute"])
+    c.chips(62, 784, [(836 - 8 * (n - 1)) / n] * n, 8, counties, t["chip"], t["ink"])
     c.card(48, 854, 420, 62, "calcode.py", "加州食品法规条款对照", stroke=t["accedge"], icon="book", tone=t["acc"])
     c.card(492, 854, 420, 62, "common.py", "网络请求、缓存、统一格式", stroke=t["accedge"], icon="globe", tone=t["acc"])
     # outside
@@ -313,7 +326,7 @@ def mcp_architecture(t):
                                 ("官网连不上", "最多用七天内的旧数据")]):
         c.text(42, 1048 + i * 46, n, 13)
         c.text(42, 1067 + i * 46, d, 13, t["mute"])
-    sources(c, 336, 992, 600)
+    sources(c, 336, 992, 600, data)
     # arrows
     c.path("M440 90V194", both=True)
     c.text(452, 121, "stdio，在本机通信", 13, t["mute"])
@@ -329,7 +342,7 @@ def mcp_architecture(t):
     c.path("M702 826V848", t["acc"])
     c.path("M164 942V986", both=True)
     c.path("M636 936V986")
-    return c.svg("MCP 架构图：AI agent 通过本机 MCP 服务调用共享核心，查询六个县的官方数据")
+    return c.svg(f"MCP 架构图：AI agent 通过本机 MCP 服务调用共享核心，查询{count}的官方数据")
 
 
 def mcp_workflow(t):
@@ -397,8 +410,10 @@ def mcp_workflow(t):
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "restaurant-health-inspection" / "assets"
 MCP = ROOT / "bay-area-food-health-inspect-mcp" / "assets"
+SEATTLE_MCP = ROOT / "seattle-food-health-inspect-mcp" / "assets"
 DIAGRAMS = [(SKILL, "skill", "architecture", skill_architecture), (SKILL, "skill", "workflow", skill_workflow),
-            (MCP, "mcp", "architecture", mcp_architecture), (MCP, "mcp", "workflow", mcp_workflow)]
+            (MCP, "mcp", "architecture", mcp_architecture), (MCP, "mcp", "workflow", mcp_workflow),
+            (SEATTLE_MCP, "seattle", "architecture", seattle_architecture)]
 
 if __name__ == "__main__":
     preview = Path(sys.argv[1]) if len(sys.argv) > 1 else None

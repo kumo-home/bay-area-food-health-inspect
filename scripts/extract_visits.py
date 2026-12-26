@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""从 Google Maps 时间线导出文件（手机端导出的 Timeline.json）里，找出可能是“去吃饭”的地点。
+"""Find potential restaurant visit locations from Google Maps Timeline exports (mobile-exported Timeline.json).
 
-完全离线运行，只用 Python 标准库。
+Runs offline using only Python's standard library.
 
-导出文件里的 visit 只有 placeID 和经纬度，**没有店名和地点类型**，所以这里只按规则粗筛：
-  - 只保留湾区范围内、hierarchyLevel 为 0 的停留
-  - 排除家、公司这类被标记过的地点，以及距离任一公司地点 --work-radius 米以内的地点
-  - 停留时长 ≥ --min-minutes（默认 15 分钟）；不再限制饭点，饭点次数只作参考列
-另外，对每次停留，取停留期间 timelinePath 里的 GPS 点算出一个中位位置（path_lat/path_lng），
-后续 refine_in_mall.py 用它把“商场”这类大范围地点缩小到具体商家。
+Visits in the export contain only place ID and coordinates—no names or types. So we apply simple filters:
+  - Keep only visits in the Bay Area with hierarchyLevel 0
+  - Exclude home, work, or locations within --work-radius meters of any work location
+  - Require stay duration ≥ --min-minutes (default 15 minutes); meal times are not restricted, only used as reference
 
-输出：
-  data/candidates.csv  按 placeID 汇总（到访次数、最后到访时间等），给 resolve_places.py 查店名
-  data/visits.csv      每次停留一行（含停留期间的 GPS 中位位置）
+For each visit, compute a median GPS point from the timelinePath during the stay (path_lat/path_lng), to later refine mall-level locations to specific restaurants.
 
-用法：
+Output:
+  data/candidates.csv – grouped by place ID (visit count, last visit time), for resolve_places.py to fetch restaurant names
+  data/visits.csv – one row per visit, including median GPS point
+
+Usage:
   python3 scripts/extract_visits.py [--timeline Timeline.json]
 """
 from __future__ import annotations
@@ -32,8 +32,8 @@ from zoneinfo import ZoneInfo
 
 LOCAL_TZ = ZoneInfo("America/Los_Angeles")
 
-# 湾区大致范围（南到 Gilroy，北到 Santa Rosa / Napa，东到 Livermore / Tracy）
-BAY_BBOX = (36.95, 38.60, -123.10, -121.20)  # 最小纬度, 最大纬度, 最小经度, 最大经度
+# Approximate Bay Area bounds from Gilroy to Santa Rosa and east to Tracy.
+BAY_BBOX = (36.95, 38.60, -123.10, -121.20)  # Minimum and maximum latitude, then minimum and maximum longitude.
 
 HOME_SEMANTIC = {"Home", "Inferred Home", "Aliased Location"}
 WORK_SEMANTIC = {"Work", "Inferred Work"}
@@ -67,7 +67,7 @@ def meters(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 
 def load_path_points(segments: list) -> tuple[list[datetime], list[tuple[float, float]]]:
-    """把所有 timelinePath 里的 GPS 点按时间排序，方便按停留时间段查找。"""
+    """Sort timelinePath points by time for fast lookups during each stay."""
     pts = []
     for seg in segments:
         if "timelinePath" not in seg:
@@ -94,7 +94,7 @@ def main() -> None:
     segments = json.loads(Path(args.timeline).read_text())
     path_times, path_lls = load_path_points(segments)
 
-    # 每段时间对应的上一级地点（hierarchyLevel 1，比如餐厅所在的商场或广场），作为参考信息
+    # Keep the parent place at hierarchyLevel 1, often a mall or plaza.
     parents: dict[tuple[str, str], str] = {}
     work_locs: list[tuple[float, float]] = []
     for seg in segments:
@@ -138,7 +138,7 @@ def main() -> None:
             stats["skip_duration"] += 1
             continue
 
-        # 停留期间的 GPS 点（去掉首尾 3 分钟，避免进出时的漂移），取中位位置
+        # Use the median position, dropping three minutes at each end to reduce GPS drift.
         lo = bisect.bisect_left(path_times, start + timedelta(minutes=3))
         hi = bisect.bisect_right(path_times, end - timedelta(minutes=3))
         inside = path_lls[lo:hi]

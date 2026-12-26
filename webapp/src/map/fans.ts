@@ -1,15 +1,16 @@
-/** 展开一次的时长，和 styles.css 里的一样 */
+/** Duration per expansion matches styles.css */
 const FAN_MS = 280;
 
-/** 事件卡片的展开和收拢：记着哪些店展开了多少（0 到 1），变了就叫 draw 重画 */
+/** Toggle expand/collapse of event cards: track how many restaurants are expanded (0 to 1), trigger a
+ * redraw when changed. */
 export class Fans {
   readonly open = new Map<string, number>();
   private frame = 0;
   private time = 0;
-  /** moves：这家店要不要动画。评分视图的图标直接变大 */
+  /** moves: Whether to animate this store. In the rating view, the icon simply grows larger. */
   constructor(private motion: boolean, private moves: (key: string) => boolean, private draw: () => void) {}
 
-  /** 换成新的目标。没列出来的收拢，收完就去掉 */
+  /** Switch to new target. Consolidate unlisted items; remove after completion. */
   aim(goals: Map<string, number>) {
     for (const key of goals.keys()) if (!this.open.has(key)) this.open.set(key, 0);
     this.stop();

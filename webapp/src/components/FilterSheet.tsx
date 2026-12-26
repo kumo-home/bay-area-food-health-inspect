@@ -7,15 +7,15 @@ import { t } from '../lib/lang';
 interface Props {
   open: boolean;
   onOpen(v: boolean): void;
-  /** 改过几项条件，显示在按钮里 */
+  /** Updated several conditions to display in buttons */
   changed: number;
   title: string;
-  /** 底部按钮上的字，比如“看 54 家” */
+  /** See 54 */
   done: string;
   children: ReactNode;
 }
 
-/** 手机上所有条件都收在这里，列表上只留一个按钮 */
+/** All filter options are here on mobile, with just one button on the list. */
 export function FilterSheet({ open, onOpen, changed, title, done, children }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpen}>

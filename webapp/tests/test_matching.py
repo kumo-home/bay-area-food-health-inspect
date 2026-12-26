@@ -4,12 +4,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
 
-import server  # noqa: E402,F401 - 设置查询模块的路径
+import server  # noqa: E402,F401 - Configure the query module path before importing.
 import matching  # noqa: E402
 
 
 class County:
-    """按真实接口的规则查：每个词都要出现在店名或地址里。"""
+    """Query by real API rules: each term must appear in the restaurant name or address."""
 
     def __init__(self, *rows, status=None):
         self.rows, self.status = rows, status

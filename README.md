@@ -2,6 +2,8 @@
 
 查湾区六县餐厅的**官方卫生检查记录**：红黄绿牌、违规明细和复查结果。
 
+**西雅图地区已作为扩展加上**，能查 King、Snohomish、Pierce、Kitsap 四个县：[数据来源和用法](skills/restaurant-health-inspection/README.md#西雅图地区扩展) · [西雅图 MCP](seattle-food-health-inspect-mcp/README.md)。
+
 可以[直接去县市官网查店](#人工查询与调研参考)，也可以换上英文店名和城市，在仓库根目录运行：
 
 ```bash
@@ -12,7 +14,7 @@ python3 skills/restaurant-health-inspection/scripts/health_lookup.py lookup --na
 
 ## 各县数据来源与查询范围
 
-Skill 和 MCP 都能查六县的门店和检查历史。除 Contra Costa 外，还能查近期黄牌和关停名单。
+下表是湾区六县，西雅图地区四县见[西雅图地区扩展](skills/restaurant-health-inspection/README.md#西雅图地区扩展)。Skill 两个地区都能查，MCP 按地区分成两个，可以[只装一个或都装](#安装-mcp)。除 Contra Costa 外的五县还能查近期黄牌或关停名单。
 
 ✅ 支持 · ❌ 不支持。**评分**指官方百分制评分，不按牌色换算。**详情**指工具直接返回的违规信息，不含 PDF 正文。
 
@@ -24,6 +26,8 @@ Skill 和 MCP 都能查六县的门店和检查历史。除 Contra Costa 外，�
 | **San Mateo** | [MyEHS 公开接口](https://smcehs.my.site.com/s/inspection-report-search) | ❌ | ✅ 检查员备注、整改日期 | ❌ | ✅ 测温记录、门店页 | ❌ 按历史牌色筛选近期名单（只看最新结果） |
 | **Marin** | [Socrata `73zb-z5me`](https://data.marincounty.gov/d/73zb-z5me) | ❌ | ✅ 违规代码、严重违规标记<br>❌ 完整现场记录 | ❌ | ✅ 牌色 | ❌ 2014 年前的记录；常缺现场描述 |
 | **Contra Costa** | [县检查查询网页](https://hsdmobile.cchealth.org/ffinspectionsearch/InspectionSearch.aspx?AgencyID=2) | ❌ | ✅ 违规类别和分级<br>❌ 现场描述（见 PDF） | ✅ | ✅ 近五年记录、当前牌色 | ❌ 批量查询、近期名单 |
+
+用 Skill 或命令行时，只给店名、不给城市就只搜湾区六县。查西雅图地区要写明城市或县，或加上 `--region seattle`。
 
 **检查记录只反映当时的情况。查不到记录，不代表没有违规。**
 
@@ -46,17 +50,19 @@ cli=skills/restaurant-health-inspection/scripts/health_lookup.py
 python3 "$cli" lookup --address "46875 Warm Springs" --city Fremont  # 不知道店名：地址加城市或县
 python3 "$cli" lookup --name "UME TEA"                              # 查连锁店：只给店名，搜六县
 python3 "$cli" recent --city "San Jose" --days 14                   # 近期黄牌和关停，范围 1–93 天
+python3 "$cli" lookup --name "Din Tai Fung" --city Seattle            # Seattle city
+python3 "$cli" lookup --name "Din Tai Fung" --region seattle         # All four Seattle-area counties
 python3 "$cli" coverage --county all                                # 各县覆盖范围和已知缺口
 ```
 
 ### 怎么读结果
 
 1. **核对门店**：同一商场可能有多个许可证。先看 `facilities` 里的 `restaurant.address`。若 `has_more_facilities` 为真，加地址缩小范围。
-2. **看检查和复查日期**：`inspections` 从新到旧排列。🟢 通过、🟡 有条件通过、🔴 关停，`unknown` 表示结果不明。
+2. **看检查和复查日期**：`inspections` 从新到旧排列。🟢 通过、🟡 有条件通过、🔴 关停，`unknown` 表示结果不明。西雅图地区没有黄牌，读法见[西雅图地区扩展](skills/restaurant-health-inspection/README.md#西雅图地区扩展)。
 3. **查原文**：`source_links` 指向单次报告、门店页或县门户。有 PDF 直链时，Skill 可用 `report` [下载报告](skills/restaurant-health-inspection/references/detailed-report.md)，MCP 只提供链接。
 
 - 找不到店（`not_found`）：缩短店名或改用地址。城市无法识别（`unknown_city`）时，核对拼写或指定县。
-- 不在覆盖范围（`unsupported_county`）：查看 `where_to_look` 中的提示。Napa、Sonoma、Solano 和 Santa Cruz 等县暂不支持。
+- 不在覆盖范围（`unsupported_county`）：查看 `where_to_look` 中的提示。Napa、Sonoma、Solano、Santa Cruz 等县暂不支持。
 - 结果不全（`partial`）：查看 `warnings`。来源不可用（`source_unavailable`）时，稍后重试或[去官网核对](#人工查询与调研参考)。
 
 | 查询方式 | 每县门店数上限（默认） | 每店检查次数上限（默认） |
@@ -92,18 +98,26 @@ ln -s "$PWD/skills/restaurant-health-inspection" ~/.claude/skills/restaurant-hea
 
 适用于 Claude Desktop、Claude Code 和 Cursor。需要 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/)。MCP 与 Skill 共用查询代码，请保留完整仓库。
 
+按你生活的地区选一个装，也可以都装：
+
+| MCP | 能查 | 说明 |
+|---|---|---|
+| `bay-area-food-health-inspect-mcp` | 湾区六县 | [工具参数和缓存设置](bay-area-food-health-inspect-mcp/README.md) |
+| `seattle-food-health-inspect-mcp` | King、Snohomish、Pierce、Kitsap | [安装和各县差别](seattle-food-health-inspect-mcp/README.md) |
+
 ```bash
-uv sync --locked --directory bay-area-food-health-inspect-mcp
-uv run --locked --directory bay-area-food-health-inspect-mcp pytest -q tests/test_mcp.py  # 离线验证 stdio
+uv sync --locked --directory bay-area-food-health-inspect-mcp  # 湾区
+uv sync --locked --directory seattle-food-health-inspect-mcp   # 西雅图
 ```
 
-**Claude Code** 可直接添加：
+**Claude Code** 可直接添加，只运行你要装的那一条：
 
 ```bash
 claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD/bay-area-food-health-inspect-mcp" bay-area-food-health-inspect-mcp
+claude mcp add seattle-food-health-inspect -- uv run --locked --directory "$PWD/seattle-food-health-inspect-mcp" seattle-food-health-inspect-mcp
 ```
 
-**其他客户端**：复制 [MCP 配置示例](bay-area-food-health-inspect-mcp/examples/mcp-config.json)，将两处 `/absolute/path/to` 替换为仓库根目录的绝对路径（运行 `pwd` 查看）。找不到 `uv` 时，将 `command` 改为 `command -v uv` 输出的路径。重启后用 `lookup_restaurant` 查店，详见[工具参数和缓存设置](bay-area-food-health-inspect-mcp/README.md)。
+**其他客户端**：复制[湾区](bay-area-food-health-inspect-mcp/examples/mcp-config.json)或[西雅图](seattle-food-health-inspect-mcp/examples/mcp-config.json)的配置示例，将两处 `/absolute/path/to` 替换为仓库根目录的绝对路径（运行 `pwd` 查看）。找不到 `uv` 时，将 `command` 改为 `command -v uv` 输出的路径。重启后用 `lookup_restaurant` 查店。
 
 ## 批量查询
 
@@ -126,7 +140,7 @@ python3 tools/timeline-restaurants/query_with_skill.py data/timeline_restaurants
 
 ## 人工查询与调研参考
 
-官网能查到的内容可能比工具更全。先搜英文店名，找不到就试门牌号和街名。
+官网能查到的内容可能比工具更全。先搜英文店名，找不到就试门牌号和街名。西雅图地区的入口见[西雅图地区扩展](skills/restaurant-health-inspection/README.md#西雅图地区扩展)。
 
 | 地区 | 人工查询入口 | 核对方法 |
 |---|---|---|
@@ -157,8 +171,9 @@ python3 -m unittest discover -s skills/restaurant-health-inspection/tests
 python3 -m unittest discover -s tools/timeline-restaurants/tests
 python3 -m unittest discover -s benchmark
 uv run --locked --directory bay-area-food-health-inspect-mcp pytest -q
-uv run --locked --directory bay-area-food-health-inspect-mcp ruff check .
-uv run --locked --directory bay-area-food-health-inspect-mcp ruff format --check .
+uv run --locked --directory seattle-food-health-inspect-mcp pytest -q
+uv run --locked --directory bay-area-food-health-inspect-mcp ruff check . ../mcp-common ../seattle-food-health-inspect-mcp
+uv run --locked --directory bay-area-food-health-inspect-mcp ruff format --check . ../mcp-common ../seattle-food-health-inspect-mcp
 ```
 
 历史结果可[离线复核](benchmark/README.md)，不代表当前版本的准确率。重新跑 Gemini 评测可能计费；它调用配套命令行，不测试 MCP 协议。真实 stdio 验证见 [MCP 测试说明](bay-area-food-health-inspect-mcp/README.md#开发与测试)。

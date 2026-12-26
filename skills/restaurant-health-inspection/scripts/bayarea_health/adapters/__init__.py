@@ -6,7 +6,10 @@ from __future__ import annotations
 
 import importlib
 
-MODULES = ["santa_clara", "alameda", "san_francisco", "san_mateo", "marin", "contra_costa"]
+REGIONS = {
+    "bay_area": ["santa_clara", "alameda", "san_francisco", "san_mateo", "marin", "contra_costa"],
+    "seattle": ["king", "snohomish", "pierce", "kitsap"],
+}
 
 # Counties we know about but cannot query yet, with where a person can look.
 UNSUPPORTED = {
@@ -28,9 +31,9 @@ UNSUPPORTED_CITIES = {
 }
 
 
-def load_all() -> dict:
+def load_all(modules: list[str]) -> dict:
     adapters = {}
-    for name in MODULES:
+    for name in modules:
         module = importlib.import_module(f".{name}", __name__)
         adapters[module.Adapter.county] = module.Adapter
     return adapters

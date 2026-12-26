@@ -1,4 +1,4 @@
-"""离线测试，全部用合成数据。python3 -m unittest discover -s tools/health-map/tests"""
+"""Offline tests with synthetic data. Run python3 -m unittest discover -s tools/health-map/tests."""
 
 import json
 import sys
@@ -79,7 +79,7 @@ class RecentTests(unittest.TestCase):
         fake = FakeAdapter([item("scc:A", "2026-12-01", "closure"), item("scc:B", "2026-12-01", "closure")])
         fake._query = lambda dataset, params, *_: [
             {"business_id": "A", "date": "20261203", "result": "G"},
-            {"business_id": "B", "date": "20261201", "result": "G"}]  # 同一天，先后不明
+            {"business_id": "B", "date": "20261201", "result": "G"}]  # No known order within the same day.
         rows = {r["id"]: r for r in server.recent("santa_clara", 30, FakeGeocoder(), {"santa_clara": fake})["items"]}
         self.assertEqual((rows["scc:A"]["passed_on"], rows["scc:B"]["passed_on"]), ("2026-12-03", None))
 

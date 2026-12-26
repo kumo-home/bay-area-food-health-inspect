@@ -1,12 +1,9 @@
-"""Vercel 上的接口：和本机的 server.py 用同一套逻辑，只换掉外面这层 HTTP。
+"""Adapt the local server to Vercel. Cache public lists on the CDN and single-facility details for one minute.
 
-和本机版的区别：
-- 网页由 Vercel 的 CDN 提供，公开名单的回答也缓存在 CDN 里，多数请求到不了这里；单店明细只缓存一分钟。
-- 没有“用已整理好的餐厅表”，访客只能看到自己导入的内容；时间线在浏览器里解析，这里收不到。
-- 不用站长的 Google key。访客想用 Google 查店名，就填自己的 key，由浏览器直接去问，key 不经过这里。
-- 名单快照另存一份在 Vercel 的 Runtime Cache，部署新版本或换实例后不用从头去县网站取。
-  快照过期就去官方来源更新，它只用来避免空等。
-- 请求有大小上限，每个 IP 有次数上限。计数在内存里，实例重启就清零，所以只能防误用。
+Visitors import their own data. The browser parses Timeline files and contacts Google directly
+with the visitor's own key. Runtime Cache preserves public lists across instances and deployments.
+Refresh expired snapshots from official sources. Limit request size and apply per-IP counters
+that reset when the instance restarts.
 """
 
 from __future__ import annotations
@@ -26,7 +23,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-TMP = Path(os.environ.get("HEALTH_MAP_TMP", "/tmp/health-map"))  # Vercel 上只有 /tmp 能写
+TMP = Path(os.environ.get("HEALTH_MAP_TMP", "/tmp/health-map"))  # Only /tmp is writable on Vercel.
 os.environ.setdefault("FOOD_HEALTH_INSPECT_CACHE_PATH", str(TMP / "cache.sqlite3"))
 
 os.environ.setdefault("VERCEL_TELEMETRY_DISABLED", "1")
@@ -34,21 +31,21 @@ os.environ.setdefault("VERCEL_TELEMETRY_DISABLED", "1")
 import server  # noqa: E402
 
 try:
-    from vercel.cache import get_cache  # 只在 Vercel 上安装，见 api/requirements.txt
+    from vercel.cache import get_cache  # Vercel-only dependency listed in api/requirements.txt.
 except ImportError:
     get_cache = None
 
-MAX_BODY = 500_000  # 只有店名和地址，用不了多少
+MAX_BODY = 500_000  # Names and addresses take little space.
 DAY = 86400
 RECENT_TTL = server.SNAPSHOT_TTL
-ARCHIVE_TTL = 6 * 3600  # 比本机版的一天短
-# 路径 -> (每个 IP 的次数, 秒)
+ARCHIVE_TTL = 6 * 3600  # Shorter than the local one-day TTL.
+# Path to (requests per IP, window in seconds).
 IP_LIMITS = {"/api/lookup": (1500, 600), "/api/health": (600, 600), "/api/recent": (120, 600), "/api/warm": (10, 600),
              "/api/geocode": (60, 600), "/api/suggest": (400, 600), "/api/directory": (60, 600), "/api/find": (240, 600)}
-# Contra Costa 的网站不欢迎程序，只替访客一家一家查，另外限得更紧。搜索和看明细各算一次
+# Restrict Contra Costa to individual visits with tighter limits. Count search and detail separately.
 CC_PER_IP = (20, 600)
 CC_TOTAL = (400, DAY)
-# 只认这些参数。多余的参数会绕开 CDN 缓存，直接拒绝
+# Reject extra parameters that could bypass the CDN cache.
 PARAMS = {"/api/meta": set(), "/api/recent": {"county", "all", "v", "fresh"}, "/api/warm": set(), "/api/health": {"id", "point"}, "/api/directory": {"county"}, "/api/find": set(),
           "/api/lookup": set(), "/api/geocode": set(), "/api/suggest": set()}
 
@@ -58,7 +55,7 @@ def cdn(fresh: int, stale: int = 0) -> str:
 
 
 def code_id() -> str:
-    """查询和整理名单的代码的指纹。代码改了就不用旧快照，只改网页时快照照常沿用。"""
+    """Fingerprint data retrieval and processing so UI-only changes preserve snapshots."""
     files = [Path(server.__file__), Path(server.events.__file__), Path(server.estimate.__file__), *Path(server.service.__file__).parent.rglob("*.py")]
     digest = hashlib.sha256()
     for f in sorted(files):
@@ -67,7 +64,7 @@ def code_id() -> str:
 
 
 class SharedStore(server.RecentStore):
-    """临时目录之外再存一份到 Runtime Cache。它不可用时和只有临时目录一样。"""
+    """Keep a second copy in Runtime Cache and fall back to temporary storage if unavailable."""
 
     def __init__(self, *args, shared=None, counties=server.service.RECENT_COUNTIES, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -84,7 +81,7 @@ class SharedStore(server.RecentStore):
         try:
             packed = self.shared.get(self._key(county))
             other = self._usable(json.loads(gzip.decompress(base64.b64decode(packed)))) if packed else None
-        except Exception as exc:  # noqa: BLE001 - 读不到就当没有
+        except Exception as exc:  # noqa: BLE001 - Treat failed reads as cache misses.
             print(f"shared snapshot: {type(exc).__name__}", file=sys.stderr)
             other = None
         return max((s for s in (snap, other) if s), key=lambda s: s["saved_at"], default=None)
@@ -94,10 +91,10 @@ class SharedStore(server.RecentStore):
         if self.shared is None:
             return
         try:
-            # 压缩后离单条 2 MB 的上限很远，也省免费额度
+            # Compression saves quota and keeps entries well under 2 MB.
             packed = base64.b64encode(gzip.compress(json.dumps(snap, ensure_ascii=False).encode(), 6)).decode()
             self.shared.set(self._key(county), packed, {"ttl": int(self.max_age), "name": f"{self.name}_{county}"})
-        except Exception as exc:  # noqa: BLE001 - 存不了只是下次慢一点
+        except Exception as exc:  # noqa: BLE001 - Failed writes only slow down the next request.
             print(f"shared snapshot: {type(exc).__name__}", file=sys.stderr)
 
 
@@ -106,7 +103,7 @@ def make_app() -> server.App:
     shared = get_cache(namespace="health-map") if get_cache else None
 
     def store(name: str, days: int | None, ttl: int) -> SharedStore:
-        # 最多留到过期后一天，和 CDN 里旧名单能留的时间一样
+        # Keep expired entries for one extra day, matching the CDN stale window.
         return SharedStore(TMP / "webapp", lambda county: server.recent(county, days, geocoder),
                            name=name, ttl=ttl, max_age=ttl + DAY, shared=shared)
 
@@ -123,7 +120,7 @@ class Refused(Exception):
 
 
 class Counter:
-    """每个 key 在一段时间内最多 limit 次。"""
+    """Allow at most limit requests per key in each time window."""
 
     def __init__(self, clock=time.time) -> None:
         self.clock, self.lock = clock, threading.Lock()
@@ -153,24 +150,24 @@ class Cloud:
             raise Refused(429, "今天查 Contra Costa 的次数用完了，请到官方网站查。")
 
     def get(self, path: str, q: dict, ip: str = "") -> tuple[int, dict, str]:
-        """(状态码, 内容, Cache-Control)"""
+        """HTTP status, body and Cache-Control header."""
         if path == "/api/meta":
             return 200, {**self.app.meta(), "local_csv": False, "has_key": False}, cdn(3600, DAY)
         if path == "/api/recent":
-            # 参数只收固定的值，不然随便改一个数就能绕过 CDN
+            # Allow only fixed values to prevent cache bypass through arbitrary parameters.
             if q.get("all", "1") != "1" or q.get("fresh", "1") != "1" or q.get("v", str(server.API_VERSION)) != str(server.API_VERSION):
                 raise Refused(400, "参数不对。")
             out = self.app.get(path, q)
             if out["status"] != "ok":
-                # 不是 200 就不会进 CDN，也不会顶掉里面旧的好名单
+                # A non-200 response leaves the previous successful list in the CDN.
                 return 503, {"error": "县里的网站暂时没有回应，请稍后再试。"}, "no-store"
             if out["stale"] and not out["refresh_failed"]:
-                # 先给旧快照，网页马上会带 fresh=1 再要新的
+                # Serve the snapshot first. The client follows up with fresh=1.
                 return 200, out, "no-store"
             out = {**out, "stale": False}
             if out["refresh_failed"] or server.incomplete(out):
                 return 200, out, cdn(120, 600)
-            # 从取到数据那一刻算起，不从进 CDN 的时候算起
+            # Measure age from retrieval, including time before the CDN cached the response.
             ttl = ARCHIVE_TTL if q.get("all") else RECENT_TTL
             left = max(1, min(ttl, int(out["saved_at"] + ttl - time.time())))
             return 200, out, cdn(left) if q.get("fresh") else cdn(left, DAY)
@@ -183,7 +180,7 @@ class Cloud:
             if slow:
                 self.spare_portal(ip)
             out = self.app.get(path, q)
-            # 不给过期的：宁可多等一秒，也要点开就是官方现在的记录
+            # Wait for current official details rather than serving a stale record.
             good = out["status"] == "ok" and not out.get("stale")
             return 200, out, cdn(server.PORTAL_TTL if slow else server.DETAIL_TTL) if good else "no-store"
         if path == "/api/directory":
@@ -194,7 +191,7 @@ class Cloud:
         raise KeyError(path)
 
     def warm(self) -> dict:
-        """每天由 vercel.json 里的定时任务调用。没过期的不会重取，所以别人调用也没有影响。"""
+        """Scheduled daily in vercel.json. Extra calls skip unexpired entries."""
         jobs = [(s, c) for s in (self.app.store, self.app.archive, self.app.names) for c in s.counties]
 
         def one(job) -> bool:
@@ -202,11 +199,11 @@ class Cloud:
             try:
                 out = store.get(county, fresh=True)
                 return out["status"] == "ok" and not out["refresh_failed"]
-            except Exception as exc:  # noqa: BLE001 - 一个县失败不影响别的县
+            except Exception as exc:  # noqa: BLE001 - Isolate failures by county.
                 print(f"warm {county}: {type(exc).__name__}", file=sys.stderr)
                 return False
 
-        # Runtime Cache 的连接信息跟着请求的 context 走，要带进线程
+        # Propagate the request context to worker threads for Runtime Cache access.
         with ThreadPoolExecutor(len(jobs)) as pool:
             done = [pool.submit(contextvars.copy_context().run, one, job) for job in jobs]
             ok = [f.result() for f in done]
@@ -223,7 +220,7 @@ class Cloud:
 CLOUD = Cloud()
 
 
-class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel 按这个名字找
+class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel discovers this class by name.
     cloud = CLOUD
 
     def log_message(self, *args) -> None:
@@ -240,7 +237,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel 按这个名字找
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", cache)
         if tag:
-            self.send_header("ETag", tag)  # 比对由 CDN 做。这里回 304 的话，CDN 就存不下内容了
+            self.send_header("ETag", tag)  # Let the CDN validate responses. A 304 here would leave it without a body to cache.
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
@@ -253,7 +250,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel 按这个名字找
             q = {k: v[-1] for k, v in parse_qs(url.query, keep_blank_values=True).items()}
             if set(q) - PARAMS[url.path]:
                 raise Refused(400, "参数不对。")
-            # Vercel 自己写入 x-real-ip，访客改不了
+            # Vercel sets x-real-ip independently of client headers.
             ip = self.headers.get("x-real-ip") or self.client_address[0]
             if url.path in IP_LIMITS and not self.cloud.counter.take(f"{url.path}:{ip}", *IP_LIMITS[url.path]):
                 raise Refused(429, "操作太频繁，请过十分钟再试。")
@@ -266,7 +263,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel 按这个名字找
         except KeyError:
             self._json(404, {"error": "没有这个地址。"})
         except Exception as exc:  # noqa: BLE001
-            print(f"{type(exc).__name__} at {urlparse(self.path).path}", file=sys.stderr)  # 不记店名
+            print(f"{type(exc).__name__} at {urlparse(self.path).path}", file=sys.stderr)  # Keep restaurant names out of logs.
             self._json(500, {"error": "服务器出错了，请稍后再试。"})
 
     def do_GET(self) -> None:
@@ -274,7 +271,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel 按这个名字找
 
     def do_POST(self) -> None:
         def call(path: str, q: dict, ip: str) -> tuple[int, dict, str]:
-            # 别的网站发不出这个自定义头（会被浏览器的跨域检查拦下）
+            # Browsers require CORS approval to send this header from another origin.
             if self.headers.get("X-Health-Map") != "1":
                 raise Refused(403, "请从本页面操作。")
             try:

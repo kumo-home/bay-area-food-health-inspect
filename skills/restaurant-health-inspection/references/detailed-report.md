@@ -1,4 +1,4 @@
-# Detailed report from the official PDF (Santa Clara, Contra Costa)
+# Detailed report from the official PDF (Santa Clara, Contra Costa, Pierce)
 
 Use only when the user asks for details: "详细", "完整报告", "具体扣了什么", "报告原文",
 "每条扣几分", or a follow-up about one inspection. Otherwise the default narrative
@@ -6,8 +6,8 @@ Use only when the user asks for details: "详细", "完整报告", "具体扣了
 
 ## Steps
 
-1. `python3 scripts/health_lookup.py report scc:<id> [--date YYYY-MM-DD]` (or `cc:<id>`;
-   a Contra Costa date can have two reports, both are downloaded)
+1. `python3 scripts/health_lookup.py report scc:<id> [--date YYYY-MM-DD]` (or `cc:<id>`, `pierce:<id>`;
+   a date can have two reports, both are downloaded)
    (default: latest inspection). Pick the date from the `lookup` history the user is asking
    about — usually the worst or the latest yellow/red one, plus its follow-up if they want the story.
 2. Read the returned `pdf_path` with your file-reading tool (it reads PDFs; read all pages).
@@ -16,7 +16,10 @@ Use only when the user asks for details: "详细", "完整报告", "具体扣了
 4. Contra Costa PDFs: placard color for that visit, each violation as "NN. title … Major/Minor"
    with the inspector's Observations text, general observations, a temperature / sanitizer
    table. They also print the specialist's name, email and phone: don't repeat those.
-5. Other counties: `report` answers `not_supported`. SF: if browser tools are available, open
+5. Pierce PDFs: the header has TOTAL, RED and REPEAT RED points. The checklist prints every item, marked or
+   not, so take the violations from "Observations and Corrective Actions", which has the inspector's notes
+   and temperatures. Don't repeat names, emails or phone numbers.
+6. Other counties: `report` answers `not_supported`. SF: if browser tools are available, open
    `portal_search_url`, click the inspection → "View Original Inspection PDF" and read it;
    otherwise give the link. Alameda: reports are offline; give the phone number.
 

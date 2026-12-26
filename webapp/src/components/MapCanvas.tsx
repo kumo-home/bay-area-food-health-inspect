@@ -12,7 +12,7 @@ interface Props {
   places: Place[];
   selected: string | null;
   hovered: string | null;
-  /** 手机上点了图标、正显示小卡片的店 */
+  /** Tap icon on mobile, showing small card for restaurant */
   carded: string | null;
   phone: boolean;
   theme: Theme;
@@ -23,9 +23,9 @@ interface Props {
   picked: string[];
   picking: boolean;
   near: Near | null;
-  /** 正在放图钉时是要找的半径（英里），平时是 null */
+  /** Radius in miles when placing pins, null otherwise */
   placing: number | null;
-  /** 数字变化时把地图缩放到能看到所有店 */
+  /** Zoom map to show all stores when visit count changes */
   fitKey: number;
   onSelect(key: string | null): void;
   onBounds(b: Bounds): void;
@@ -63,10 +63,11 @@ export default function MapCanvas({ places, selected, hovered, carded, phone, th
     setSlot(e.card);
     return () => e.destroy();
   }, []);
-  // 手机上没有鼠标，只认点选；电脑上右边已经打开明细的店不再弹卡片
+  // No mouse on mobile—only tap to select; on desktop, restaurants already open in detail don't show
+  // popup cards.
   const key = picking || placing !== null ? null : phone ? carded : tip === selected ? null : tip;
   const shown = key ? places.find((p) => p.key === key) : undefined;
-  // 顺序有意义：先换数据和留白，再缩放和高亮
+  // Order matters: fetch data and blanks first, then zoom and highlight
   useEffect(() => engine.current?.setBase(theme, look), [theme, look]);
   useEffect(() => engine.current?.relabel(), [language]);
   useEffect(() => engine.current?.setPadding(padding), [padding]);

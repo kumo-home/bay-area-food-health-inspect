@@ -4,8 +4,7 @@ import sqlite3
 
 import pytest
 from bayarea_health.common import CachedFetcher, SourceError
-
-from bay_area_food_health_inspect_mcp.config import Settings
+from food_health_mcp.config import Settings
 
 URL = "https://data.sccgov.org/resource/vuw7-jmjk.json?$limit=1"
 

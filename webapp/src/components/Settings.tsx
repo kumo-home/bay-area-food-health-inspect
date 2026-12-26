@@ -5,18 +5,18 @@ import type { Look, Theme } from '../map/style';
 import { IconButton, Miles, Segmented, Switch } from './ui';
 import { type Lang, t } from '../lib/lang';
 
-/** 从哪个角度看同一批店：分数，或查到的问题 */
+/** View the same set of restaurants: by score, or by violations found? */
 export type Angle = 'score' | 'event';
 
 interface Props {
   angle: Angle;
   onAngle(v: Angle): void;
-  /** null 是跟随浏览器 */
+  /** null follows the browser */
   language: Lang | null;
   onLanguage(v: Lang | null): void;
   miles: string;
   onMiles(v: string): void;
-  /** null 是跟随系统 */
+  /** null follows the system */
   theme: Theme | null;
   onTheme(v: Theme | null): void;
   look: Look;
@@ -27,7 +27,8 @@ interface Props {
   onEstimates(v: boolean): void;
 }
 
-/** 一行一项，名称在左，选项在右。有 hint 时名称旁放一个 info 图标，点了才展开 */
+/** One item per line. Name on the left, options on the right. Show an info icon next to the name if
+ * there's a hint; expand only when clicked. */
 function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -45,7 +46,8 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   );
 }
 
-/** 地图右上角的设置：改一次一直有效，都记在浏览器里。只影响眼前名单的条件放在“筛选”里。点外面或再点齿轮就关掉，不另放标题和关闭按钮 */
+/** Settings in top-right corner: changes stick once and are saved in browser. Filters affect only
+ * current list. Click outside or the gear icon to close — no title or close button shown. */
 export function Settings({ angle, onAngle, language, onLanguage, miles, onMiles, theme, onTheme, look, onLook, barFirst, onBarFirst, estimates, onEstimates }: Props) {
   const auto = t('自动', 'Auto');
   return (
@@ -56,7 +58,7 @@ export function Settings({ angle, onAngle, language, onLanguage, miles, onMiles,
           <Row title={t('视图', 'View')} hint={t('店还是那些店，只是看的角度不同。评分：图标写分数和牌色。事件：图标画查到的是哪类问题，比如蟑螂、污水。', 'Same places, two ways to look at them. Scores: pins show the score and placard color. Events: pins show what was found, such as cockroaches or sewage.')}>
             <Segmented tight label={t('视图', 'View')} value={angle} onChange={onAngle} options={[['score', t('评分', 'Scores')], ['event', t('事件', 'Events')]]} />
           </Row>
-          {/* 选项用各自的语言写，看不懂当前语言的人也找得到 */}
+          {/* Options are listed in each language so anyone who doesn't understand the current language can still find what they need. */}
           <Row title={t('语言', 'Language')} hint={t('检查记录的原文只有英文，本站无法提供中文版。需要时请用浏览器或自己的翻译工具翻译。', 'Original inspection records are published in English only. To read them in another language, use your browser or your own translation tool.')}>
             <Segmented tight label={t('语言', 'Language')} value={language ?? 'auto'} onChange={(v) => onLanguage(v === 'auto' ? null : v)} options={[['auto', auto], ['zh', '中文'], ['en', 'English']]} />
           </Row>

@@ -5,7 +5,7 @@
 <rect x="24" y="140" width="256" height="84" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
 <path transform="translate(37 171.0) scale(0.9167)" d="M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0M15.3 15.3L21 21" fill="none" stroke="#0b6e63" stroke-width="1.64" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="72" y="165.5" font-size="14" fill="#1f2328" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" font-weight="600">lookup --name</text>
-<text x="72" y="186.5" font-size="13" fill="#59636e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">按店名搜六个县</text>
+<text x="72" y="186.5" font-size="13" fill="#59636e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">按店名搜湾区六县</text>
 <text x="72" y="207.5" font-size="13" fill="#59636e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">适合问连锁店</text>
 <rect x="340" y="140" width="280" height="84" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
 <path transform="translate(353 171.0) scale(0.9167)" d="M12 21.5s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM14.5 9.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0" fill="none" stroke="#0b6e63" stroke-width="1.64" stroke-linecap="round" stroke-linejoin="round"/>

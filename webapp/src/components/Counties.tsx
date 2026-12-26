@@ -37,7 +37,7 @@ export function countyStatus(state: RecentState | undefined, days: number | null
   return { text: '', more };
 }
 
-/** 列表上直接显示覆盖限制。来源日期与本站保存时间不能混用。 */
+/** Show coverage limits directly on the list. Do not mix source dates with dates stored on this site. */
 export function Coverage({ counties, states, value, days }: Pick<ChipsProps, 'counties' | 'states' | 'value' | 'days'>) {
   const notes: string[] = [];
   const since = windowStart(days);
@@ -95,7 +95,7 @@ export function CountyChips({ counties, states, counts, days, value, onChange, o
   );
 }
 
-/** 选“不限”时说明各县实际能查到多早 */
+/** Select 'No Limit' to show how early inspections are actually available for each county. */
 export function AllTimeNote({ counties, states }: { counties: County[]; states: CountyStates }) {
   return (
     <div className="text-[13px] text-muted">
@@ -116,7 +116,7 @@ export function AllTimeNote({ counties, states }: { counties: County[]; states: 
 const group = <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full border-2 border-green-card border-r-yellow-card text-xs font-bold">×8</span>;
 
 const sample = (result: Kind, types: EventType[], live = false) => eventOf([{ date: null, result, types }], live);
-/** 事件视图的图例：颜色是牌色，里面的符号是问题类型 */
+/** Legend for event view: color is placard color, symbol is violation type */
 const eventLegend = () => [
   [group, t('×8 表示区域内有 8 家店。外圈按家数分色，后续通过的计入绿色。', '×8 groups eight places. The ring shows their results by count, including later passes in green.')],
   [<Mark key="a" small kind="closure" event={sample('closure', ['roach'])} />, label('closure')],
@@ -139,10 +139,11 @@ const legend = () => [
   [<Mark key="h" small kind="pass" badge="≈86" guess />, t('≈ 虚线：估算分，非官方，只供粗略比较', '≈ dashed: unofficial estimate, for rough comparison only')],
 ] as const;
 
-/** 各县官方网页是什么。不是每个县都能在网上查单店 */
+/** What are the official county websites? Not every county offers individual restaurant lookup. */
 const portalName = (county: string) => (county === 'marin' ? t('官方数据页', 'Official data page') : county === 'alameda' ? t('官方说明页', 'Official information page') : t('官方查询页', 'Official search page'));
 
-/** 数据从哪里来，什么会发给谁。README 的“什么会离开这台电脑”是完整版，改了行为两处一起改 */
+/** Data sources and what's sent to whom. README's 'what leaves this computer' is the full version;
+ * change behavior in two places together. */
 function Sources({ suggest }: { suggest: boolean }) {
   const via = HOSTED ? t('经本站服务器', 'through this site’s server') : t('经本机服务', 'through the server on your computer');
   return (

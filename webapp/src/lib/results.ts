@@ -5,11 +5,12 @@ import type { Bounds } from '../map/engine';
 
 export const DEFAULT_DAYS = '30';
 
-/** 先在整个范围内搜索，再选县，切县前就能看到各县实际命中数。 */
+/** Search globally first, then filter by county. See the actual hit count for each county before slicing. */
 export function matchPlaces(places: Place[], query: string) {
   const kind = guess(query);
   const found = searchPlaces(places, kind === 'zip' ? '' : query);
-  // 输入邮编或地址时先保留原名单；像 7 Leaves 的店名仍按原样匹配。
+  // When entering a ZIP code or address, retain the original list; restaurant names like '7 Leaves'
+  // match exactly as entered.
   if (kind === 'zip' || (kind === 'address' && (found.near || !found.places.length))) {
     return { places, near: false, filterText: '' };
   }

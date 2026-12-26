@@ -1,4 +1,4 @@
-"""离线测试，备注都是照官方写法编的。python3 -m unittest discover -s webapp/tests"""
+"""Offline testing; notes follow official wording. python3 -m unittest discover -s webapp/tests"""
 
 import re
 import sys

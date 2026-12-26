@@ -4,18 +4,19 @@ import logging
 from typing import Annotated
 
 import truststore
-from mcp.server import MCPServer
-from mcp.types import ToolAnnotations
-from pydantic import Field
-
-from .models import (
+from food_health_mcp.models import (
     CoverageResponse,
     HealthResponse,
     LookupResponse,
     RecentResponse,
     SearchResponse,
 )
-from .service import HealthService
+from food_health_mcp.service import HealthService
+from mcp.server import MCPServer
+from mcp.types import ToolAnnotations
+from pydantic import Field
+
+from .region import REGION
 
 Text = Annotated[str | None, Field(max_length=200)]
 COUNTY_HELP = (
@@ -25,7 +26,7 @@ COUNTY_HELP = (
 
 
 def create_server(service: HealthService | None = None) -> MCPServer:
-    service = service or HealthService()
+    service = service or HealthService(REGION)
     server = MCPServer(
         "Bay Area Food Health Inspect",
         instructions=(

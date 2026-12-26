@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { copyToast } from '../lib/copy';
 import { t } from '../lib/lang';
-import { googleMaps, mapLink, yelp } from '../lib/open-in';
+import { appleMaps, destinationLink, googleMaps, isApple, yelp } from '../lib/open-in';
 import type { Place } from '../lib/types';
 import { shareUrl } from '../lib/url';
 import { IconButton } from './ui';
@@ -19,17 +19,22 @@ function Open({ icon, href, children }: { icon: ReactNode; href: string; childre
   return <Popover.Close asChild><a href={href} target="_blank" rel="noopener noreferrer" className={ROW}>{icon}{children}</a></Popover.Close>;
 }
 
-/** 调出系统的分享面板。网页不知道用户会选哪个 App，所以地点和网页链接各有一项，不能混在一起 */
+/** LAN access over HTTP lacks the native share sheet, which requires a secure context. */
+const canShare = () => 'share' in navigator;
+
+/** Show the system's share panel. The web app doesn't know which app the user will choose, so both
+ * location and web link are separate options. */
 function Send({ icon, title, url, children }: { icon: ReactNode; title: string; url: string; children: ReactNode }) {
-  if (!('share' in navigator)) return null;
+  if (!canShare()) return null;
   const send = () => navigator.share({ title, url }).catch((e: Error) => {
-    // 用户自己关掉分享面板不算出错
+    // User closing the share panel themselves is not an error.
     if (e.name !== 'AbortError') toast.error(t('分享面板没有打开，可以改用复制。', 'The share sheet did not open. Try copying instead.'));
   });
   return <Popover.Close className={ROW} onClick={send}>{icon}{children}</Popover.Close>;
 }
 
-/** 手机明细右上角的分享菜单。上半是这家店的地点，下半是本站的网页。没有官方编号的店没有自己的网页 */
+/** Share menu in top-right corner of mobile view. Top shows restaurant location; bottom shows this
+ * site's page. Restaurants without official numbers have no individual page. */
 export function ShareMenu({ place, address }: { place: Place; address: string }) {
   const { id, name } = place;
   const url = id && shareUrl(id);
@@ -40,7 +45,9 @@ export function ShareMenu({ place, address }: { place: Place; address: string })
         <Popover.Content align="end" sideOffset={4} collisionPadding={12} aria-label={t('分享', 'Share')} className="floating fade scroller z-50 max-h-(--radix-popover-content-available-height) min-w-56 rounded-2xl p-1.5 outline-none">
           <Open icon={<IconMapPin size={20} />} href={googleMaps(name, address)}>{t('在 Google 地图中打开', 'Open in Google Maps')}</Open>
           <Open icon={<IconStar size={20} />} href={yelp(name, address)}>{t('在 Yelp 上看评分', 'See ratings on Yelp')}</Open>
-          <Send icon={<IconNavigation size={20} />} title={name} url={mapLink(place, address)}>{t('发送地址到 Tesla 等应用', 'Send address to Tesla, etc.')}</Send>
+          <Send icon={<IconNavigation size={20} />} title={address} url={destinationLink(address)}>{t('发送地址到 Tesla 等应用', 'Send address to Tesla, etc.')}</Send>
+          {/* Without a share sheet, open Apple Maps so the user can share to Tesla from there. */}
+          {!canShare() && isApple() && <Open icon={<IconNavigation size={20} />} href={appleMaps(place, address)}>{t('在苹果地图中打开', 'Open in Apple Maps')}</Open>}
           <Copy icon={<IconCopy size={20} />} text={`${name}\n${address}`} done={t('店名和地址已复制', 'Name and address copied')}>{t('复制店名和地址', 'Copy name and address')}</Copy>
           {url && (
             <div className="mt-1.5 border-t border-line pt-1.5">

@@ -1,24 +1,26 @@
-/** Google 地图的收藏列表（Takeout 导出的 zip，或解压出来的 CSV）在浏览器里解析，不外发也不保存。
- *  每个列表一个 CSV，一行只有店名、备注和链接，没有地址和坐标。备注和标签不读。 */
+/** Google Maps saved list (Takeout export ZIP or extracted CSV) is parsed in-browser, not shared or
+ * saved. Each list is a CSV with one row per restaurant: name, note, and link. No address or
+ * coordinates. Notes and tags are ignored. */
 import { t } from './lang';
 import { inBay, type Stay } from './timeline';
 
 type Row = Record<string, any>;
 
 export interface SavedPlace { id: string; name: string; address: string; lat: number | null; lng: number | null }
-/** 一个列表。away 是湾区以外的地点数，不列出来 */
+/** List. away is the number of locations outside the Bay Area, not listed. */
 export interface SavedList { name: string; places: SavedPlace[]; away: number }
 
-/** 解压后一个文件最大多少，防止坏掉的 zip 把页面撑爆 */
+/** What's the largest file size after unzip? Prevent bad ZIP files from crashing the page. */
 const MAX_ENTRY = 20 * 1024 * 1024;
 const MAX_ENTRIES = 5000;
 
-// ---------- 链接里的编号 ----------
+// Link ID
 
 const ORDER = [[0, 1, 3, 2], [0, 2, 3, 1], [3, 2, 0, 1], [3, 1, 0, 2]];
 const FLIP = [1, 0, 0, 3];
 
-/** 编号的前一半是 S2 格子，换算成经纬度。Google 没有公开说明，实测约七成在 1 公里以内，最远偏 8 公里 */
+/** Convert the first half of the ID from an S2 cell to coordinates. This undocumented estimate was
+ * within 1 km about 70% of the time and off by up to 8 km. */
 export function cellPoint(cell: bigint): [lat: number, lng: number] {
   const face = Number(cell >> 61n);
   let turn = face & 1;
@@ -42,7 +44,8 @@ export function cellPoint(cell: bigint): [lat: number, lng: number] {
   return [Math.atan2(z, Math.hypot(x, y)) * degrees, Math.atan2(y, x) * degrees];
 }
 
-/** 两段编号拼成 place ID，和时间线里的是同一种，所以两边选过的店可以共用 */
+/** Two-digit codes form a place ID, identical to the one in the timeline. Stores selected on both sides
+ * can share the same ID. */
 export function placeId(cell: bigint, cid: bigint): string {
   const b = new DataView(new ArrayBuffer(20));
   b.setUint32(0, 0x0a120900);
@@ -60,7 +63,7 @@ function fromLink(url: string, name: string): SavedPlace | null {
   const codes = /!1s0x([\da-f]{1,16}):0x([\da-f]{1,16})/i.exec(url);
   let title = name.trim();
   if (!title) {
-    try { title = decodeURIComponent((/\/place\/([^/?]+)/.exec(url)?.[1] ?? '').replaceAll('+', ' ')); } catch { /* 链接坏了，下面会跳过 */ }
+    try { title = decodeURIComponent((/\/place\/([^/?]+)/.exec(url)?.[1] ?? '').replaceAll('+', ' ')); } catch { /* Link broken, will skip below */ }
   }
   if (!title) return null;
   if (!codes) return { id: `saved:${title}`, name: title, address: '', lat: null, lng: null };
@@ -69,7 +72,7 @@ function fromLink(url: string, name: string): SavedPlace | null {
   return { id: placeId(cell, BigInt(`0x${codes[2]}`)), name: title, address: '', lat, lng };
 }
 
-// ---------- 文件 ----------
+// Files
 
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -96,13 +99,15 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-/** 表头会跟着账号的语言变，所以不看表头：哪一格是地图链接，哪一行就是一个地点，第一格是店名 */
+/** Headers follow account language, so ignore them: the map link is in the first cell, each row is a
+ * location, and the first cell is the restaurant name. */
 const fromCsv = (text: string): SavedPlace[] => parseCsv(text).flatMap((row) => {
   const at = row.findIndex(isPlace);
   return (at >= 0 && fromLink(row[at]!, at ? row[0]! : '')) || [];
 });
 
-/** 星标地点在另一个文件里（GeoJSON），自带地址和坐标。字段按 Google 的说明写，还没见过真实文件 */
+/** Starred locations are in another file (GeoJSON) with built-in address and coordinates. Fields follow
+ * Google's specs; no real file has been seen yet. */
 function fromGeo(data: Row): SavedPlace[] {
   return (data.features as Row[]).flatMap((f) => {
     const p: Row = f?.properties ?? {};
@@ -111,12 +116,12 @@ function fromGeo(data: Row): SavedPlace[] {
     if (!name) return [];
     const link = fromLink(String(p.google_maps_url ?? ''), name);
     const [lng, lat] = Array.isArray(f.geometry?.coordinates) ? f.geometry.coordinates.map(Number) : [0, 0];
-    const known = Number.isFinite(lat) && Number.isFinite(lng) && !!(lat || lng); // 不知道位置时两个都是 0
+    const known = Number.isFinite(lat) && Number.isFinite(lng) && !!(lat || lng); // Unknown location: both values are 0
     return [{ id: link?.id ?? `saved:${name}`, name, address: String(at.address ?? '').replaceAll('\n', ', '), lat: known ? lat : link?.lat ?? null, lng: known ? lng : link?.lng ?? null }];
   });
 }
 
-/** Google 文件名和地图里显示的列表名不一样的几个 */
+/** Several counties have mismatched filenames and list names in Google Sheets and the map. */
 const KNOWN: Record<string, () => string> = {
   'default list': () => t('已保存的地点（Saved places）', 'Saved places'),
   'favorite places': () => t('喜爱的地点（Favorites）', 'Favorites'),
@@ -128,7 +133,7 @@ const listName = (path: string) => {
   return KNOWN[name.toLowerCase()]?.() ?? name;
 };
 
-/** 湾区以外的只记个数。没有位置的留下，按店名找 */
+/** Outside the Bay Area: only count. No location? Keep and look up by restaurant name. */
 function toList(name: string, all: SavedPlace[]): SavedList | null {
   if (!all.length) return null;
   const unique = [...new Map(all.map((p) => [p.id, p])).values()];
@@ -149,7 +154,7 @@ const isGeo = (data: any) => data?.type === 'FeatureCollection' && Array.isArray
 
 interface Packed { path: string; method: number; size: number; packed: number; at: number }
 
-/** 只看目录，挑出 CSV 和 JSON，别的不解压 */
+/** Only look at the directory, pick out CSV and JSON, the rest don't need unpacking */
 function directoryOf(b: DataView, bytes: Uint8Array): Packed[] {
   let end = b.byteLength - 22;
   const stop = Math.max(0, end - 65_536);
@@ -189,7 +194,7 @@ async function unzip(file: Blob): Promise<{ path: string; text: string }[]> {
   return out;
 }
 
-/** 文件头写的大小可能是假的，边解压边数 */
+/** File header size might be fake; counting as we unzip */
 async function inflate(data: Uint8Array<ArrayBuffer>): Promise<string> {
   const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
   const decoder = new TextDecoder();
@@ -203,7 +208,8 @@ async function inflate(data: Uint8Array<ArrayBuffer>): Promise<string> {
   return text + decoder.decode();
 }
 
-/** 看文件开头认是不是收藏：zip、CSV，或星标地点的 GeoJSON。一个都不是就返回 null，当时间线读 */
+/** Check file header to see if it's a saved item: ZIP, CSV, or starred location GeoJSON. If none,
+ * return null; otherwise, proceed with timeline read. */
 export async function readSaved(files: File[]): Promise<SavedList[] | null> {
   const lists: SavedList[] = [];
   let other = 0;
@@ -227,7 +233,7 @@ export async function readSaved(files: File[]): Promise<SavedList[] | null> {
 }
 const MAX_ZIP = 200 * 1024 * 1024;
 
-/** 选中的列表合在一起，同一家店只算一次 */
+/** Combine selected lists; count each restaurant only once */
 export function savedStays(lists: SavedList[]): Stay[] {
   const all = new Map(lists.flatMap((l) => l.places).map((p) => [p.id, p]));
   return [...all.values()].map((p) => ({ id: p.id, lat: p.lat, lng: p.lng, name: '', address: p.address, visits: 0, last: 0, times: [], saved: p.name }));

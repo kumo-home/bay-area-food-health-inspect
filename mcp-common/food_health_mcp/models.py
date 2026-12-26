@@ -9,9 +9,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-County = Literal["santa_clara", "alameda", "san_francisco", "san_mateo", "marin", "contra_costa"]
-COUNTIES: tuple[str, ...] = County.__args__  # type: ignore[attr-defined]
-
 
 class Open(BaseModel):
     model_config = ConfigDict(extra="allow")
@@ -58,10 +55,14 @@ class Inspection(Open):
     inspection_id: str | None = None
     date: str | None = Field(None, description="Inspection date, YYYY-MM-DD (day precision).")
     type: str | None = None
-    result: Literal["pass", "conditional_pass", "closure", "unknown"] = Field(
-        "unknown", description="Placard outcome of this inspection (green / yellow / red)."
+    result: Literal["pass", "conditional_pass", "closure", "unsatisfactory", "unknown"] = Field(
+        "unknown",
+        description="Outcome of this inspection. pass / conditional_pass / closure are green / "
+        "yellow / red; unsatisfactory is not a yellow placard and only used around Seattle.",
     )
-    score: float | None = Field(None, description="Numeric score; only Santa Clara publishes one.")
+    score: float | None = Field(
+        None, description="Numeric score, 100 is best; null where the county publishes none."
+    )
     violations: list[Violation] | None = Field(
         None, description="null means unavailable; an empty list means no rows in the feed."
     )
@@ -80,6 +81,7 @@ class SourceLink(BaseModel):
 
 
 SearchStatus = Literal[
+    "partial",
     "ok",
     "ambiguous",
     "not_found",
@@ -184,7 +186,7 @@ class LookupResponse(Base):
 
 class CoverageResponse(Base):
     status: Literal["ok", "partial", "source_unavailable", "unsupported_county", "invalid_argument"]
-    supported_counties: list[str] = Field(default_factory=lambda: list(COUNTIES))
+    supported_counties: list[str] = Field(default_factory=list)
     counties: dict[str, dict] = Field(
         default_factory=dict, description="Per county: feed date, date range, portal, capabilities."
     )
@@ -203,6 +205,7 @@ class RecentItem(Open):
 
 class RecentResponse(Base):
     status: Literal[
+        "not_supported",
         "ok",
         "partial",
         "source_unavailable",

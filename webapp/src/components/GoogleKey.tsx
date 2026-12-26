@@ -4,10 +4,11 @@ import { useStored } from '../lib/hooks';
 import { count, t } from '../lib/lang';
 import { Button, Out } from './ui';
 
-/** 查的时候这一页会关掉。没勾“记住”的 key 只放在内存里，出错了不用重新粘贴，刷新或关掉页面就没了 */
+/** When checking, this page closes. Keys without 'remember' checked are in memory only and disappear on
+ * refresh or page close if an error occurs. */
 let typed = '';
 
-/** 填自己的 Google key 查店名 */
+/** Enter your own Google key to lookup restaurant names */
 export function GoogleKey({ places, onAsk, onCancel }: { places: number; onAsk(key: string): void; onCancel(): void }) {
   const [saved, save] = useStored<string | null>('google-key', null);
   const [text, setText] = useState(saved ?? typed);

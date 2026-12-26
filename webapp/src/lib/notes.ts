@@ -1,7 +1,8 @@
-/** 检查员的英文备注：按 [CA]、[COS]、[SA] 标记分段，再找出值得标的词。只加颜色，原文的字不改 */
+/** Inspector notes: Segment by [CA], [COS], [SA] tags, then identify key terms. Add color only; keep
+ * original text unchanged. */
 export type SectionKind = 'found' | 'required' | 'corrected' | 'interim';
 export interface Section { kind: SectionKind; text: string }
-/** issue 是查到的问题，measure 是实测的数字和时间 */
+/** "issue" is a found issue, "measure" is the measured value and timestamp */
 export type Tone = 'issue' | 'measure';
 export interface Part { text: string; tone?: Tone }
 
@@ -24,7 +25,7 @@ export function sections(text: string): Section[] {
     if (m[1]) kind = 'required';
     else if (m[2]) kind = 'corrected';
     else if (m[3]) kind = 'interim';
-    // 换行后的编号是下一条发现
+    // The line-numbered entry is the next finding.
     else kind = 'found';
   }
   push(text.length);
@@ -44,9 +45,9 @@ const ISSUES: RegExp[] = [
   /\b(?:black\s+|pink\s+)?mold(?:[- ]like)?(?:\s+(?:growth|substances?|residue|grime|slime|build[- ]?up|accumulation))?\b/gi,
   /\brepeat(?:ed)?\s+(?:\w+\s+)?violations?\b/gi,
 ];
-/** 说没有、或只是可能会有的，不算查到 */
+/** Say 'no' or 'possibly' — that's not a finding. */
 const NOT_SEEN = /\b(?:no|not|none|without|free of|never|absence|denie[sd]|prevent\w*|avoid\w*|entry|entrance|enter|allow\w*|against|harbor\w*|attract\w*|potential\w*|possible|may|could|eliminat\w*|exterminat\w*)\b(?:(?!\b(?:but|however|although)\b)[^;]){0,60}$/i;
-/** 写规定的句子不标，免得把标准当成实测 */
+/** Don't list rules as violations; don't confuse standards with actual findings. */
 const RULE = /\b(?:shall|must|should|ensure|required to|needs? to be)\b/i;
 
 const NUM = String.raw`\d{1,3}(?:\.\d+)?`;
@@ -56,7 +57,7 @@ const PPM = /(?<![\d.,])(?:0|zero)\s*ppm\b/gi;
 const TIME = /(?<![\w.])(?:\d+(?:\.\d+)?|one|two|three|four|five|six|several)\+?(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?\s*(?:(?:hours?|hrs?)(?:\s*(?:and\s*)?\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:minutes?|mins?))?|days?)\b(?!\s+notice)|\b(?:overnight|last night|yesterday|the (?:day|night) before|previous (?:day|night))/gi;
 const LIMIT = /\b(?:within|every|under|in|after|max(?:imum)?(?: of)?|up to|least|exceed(?:s|ed|ing)?|than|for the|next)\s*$/i;
 
-/** 冷藏 41°F 以下、热藏 135°F 以上才合格。水温另有标准，100°F 以上的不标 */
+/** Chilled: below 41°F, hot held: above 135°F. Water temp: not marked if 100°F or above. */
 function offLimits(m: RegExpMatchArray, before: string): boolean {
   const water = /\b(?:water|faucet|rinse|sinks?|dish ?washer|dish ?machine|ware ?wash\w*)\b/i.test(before);
   return [m[1], m[2]].some((n) => n != null && Number(n) > 41 && Number(n) < (water ? 100 : 135));
@@ -66,13 +67,13 @@ export function highlight(text: string): Part[] {
   const hits: { from: number; to: number; tone: Tone }[] = [];
   const add = (from: number, to: number, tone: Tone) => { if (!hits.some((h) => from < h.to && to > h.from)) hits.push({ from, to, tone }); };
   const seen = new Set<string>();
-  // 小数点和 “deg.” 后面不断句
+  // Decimal and 'deg.' should not be split.
   for (const s of text.matchAll(/(?:[^.!?\n]|[.!?](?!\s|$))+/g)) {
     const line = s[0];
     if (RULE.test(line)) continue;
     const at = (m: RegExpMatchArray, tone: Tone) => add(s.index + m.index!, s.index + m.index! + m[0].length, tone);
     for (const re of ISSUES) for (const m of line.matchAll(re)) {
-      // 同一个词只标第一次，前面标过 rodent droppings 的，后面单说 droppings 也不再标
+      // Same term only once; after 'rodent droppings' is used, just say 'droppings' thereafter.
       const key = m[0].toLowerCase().replace(/e?s$/, '');
       if ([...seen].some((k) => k.endsWith(key)) || NOT_SEEN.test(line.slice(0, m.index))) continue;
       seen.add(key);

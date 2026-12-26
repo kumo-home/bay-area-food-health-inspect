@@ -64,6 +64,23 @@ class TextTests(unittest.TestCase):
             self.assertLess(match.name_score(sign, official), match.SIMILAR, sign)
         self.assertLess(match.name_score("The Kitchen", "THE BURGER KITCHEN"), match.SAME)
 
+    def test_one_shared_word_is_only_a_candidate(self):
+        for sign, official in [("Little Festive Lobby Bar", "THE LITTLE CHICKEN BURGERS LLC"),
+                               ("Little Festive Lobby Bar", "LITTLE THAI RESTAURANT"),
+                               ("Magnolia Rooftop Bar", "MAGNOLIA THAI")]:
+            score = match.name_score(sign, official)
+            self.assertTrue(match.CLOSE <= score < match.SAME, (sign, official, score))
+        for sign, official in [("Floodcraft Taproom", "FLOODCRAFT LLC"), ("Home Coffee Roasters", "HOME CAFE"), ("Chipotle Mexican Grill", "CHIPOTLE DOWNTOWN"),
+                               ("Little Sheep Hot Pot", "LITTLE SHEEP MONGOLIAN"), ("Panda Express", "PANDA EXPRESS 1234"),
+                               ("La Palmera Family Mexican Restaurant - South Lake Union", "LA PALMERA #3")]:
+            self.assertGreaterEqual(match.name_score(sign, official), match.SAME, (sign, official))
+
+    def test_one_shared_word_gets_no_history(self):
+        king = County("king", ("LITTLE THAI RESTAURANT", "4142 BROOKLYN AVE NE", "SEATTLE"))
+        out = service.lookup_place("Little Festive Lobby Bar", "Seattle", instances={"king": king})
+        self.assertEqual((out["status"], out["facilities"], king.opened), ("ambiguous", [], []))
+        self.assertEqual([c["name"] for c in out["candidates"]], ["LITTLE THAI RESTAURANT"])
+
     def test_city_and_full_address(self):
         self.assertEqual(service.route_city("San Jos\u00e9, CA 95112")["county"], "santa_clara")
         self.assertEqual(service.route_city("South SF")["county"], "san_mateo")
@@ -108,6 +125,24 @@ class FindTests(unittest.TestCase):
         self.assertEqual(out["match_level"], "confirmed")
         # Same name only in another city: offered, not assumed.
         self.assertEqual(service.find("Mrs. Fields", "Cupertino", instances=inst)["match_level"], "candidates")
+
+    def test_cross_county_match_and_missing_source(self):
+        for query in (service.find, service.lookup_place):
+            inst = {"king": County("king"), "snohomish": County("snohomish", ("TEA", "1 MAIN ST", "BOTHELL"))}
+            self.assertEqual(query("Tea", "Bothell", instances=inst)["county"], "snohomish")
+            inst["snohomish"] = County("snohomish", status="source_unavailable")
+            self.assertEqual(query("Tea", "Bothell", instances=inst)["status"], "partial")
+
+    def test_truncated_search_is_incomplete_even_without_hits(self):
+        class Limited(County):
+            def search(self, *args):
+                return {"status": "not_found", "has_more": True, "warnings": ["Limit reached."]}
+
+        for query, key in [(service.find, "has_more"), (service.lookup_place, "has_more_facilities")]:
+            out = query("Tea", "Everett", instances={"snohomish": Limited("snohomish")})
+            self.assertTrue(out[key])
+            self.assertEqual(out["status"], "partial")
+            self.assertIn("Limit reached.", out["warnings"])
 
     def test_partial_and_failed_counties_are_visible(self):
         scc = County("santa_clara", ("UME TEA", "1 A ST", "SAN JOSE"), detail="partial")

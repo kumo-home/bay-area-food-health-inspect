@@ -1,7 +1,7 @@
 import { IconMapPinPlus } from '@tabler/icons-react';
 import { t } from '../lib/lang';
 
-/** 放图钉时的提示条，和选邮编的那条同一种外形 */
+/** Pin placement tooltip has the same appearance as the ZIP code selection tooltip. */
 export function PinBar({ onCancel }: { onCancel(): void }) {
   return (
     <div className="floating glass flex h-12 items-center gap-2 rounded-2xl pr-1.5 pl-5">

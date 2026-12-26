@@ -21,18 +21,12 @@ from __future__ import annotations
 import base64
 import binascii
 import html
-import http.cookiejar
 import json
 import re
-import socket
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import HTTPCookieProcessor, Request, build_opener
 
+from ..forms import Session
 from ..calcode import classify_title
 from ..common import (
-    MAX_RESPONSE_BYTES,
-    USER_AGENT,
     CachedFetcher,
     SourceError,
     address_tokens,
@@ -57,7 +51,6 @@ PORTAL_URL = SEARCH_URL
 CTL = "ctl00$MainContent$CCCHSDSearchCtl$"
 FULL_REPORTS_TARGET = CTL + "CCCHSDFacilityInspectionReportsCtl$ShowFullReportsLBTN"
 PLACARDS = {"green": ("pass", "G"), "yellow": ("conditional_pass", "Y"), "red": ("closure", "R")}
-MAX_PAGE_BYTES = MAX_RESPONSE_BYTES
 SLOW_TIMEOUT = 40.0  # seconds per page; the county server can be slow
 CAPABILITIES = {
     "has_score": False,
@@ -80,40 +73,6 @@ HISTORY_NOTE = (
 
 
 # ---------- HTTP: one cookie-keeping browser-like session per lookup ----------
-
-
-class Session:
-    """GET/POST that keep the ASP.NET session cookie. Returns the page as text."""
-
-    def __init__(self, timeout: float) -> None:
-        self.timeout = timeout
-        self.opener = build_opener(HTTPCookieProcessor(http.cookiejar.CookieJar()))
-
-    def open(self, url: str, form: dict | None = None) -> str:
-        """The county server is sometimes slow to answer (seen from both the cloud and a home
-        Mac), so wait up to SLOW_TIMEOUT and try once more after a timeout."""
-        data = urlencode(form).encode() if form is not None else None
-        headers = {"User-Agent": USER_AGENT}
-        if data is not None:
-            headers["Content-Type"] = "application/x-www-form-urlencoded"
-        for attempt in (1, 2):
-            try:
-                with self.opener.open(Request(url, data=data, headers=headers), timeout=self.timeout) as resp:
-                    body = resp.read(MAX_PAGE_BYTES + 1)
-                break
-            except HTTPError as exc:
-                raise SourceError(f"County website request failed (HTTP {exc.code}).") from exc
-            except (URLError, TimeoutError, OSError) as exc:
-                reason = getattr(exc, "reason", exc)
-                if attempt == 1 and isinstance(reason, (TimeoutError, socket.timeout)):
-                    continue
-                raise SourceError(
-                    f"County website could not be reached: {reason}. It is sometimes slow; "
-                    "try again in a minute, or open portal_url in a browser."
-                ) from exc
-        if len(body) > MAX_PAGE_BYTES:
-            raise SourceError("County website page exceeded the size limit.")
-        return body.decode("utf-8", errors="replace")
 
 
 def hidden_fields(page: str) -> dict:

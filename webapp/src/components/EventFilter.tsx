@@ -4,7 +4,7 @@ import type { EventType } from '../lib/types';
 import { EventIcon } from './ui';
 import { t } from '../lib/lang';
 
-/** 只看哪几类问题。都不选就是全部；一家店可以同时算进几类 */
+/** Filter by violation type. Select none for all; a restaurant can count in multiple categories. */
 export function EventFilter({ counts, value, onChange }: { counts: [EventType, number][]; value: EventType[]; onChange(v: EventType[]): void }) {
   const n = new Map(counts);
   return (

@@ -4,17 +4,23 @@ const url = (base: string, params: Record<string, string>) => `${base}?${Object.
 
 export const googleMaps = (name: string, address: string) => url('https://www.google.com/maps/search/', { api: '1', query: `${name} ${address}` });
 
-/** Yelp 没有按地址直达某家店的链接，只能按店名加地址搜索，通常第一条就是 */
+/** Yelp doesn't have a direct link from an address to a restaurant; you must search by restaurant name
+ * plus address, and the first result is usually */
 export const yelp = (name: string, address: string) => url('https://www.yelp.com/search', { find_desc: name, find_loc: address });
 
 export const isApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 
-/**
- * 交给导航类 App 的地点。Tesla 的 iPhone 版据说只收地图链接，不收纯文字，所以给系统自带地图的链接，
- * 写法和苹果地图自己分享的一样；安卓上给 Google 地图的。估算的坐标不放进去，以地址为准。
- */
-export function mapLink(p: Pick<Place, 'name' | 'lat' | 'lng' | 'approx'>, address: string, apple = isApple()): string {
-  if (!apple) return googleMaps(p.name, address);
+/** Opens the restaurant in Apple Maps. Omit estimated coordinates; use address instead. */
+export function appleMaps(p: Pick<Place, 'name' | 'lat' | 'lng' | 'approx'>, address: string): string {
   const point: Record<string, string> = p.lat != null && p.lng != null && !p.approx ? { coordinate: `${p.lat},${p.lng}` } : {};
   return url('https://maps.apple.com/place', { address, ...point, name: p.name });
 }
+
+/**
+ * What the share sheet hands to a navigation app: the street address only, never the restaurant name,
+ * so that the app cannot take the name as the destination. Tesla's iPhone app reportedly rejects plain
+ * text but accepts Apple Maps `daddr` links; Android gets a Google Maps link.
+ */
+export const destinationLink = (address: string, apple = isApple()) => apple
+  ? url('https://maps.apple.com/', { daddr: address, dirflg: 'd' })
+  : url('https://www.google.com/maps/search/', { api: '1', query: address });

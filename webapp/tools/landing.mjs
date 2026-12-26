@@ -2,7 +2,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 
-/** Vite 插件：把根目录 / 的提示页（landing/）放进 dist/，和各地区的子目录并列 */
+/** Vite plugin: Move the landing page (landing/) into dist/ and place it at the same level as regional
+ * subdirectories. */
 export const landing = (base) => ({
   name: 'landing',
   apply: 'build',

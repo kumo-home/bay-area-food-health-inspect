@@ -198,7 +198,7 @@ class Adapter:
         other = f"Not found in {city}; these matches are elsewhere in San Mateo County - check the address."
         if not name:
             return out + [("", "", other)] if city else out
-        # A single word still counts when the name has more to it ("ChinoYang 家湘菜").
+        # A single word still counts in a mixed-language name.
         words = {w for w in re.findall(r"[A-Za-z0-9']+", name) if len(w) >= 3 and w != name}
         words = sorted(words, key=lambda w: (-len(w), w))[:3]
         for w in words:

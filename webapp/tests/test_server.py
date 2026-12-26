@@ -1,4 +1,4 @@
-"""离线测试，全部用合成数据。python3 -m unittest discover -s webapp/tests"""
+"""Offline testing using synthetic data. python3 -m unittest discover -s webapp/tests"""
 
 import gzip
 import http.client
@@ -80,7 +80,7 @@ class RecentTests(unittest.TestCase):
         fake = FakeAdapter([item("scc:A", "2026-12-01", "closure"), item("scc:B", "2026-12-01", "closure")])
         fake._query = lambda dataset, params, *_: [
             {"business_id": "A", "date": "20261203", "result": "G"},
-            {"business_id": "B", "date": "20261201", "result": "G"}]  # 同一天，先后不明
+            {"business_id": "B", "date": "20261201", "result": "G"}]  # No known order within the same day.
         rows = {r["id"]: r for r in server.recent("santa_clara", 30, FakeGeocoder(), {"santa_clara": fake})["items"]}
         self.assertEqual((rows["scc:A"]["passed_on"], rows["scc:B"]["passed_on"]), ("2026-12-03", None))
 
@@ -133,7 +133,7 @@ class RecentTests(unittest.TestCase):
     def test_contra_costa_is_never_queried_in_bulk(self):
         with self.assertRaises(server.BadRequest):
             server.recent("contra_costa", 30, FakeGeocoder())
-        # 编号不成样子的不会去问官方网站；批量查询一律跳过
+        # Unstructured entries won't query the official website; bulk queries are skipped.
         with self.assertRaises(server.BadRequest):
             server.health("cc:abc")
         with self.assertRaises(server.BadRequest):
@@ -293,6 +293,14 @@ class StoreTests(unittest.TestCase):
 
 
 class LookupTests(unittest.TestCase):
+    def test_bay_map_rejects_seattle_search_and_ids(self):
+        with self.assertRaises(server.BadRequest):
+            server.health("king:PFE-PR-1")
+        with self.assertRaises(server.BadRequest):
+            server.lookup({"name": "Example", "city": "San Jose", "id": "king:PFE-PR-1"})
+        result = server.matching.find("Example", "Seattle", "123 Pine St")
+        self.assertEqual(result["status"], "unsupported_county")
+
     def test_score_comes_from_the_scored_inspection(self):
         fake = FakeAdapter()
         out = server.lookup({"name": "Example", "city": "San Jose", "street": "1 Example St", "last_visit": "2026-11-01"},
@@ -317,7 +325,7 @@ class LookupTests(unittest.TestCase):
         self.assertEqual(fake.searches, [])
         server.lookup({**row, "one": True}, {"contra_costa": fake})
         self.assertEqual(fake.searches[0], (None, "Walnut Creek", "1 Example St"))
-        # 没有城市时，单独查也不能变成六个县一起查
+        # Without cities, individual lookup can't be expanded to cover all six counties.
         self.assertEqual(server.lookup({**row, "city": "", "one": True}, {"contra_costa": fake})["status"], "skipped")
 
     def test_emails_are_hidden(self):
@@ -336,6 +344,13 @@ class DetailTests(unittest.TestCase):
         fake.health = lambda *_: {"status": "ok", "inspections": inspections, "sources": sources, "warnings": [],
                                   "restaurant": {"name": "EXAMPLE", "address": "1 EXAMPLE ST", "city": "San Mateo", **place}}
         return {"santa_clara": fake}
+
+    def test_older_problems_are_sent_for_counting_only(self):
+        rows = [visit("closure" if n % 2 else "pass", [23], f"2026-{12 - n:02}-01") for n in range(9)]
+        out = server.health("ala:FA1", {"alameda": self.adapter(rows, [])["santa_clara"]})
+        self.assertEqual(len(out["inspections"]), server.HISTORY)
+        self.assertEqual([e["date"] for e in out["events"]], ["2026-11-01", "2026-09-01", "2026-07-01", "2026-05-01"])
+        self.assertEqual(out["events"][-1], {"date": "2026-05-01", "result": "closure", "types": ["pest"]})
 
     def test_says_when_the_county_was_asked(self):
         old = {"retrieved_at": "2026-12-20T00:00:00+00:00", "cache_status": "stale"}
@@ -366,7 +381,7 @@ class DetailTests(unittest.TestCase):
             asked.append(url)
             if "wkaa-4ccv" in url:
                 return []
-            both.wait()  # 不是同时问的，这里就会超时
+            both.wait()  # Timeout occurs if we don't ask questions simultaneously here.
             return [{"business_id": "PR1", "name": "A"}] if "vuw7-jmjk" in url else [{"inpsection_id": "D1", "date": "20260105", "result": "G"}]
         with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch("bayarea_health.common.http_get_json", fetch), \
                 unittest.mock.patch.dict("os.environ", {"FOOD_HEALTH_INSPECT_CACHE_PATH": f"{tmp}/c.sqlite3"}):
@@ -472,7 +487,7 @@ class TimelineTests(unittest.TestCase):
                 server.place_names(bad, cache_path=self.cache)
 
     def test_browser_and_command_line_rules_agree(self):
-        """同一份样例，网页那边由 src/lib/timeline.test.ts 跑。"""
+        """Same sample, web side run by src/lib/timeline.test.ts."""
         for case in json.loads((Path(__file__).parent / "visit_cases.json").read_text(encoding="utf-8")):
             with self.subTest(case["name"]):
                 tool = server.timeline
@@ -518,7 +533,7 @@ class HttpTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch.object(server, "STATIC", Path(tmp)):
             self.assertIn("npm run build", self.call("/")[1].decode())
             (Path(tmp) / "index.html").write_text("<p>moved")
-            self.assertIn("npm run build", self.call("/sf-bay-area/")[1].decode())  # 改路径以前构建的 dist/
+            self.assertIn("npm run build", self.call("/sf-bay-area/")[1].decode())  # Before updating the path, build the dist/ directory.
             page = Path(tmp) / "sf-bay-area"
             (page / "assets").mkdir(parents=True)
             (page / "index.html").write_text("<p>hi")
@@ -590,7 +605,7 @@ class LanTests(unittest.TestCase):
     def test_link_with_code_sets_a_cookie_that_works(self):
         r = self.call(f"/sf-bay-area/?k={self.CODE}")
         self.assertEqual((r.status, r.headers["Location"]), (303, "/sf-bay-area/"))
-        self.assertEqual(self.call(f"/?k={self.CODE}").status, 303)  # 以前存的书签
+        self.assertEqual(self.call(f"/?k={self.CODE}").status, 303)  # Previous saved bookmarks
         self.assertIn("HttpOnly", r.headers["Set-Cookie"])
         cookie = r.headers["Set-Cookie"].split(";")[0]
         self.assertEqual(self.call("/api/visited", Cookie=cookie).status, 200)
@@ -598,7 +613,7 @@ class LanTests(unittest.TestCase):
     def test_this_computer_needs_no_code_but_a_forged_host_does(self):
         local = f"localhost:{self.httpd.server_address[1]}"
         self.assertEqual(self.call("/api/visited", Host=local).status, 200)
-        with unittest.mock.patch.object(server, "is_loopback", lambda address: False):  # 当作从别的设备连来
+        with unittest.mock.patch.object(server, "is_loopback", lambda address: False):  # Treat as coming from another device
             self.assertEqual(self.call("/api/visited", Host=local).status, 403)
 
     def test_code_is_kept_between_runs(self):

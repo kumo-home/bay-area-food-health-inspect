@@ -1,23 +1,27 @@
-/** 时间线里的停留 -> 附近登记的店，由用户自己选。全在浏览器里算，坐标不外发，也不用 Google。
- *  不替用户认定：拿 69 家去过的餐厅试过，排第一的多半不对。 */
+/** Let users choose nearby registered restaurants for each Timeline stop. Compare coordinates locally
+ * without sending them to Google or the server. In a sample of 69 restaurants the first result was
+ * often wrong. */
 import { distinct, type Entry } from './directory';
 import { readable } from './places';
 import { dayOf, type Stay, toResult } from './timeline';
 import type { ImportResult, PlaceName, Shop, VisitedPlace } from './types';
 
-/** 先列这么远以内的（米）。69 家里有 59 家在内；放宽到 200 米会多几家，但选项多一倍 */
+/** Start within 100 m, which covered 59 of 69 examples. A 200 m radius roughly doubled the choices for
+ * a few extra matches. */
 export const REACH = 100;
 export const WIDE = 200;
-/** 一格的边长（度）。要比 WIDE 大，这样看相邻九格就够：东西向约 220 米 */
+/** Cell side length (in degrees). Must be wider than WIDE so adjacent nine cells are visible:
+ * approximately 220 meters east-west. */
 const CELL = 0.0025;
 const M = 111_320;
 
 export interface Option { shop: Shop; meters: number }
 export type Grid = ReadonlyMap<string, Entry[]>;
 
-/** 商场里的店常给仓库单独登记一条 */
+/** Restaurants often list individually in warehouse records. */
 const STORAGE = /\bstorage\b/i;
-/** 超市、加油站、学校、影院这类也有食品登记，但多半不是去吃饭。只往后排，不去掉 */
+/** Supermarkets, gas stations, schools, cinemas have food registrations, but aren't typically for
+ * eating. Just move to the back, don't remove. */
 const ERRAND = new RegExp(`\\b(${[
   'costco', 'club demonstration', 'safeway', 'target', 'wal-?mart', 'lucky', 'food ?maxx', 'foods ?co', 'save ?mart', 'smart & final', 'grocery outlet', "trader joe'?s?", 'whole foods', 'sprouts', 'nob hill foods', "raley'?s", '99 ranch', 'ranch 99', 'h ?mart',
   'walgreens?', 'cvs', 'rite aid', 'pharmacy', 'dollar (tree|general)', 'ross dress', 'marshalls', 't\\.?j\\.? ?maxx', 'home ?goods', 'world market', 'bevmo', 'total wine', 'best buy', 'home depot', "lowe'?s", 'office depot', 'staples', 'barnes & noble', 'petco', 'petsmart', "michael'?s stores?",
@@ -25,18 +29,19 @@ const ERRAND = new RegExp(`\\b(${[
   'school', 'elementary', 'preschool', 'head start', 'day ?care', 'child ?care', "children'?s cent(er|re)", 'montessori', 'university', 'hospital', 'medical', 'convalescent', 'assisted living', 'nursing', 'church', 'temple', 'cinemas?', 'cinemark', 'theat(er|re)s?', 'fitness', 'ymca', 'community center', 'hotel', 'motel', 'marriott', 'hilton', 'hyatt',
 ].join('|')})\\b`, 'i');
 export const isErrand = (s: Shop) => ERRAND.test(s.name);
-/** 这么近有一家像样的餐饮店，才算“可能是餐厅”的地点（米）。实测 217 个地点剩 163 个，66 家餐厅里有 65 家在内 */
+/** Closest decent restaurant location (in meters) — real-world test of 217 sites leaves 163, with 65
+ * out of 66 restaurants present. */
 const LIKELY = 40;
 
 const cell = (degrees: number) => Math.floor(degrees / CELL);
 const metersTo = (lat: number, lng: number, s: Shop) => (s.lat == null || s.lng == null ? Infinity : Math.hypot((s.lng - lng) * Math.cos((lat * Math.PI) / 180), s.lat - lat) * M);
 
-/** 几万家店先按格子放好，几百个地点就不用每个都比一遍 */
+/** Index restaurants by grid cell to avoid scanning the entire directory for each visit. */
 export function toGrid(entries: Entry[]): Grid {
   const grid = new Map<string, Entry[]>();
   for (const e of entries) {
     const { lat, lng, sign } = e.shop;
-    if (!lat || !lng || sign === 1 || STORAGE.test(e.shop.name)) continue; // sign 1 只是给县里的同一家补中文名
+    if (!lat || !lng || sign === 1 || STORAGE.test(e.shop.name)) continue; // sign 1 just adds Chinese name for the same restaurant in the county
     const key = `${cell(lat)},${cell(lng)}`;
     const old = grid.get(key);
     if (old) old.push(e);
@@ -46,8 +51,8 @@ export function toGrid(entries: Entry[]): Grid {
 }
 
 const tier = ({ shop, meters }: Option) => (meters > REACH ? 4 : 0) + (isErrand(shop) ? 2 : 0) + (shop.sign ? 1 : 0);
-/** 100 米内的在前，超市这类在后；其余先列县里登记的，再列只在地图数据里有的招牌名（这样排第一的对得更多，选了也能直接查到）。
- *  同一地址的同名登记只留最近检查过的那一条 */
+/** Within 100m, prioritize stores; otherwise, list by county registration first, then by placard names
+ * in map data. Keep only the most recent inspection for same-name stores at the same address. */
 export function shopsNear(grid: Grid, lat: number, lng: number, reach = REACH): Option[] {
   const found: Entry[] = [];
   for (const dy of [-1, 0, 1]) {
@@ -59,22 +64,24 @@ export function shopsNear(grid: Grid, lat: number, lng: number, reach = REACH): 
 }
 
 export const optionsAt = (grid: Grid, s: Stay, reach = REACH) => (s.lat === null || s.lng === null ? [] : shopsNear(grid, s.lat, s.lng, reach));
-/** 每个地点附近的店，近到远圈一次算好 */
+/** For each location, group restaurants within a radius, counting one per circle from near to far. */
 export type Nearby = ReadonlyMap<string, Option[]>;
 export const nearby = (stays: Stay[], grid: Grid): Nearby => new Map(stays.map((s) => [s.id, optionsAt(grid, s, WIDE)]));
 export const isLikely = (options: Option[]) => options.some((o) => o.meters <= LIKELY && !isErrand(o.shop));
 export const metersFrom = (s: Pick<Stay, 'lat' | 'lng'>, shop: Shop) => (s.lat === null || s.lng === null ? Infinity : metersTo(s.lat, s.lng, shop));
 
-// ---------- 用户的选择 ----------
+// User selections
 
-/** reg：地图数据里的店没有官方编号，用户后来从登记门店里选定的那一家 */
+/** reg: restaurants in the map data have no official ID; users later select one from the registered
+ * establishments */
 export interface Chosen extends Shop { reg?: string }
-/** place ID -> 选的店。空的是“不是餐厅”，没有这一项是还没看过。不含到访时间和次数 */
+/** place ID -> selected restaurant. Empty means 'not a restaurant'; missing means not reviewed. No
+ * visit times or counts. */
 export type Choices = Readonly<Record<string, Chosen[]>>;
 
 export const shopKey = (s: Shop) => s.id || `${s.name}|${s.address}|${s.city}`;
 
-/** 存起来的东西可能是旧版写的，或被改坏了，对不上的就不要 */
+/** Stuff saved might be old or corrupted; ignore mismatches. */
 export function readChoices(raw: unknown): Choices {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const fine = (s: any) => s && typeof s === 'object' && ['id', 'county', 'name', 'address', 'city', 'zip'].every((k) => typeof s[k] === 'string');
@@ -82,11 +89,11 @@ export function readChoices(raw: unknown): Choices {
 }
 
 export interface Groups {
-  /** 还没确认的 */
+  /** Not yet verified */
   todo: Stay[];
-  /** 已经选过或忽略的 */
+  /** Already selected or ignored */
   done: Stay[];
-  /** 附近没有店的 */
+  /** No restaurants nearby */
   none: Stay[];
 }
 
@@ -96,7 +103,8 @@ export function groupStays(stays: Stay[], names: ReadonlyMap<string, PlaceName>,
     if (choices[s.id]) out.done.push(s);
     else if (!s.name && !names.has(s.id)) {
       const options = near.get(s.id) ?? [];
-      // 收藏的店是按店名找的，位置可能差几公里，不看远近
+      // Favorited restaurants are found by name, and locations may be off by several kilometers—distance is
+      // not considered.
       (s.saved === undefined ? options.some((o) => o.meters <= REACH) : options.length > 0) ? out.todo.push(s) : out.none.push(s);
     }
   }
@@ -104,9 +112,9 @@ export function groupStays(stays: Stay[], names: ReadonlyMap<string, PlaceName>,
   return out;
 }
 
-// ---------- 时间段 ----------
+// Time period
 
-/** 从第一次到最近一次停留，中间每个月都有，'2026-08' */
+/** From first to most recent visit, with one every month, '2026-08' */
 export function monthsOf(stays: Stay[]): string[] {
   const seen = stays.flatMap((s) => s.times);
   if (!seen.length) return [];
@@ -119,7 +127,7 @@ export function monthsOf(stays: Stay[]): string[] {
   return out;
 }
 
-/** 每个地点在哪几个月去过：month -> 那个月最近一次 */
+/** Monthly visit tracking: month -> most recent visit */
 export type Calendar = ReadonlyMap<string, ReadonlyMap<string, number>>;
 export const calendarOf = (stays: Stay[]): Calendar => new Map(stays.map((s) => {
   const seen = new Map<string, number>();
@@ -130,13 +138,14 @@ export const calendarOf = (stays: Stay[]): Calendar => new Map(stays.map((s) => 
   return [s.id, seen];
 }));
 
-/** 这几个月里最近一次去的时间，没去过是 0 */
+/** Most recent visit timestamp; 0 if never visited */
 export const lastIn = (calendar: Calendar, id: string, months: readonly string[]) => months.reduce((last, m) => Math.max(last, calendar.get(id)?.get(m) ?? 0), 0);
 
-// ---------- 盒子 ----------
+// Box: A container for grouping related data, e.g., a restaurant's health inspection history.
 
-export interface Boxed { shop: Chosen; /** 从哪几个地点选的 */ from: string[] }
-/** 这次导入的地点里选了的店，刚选的在前 */
+export interface Boxed { shop: Chosen; /** From which locations selected? */ from: string[] }
+/** The restaurants selected in this import are ordered by selection order, with newly selected ones
+ * appearing first. */
 export function boxOf(stays: Stay[], choices: Choices): Boxed[] {
   const here = new Set(stays.map((s) => s.id));
   const out = new Map<string, Boxed>();
@@ -151,7 +160,7 @@ export function boxOf(stays: Stay[], choices: Choices): Boxed[] {
   return [...out.values()];
 }
 
-/** 点一下放进去，再点一下拿出来。拿空了就回到还没确认，不算忽略 */
+/** Click to add, click to remove. Return to unconfirmed when empty; not ignored. */
 export function toggled(old: readonly Chosen[] | undefined, shop: Chosen): Chosen[] | null {
   const key = shopKey(shop);
   if (!old?.some((s) => shopKey(s) === key)) return [...(old ?? []), shop];
@@ -159,7 +168,8 @@ export function toggled(old: readonly Chosen[] | undefined, shop: Chosen): Chose
   return left.length ? left : null;
 }
 
-/** 选好的店，加上本来就有店名的地点。两个地点选了同一家店就合成一条 */
+/** Select a restaurant, adding one with an existing name. If two locations point to the same
+ * restaurant, merge them into one. */
 export function withChoices(stays: Stay[], names: ReadonlyMap<string, PlaceName>, choices: Choices): ImportResult {
   const { places, unresolved } = toResult(stays.filter((s) => !choices[s.id]), names);
   const picked = new Map<string, { place: VisitedPlace; last: number }>();

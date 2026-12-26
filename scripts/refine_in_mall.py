@@ -1,22 +1,9 @@
 #!/usr/bin/env python3
-"""把“商场 / 广场”这类大范围地点，按停留期间的 GPS 位置缩小到具体商家，并生成最终的餐厅到访表。
+"""Refine mall visits using median GPS points from visits.csv. Run extract_visits.py and resolve_places.py first.
 
-时间线只记录了 topCandidate（常常是商场本身），没有更细的店铺信息。这里的做法：
-  1. 对 resolve_places.py 已识别为商场类（CONTAINER_TYPES）的停留，取 visits.csv 里该次停留期间
-     timelinePath GPS 点的中位位置（path_lat/path_lng）；
-  2. 用 Places API (New) Nearby Search 在该位置 --radius 米内按距离查餐饮类商家；
-  3. 最近的一家作为“推测”，另列出第 2、3 近的作备选。
-GPS 在室内常有几十米误差，所以这一步只是推测，结果里 source=guess，并给出距离供人工确认。
-没有 GPS 点的停留无法缩小，source=container_no_gps。
-
-需要先跑 extract_visits.py 和 resolve_places.py。查询结果缓存到 data/nearby_cache.json。
-
-用法：
-  python3 scripts/refine_in_mall.py --dry-run
-  python3 scripts/refine_in_mall.py
-输出：
-  data/visit_guesses.csv       每次商场类停留的推测结果
-  data/restaurants_visited.csv 最终表：每家餐厅的到访次数、最后到访时间、来源（direct / guess）
+For each container, query Places Nearby Search within --radius and offer the nearest three restaurants.
+Indoor GPS can be off by tens of meters. Mark the nearest candidate as source=guess and show distances
+for review. Keep source=container_no_gps when the visit has no usable location. This step uses paid API calls.
 """
 from __future__ import annotations
 
@@ -107,7 +94,7 @@ def main() -> None:
             time.sleep(0.05)
         ncache_path.write_text(json.dumps(ncache, ensure_ascii=False, indent=1))
 
-    # 每次停留归属到一家店：餐饮类直接算；商场类用推测
+    # Assign each stay to one restaurant. Infer the tenant for mall visits.
     guesses, attributed = [], []
     for v in visits:
         p = places.get(v["place_id"])
@@ -126,7 +113,7 @@ def main() -> None:
             continue
         res = ncache.get(qkey(v), {})
         cands = res.get("places", [])
-        if not cands:  # 50m 内没有，再看 2 倍半径
+        if not cands:  # Double the radius if no match falls within 50 m.
             cands = ncache.get(qkey(v, 2), {}).get("places", [])
         lat, lng = float(v["path_lat"]), float(v["path_lng"])
         for n, c in enumerate(cands[:3], 1):

@@ -2,8 +2,10 @@
 """Look up official restaurant health inspections. Prints JSON to stdout.
 
   health_lookup.py lookup --name "KOI PALACE" --city Milpitas [--address ...]   # search + recent inspection history
-  health_lookup.py lookup --name "UME TEA" [--county all]   # no city: every county (chains with branches in several counties)
+  health_lookup.py lookup --name "UME TEA" [--county all]   # no location: Bay Area only
   health_lookup.py report scc:PR0365387 [--date 2026-06-10]   # official PDF, only when the user wants full details
+  health_lookup.py lookup --name "DIN TAI FUNG" --city Seattle   # Seattle city
+  health_lookup.py lookup --name "DIN TAI FUNG" --region seattle   # Seattle metro, all four counties
   health_lookup.py counties
   health_lookup.py route --city "San Jose"
   health_lookup.py search --county santa_clara --name "DIN TAI FUNG" [--city ...] [--address ...]
@@ -16,7 +18,7 @@ Standard library only (Python 3.9+). Queries public county data; no API key,
 no personal data. See SKILL.md for how to read the output.
 
 This file is only the command line. The query logic lives in bayarea_health/ (shared
-with the bay-area-food-health-inspect-mcp server); add counties in bayarea_health/adapters/.
+with the two MCP servers, Bay Area and Seattle); add counties in bayarea_health/adapters/.
 """
 
 from __future__ import annotations
@@ -62,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     p_health = sub.add_parser("health", help="Inspection history for one restaurant_id.")
     p_health.add_argument("restaurant_id")
     p_health.add_argument("--history", type=int, default=5)
-    p_rep = sub.add_parser("report", help="Download an official inspection PDF (Santa Clara or Contra Costa).")
+    p_rep = sub.add_parser("report", help="Download an official inspection PDF (Santa Clara, Contra Costa or Pierce).")
     p_rep.add_argument("restaurant_id")
     p_rep.add_argument("--date", help="YYYY-MM-DD of the inspection; default latest.")
     p_rec = sub.add_parser("recent", help="Recent yellow/red/closure inspections across counties.")
@@ -75,7 +77,10 @@ def main(argv: list[str] | None = None) -> int:
     p_rec.add_argument("--new-only", action="store_true",
                        help="Only items not returned by an earlier --new-only run (for scheduled monitoring).")
     p_cov = sub.add_parser("coverage", help="Feed date and date range of a county's data.")
-    p_cov.add_argument("--county", default="santa_clara", help="County key (default santa_clara) or all.")
+    p_cov.add_argument("--county", help="County key or all. Defaults to all with --region, otherwise santa_clara.")
+    for command in (p_look, p_search, p_rec, p_cov):
+        command.add_argument("--region", choices=tuple(service.REGIONS),
+                             help="Limit the query to a region. For a name alone the default is bay_area.")
     args = parser.parse_args(argv)
 
     if args.cmd == "counties":
@@ -84,18 +89,19 @@ def main(argv: list[str] | None = None) -> int:
         out = service.route_city(args.city)
     elif args.cmd == "lookup":
         out = service.lookup_place(args.name, args.city, args.address, args.county,
-                                   args.max_facilities, args.history)
+                                   args.max_facilities, args.history, region=args.region)
     elif args.cmd == "search":
-        out = service.find(args.name, args.city, args.address, args.county, args.limit)
+        out = service.find(args.name, args.city, args.address, args.county, args.limit, region=args.region)
     elif args.cmd == "health":
         out = service.health(args.restaurant_id, args.history)
     elif args.cmd == "report":
         out = service.report(args.restaurant_id, args.date)
     elif args.cmd == "recent":
         out = service.recent_window(args.county, args.city, args.days, args.since, args.until,
-                                    args.all_results, args.new_only)
+                                    args.all_results, args.new_only, region=args.region)
     else:
-        out = service.coverage(args.county)
+        county = args.county or ("all" if args.region else "santa_clara")
+        out = service.coverage(county, region=args.region)
 
     json.dump(out, sys.stdout, ensure_ascii=False, indent=2)
     sys.stdout.write("\n")

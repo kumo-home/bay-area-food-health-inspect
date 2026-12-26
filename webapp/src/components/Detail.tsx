@@ -10,7 +10,7 @@ import { FlipCard, FlipHint } from './FlipCard';
 import { HoldToCopy } from './HoldToCopy';
 import { ShareMenu } from './ShareMenu';
 import { monthYear } from './Counties';
-import { Button, EventIcon, GradeTag, IconButton, Out, Tag } from './ui';
+import { Asking, Button, EventIcon, GradeTag, IconButton, Out, Tag } from './ui';
 import { eventCloud, eventName } from '../lib/events';
 import { count, lang, t } from '../lib/lang';
 import { REDACTED, serverText } from '../lib/server-text';
@@ -18,7 +18,7 @@ import { highlight, type SectionKind, sections } from '../lib/notes';
 import { BUILT_IN, googleLink, translate } from '../lib/translate';
 import { zhTitle, zhType } from '../lib/violations';
 
-/** 演示数据是中文的。隐藏邮箱的标记是服务器加的，不算 */
+/** Demo data is in Chinese. The email mask is added by the server and doesn't count. */
 const isChinese = (text: string) => /[\u4e00-\u9fff]/.test(text.replaceAll(REDACTED, ''));
 
 const big = (kind: Kind): [string, string] => ({
@@ -40,7 +40,7 @@ function Estimated({ i, onCard }: { i: Inspection; onCard?: boolean }) {
   );
 }
 
-/** 正面：最近一次的牌色和分数 */
+/** Latest placard color and score */
 function Score({ i, small }: { i: Inspection; small: boolean }) {
   const [color, meaning] = big(i.result);
   if (small) return (
@@ -69,8 +69,12 @@ function Score({ i, small }: { i: Inspection; small: boolean }) {
 
 const found = (date: string | null) => t(`${formatDate(date)}查到`, `Found on ${formatDate(date)}`);
 
-/** 反面：查到过的问题全放在一起。最近一次的字大、颜色深，之后没再查到的用灰字。不写分数，也不用牌色。手机上只放图标 */
-function Problems({ seen, problem, small }: { seen: Pick<Partial<Place>, 'event' | 'passedOn'>; problem: boolean; small: boolean }) {
+/** Whenever there are multiple inspections with violations, mark it with ×3 */
+const Times = ({ n }: { n: number }) => n > 1 && <><span aria-hidden className="text-[13px] leading-4 font-semibold">×{n}</span><span className="sr-only">{t(`，公开记录里查到 ${n} 次`, `, found ${n} times`)}</span></>;
+
+/** Group findings on the back of the card. Emphasize the latest findings and dim older ones. Omit
+ * scores and placard colors. Use icons alone on mobile. */
+function Problems({ seen, record, problem, small }: { seen: Pick<Partial<Place>, 'event' | 'passedOn'>; record: Health['events']; problem: boolean; small: boolean }) {
   const visit = seen.event?.visits[0];
   const hint = !small && <FlipHint>{t('看评分', 'Score')}</FlipHint>;
   if (!seen.event || !visit) return (
@@ -79,20 +83,22 @@ function Problems({ seen, problem, small }: { seen: Pick<Partial<Place>, 'event'
       <p className={small ? 'text-center text-sm' : 'mt-auto text-base font-semibold'}>{problem ? t('官方没有写明是哪类问题，请看下面的记录', 'The record does not name the problem type. See the inspections below') : t('公开记录里没有黄/红牌', 'No yellow or red results on record')}</p>
     </>
   );
-  const tags = eventCloud(seen.event, !!seen.passedOn);
+  const tags = eventCloud(seen.event, !!seen.passedOn, record);
   const past = t('（历史）', ' (past)');
+  // Each icon takes one column width; count appears below: always on the same horizontal line, evenly
+  // spaced. If over 7, split into two rows; on narrow screens, columns shrink accordingly.
   if (small) return (
-    <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-      {tags.map(({ type, now }) => <li key={type} className={now ? undefined : 'flip-past'}>{type === 'other' ? <span className="text-sm">{eventName(type)}</span> : <><EventIcon type={type} size={24} thin /><span className="sr-only">{eventName(type)}</span></>}{!now && <span className="sr-only">{past}</span>}</li>)}
+    <ul className="grid justify-center gap-y-2" style={{ gridTemplateColumns: `repeat(${tags.length > 7 ? Math.ceil(tags.length / 2) : tags.length}, minmax(0, 44px))` }}>
+      {tags.map(({ type, now, times }) => <li key={type} className={clsx('flex flex-col items-center gap-0.5', !now && 'flip-past')}>{type === 'other' ? <span className="text-sm leading-6">{eventName(type)}</span> : <><EventIcon type={type} size={24} thin /><span className="sr-only">{eventName(type)}</span></>}<Times n={times} />{!now && <span className="sr-only">{past}</span>}</li>)}
     </ul>
   );
   return (
     <>
       <div className="flex items-center justify-between gap-3"><p className="flip-quiet text-[13px]">{found(visit.date)} · {seen.passedOn ? t(`${formatDate(seen.passedOn)}已通过`, `Passed on ${formatDate(seen.passedOn)}`) : t('未见后续通过', 'No later pass seen')}</p>{hint}</div>
       <ul className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
-        {tags.map(({ type, now }, n) => (
+        {tags.map(({ type, now, times }, n) => (
           <li key={type} className={clsx('inline-flex items-center', !now ? 'flip-past gap-1.5 text-sm' : n ? 'gap-1.5 text-base' : 'gap-2 text-xl leading-snug font-semibold')}>
-            <EventIcon type={type} size={!now ? 16 : n ? 20 : 28} thin />{eventName(type)}{!now && <span className="sr-only">{past}</span>}
+            <EventIcon type={type} size={!now ? 16 : n ? 20 : 28} thin />{eventName(type)}<Times n={times} />{!now && <span className="sr-only">{past}</span>}
           </li>
         ))}
       </ul>
@@ -102,7 +108,8 @@ function Problems({ seen, problem, small }: { seen: Pick<Partial<Place>, 'event'
 
 const LINK = 'font-normal text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink disabled:text-muted disabled:no-underline';
 
-/** 官方的英文原文。长的先露出两行，点“全文”展开。标上 lang 让浏览器和读屏软件认得出是英文 */
+/** Official English text. The long version shows the first two lines, then expands when you click 'Full
+ * text.' Label with lang so browsers and screen readers can identify it as English. */
 function Clamped({ text, all = false, children }: { text: string; all?: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const long = !all && text.length > 120;
@@ -119,7 +126,8 @@ function Clamped({ text, all = false, children }: { text: string; all?: boolean;
 
 const heading = (kind: SectionKind) => ({ found: '', required: t('要求', 'Required'), corrected: t('已当场改正', 'Corrected on site'), interim: t('临时办法', 'Interim fix') })[kind];
 
-/** 一条违规的备注：查到的情况用正文色并标出重点，要求和处理用灰色小字跟在后面 */
+/** Note with violation: Highlight in main text color with emphasis; requirements and corrective actions
+ * in gray small font following. */
 function Finding({ text, children }: { text: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const parts = sections(text);
@@ -141,7 +149,7 @@ function Finding({ text, children }: { text: string; children?: ReactNode }) {
   );
 }
 
-/** 检查员手写的备注。中文界面下点“翻译”才翻，用浏览器自带的翻译；浏览器没有就链接到 Google 翻译 */
+/** Translate free-form notes on request using the browser, with a Google Translate link as fallback. */
 function Note({ text, all }: { text: string; all?: boolean }) {
   const [zh, setZh] = useState('');
   const [shown, setShown] = useState(false);
@@ -177,7 +185,7 @@ function ViolationRow({ v }: { v: Violation }) {
   const original = v.description || v.code;
   return (
     <li className="py-4">
-      {/* 官方写的是要求本身，不写没做到，所以每条都标明 */}
+      {/* Officially states the requirement, not what's missing. So every entry clearly lists the requirement. */}
       <p className="font-semibold"><span className="mr-2">{v.critical ? <Tag kind="major" icon={<IconAlertTriangleFilled size={12} aria-hidden />}>{t('严重 · 未达标', 'Major, not met')}</Tag> : <Tag kind="unknown" icon={<span className="mark" aria-hidden><IconX size={12} /></span>}>{t('未达标', 'Not met')}</Tag>}</span>{zh ?? original ?? t('未写明', 'Not stated')}</p>
       {zh && original && <Clamped text={original} />}
       {v.comment && <Note text={v.comment} />}
@@ -185,7 +193,8 @@ function ViolationRow({ v }: { v: Violation }) {
   );
 }
 
-/** 有的县检查类型全是大写（ROUTINE INSPECTION），改成句首大写 */
+/** Some counties have all-caps inspection types (e.g., ROUTINE INSPECTION); change to sentence case
+ * (e.g., Routine Inspection) */
 const sentence = (s: string) => (/\p{Ll}/u.test(s) ? s : s.charAt(0) + s.slice(1).toLowerCase());
 
 const inspectionType = (type: string) => lang() === 'zh' ? zhType(type) : sentence(type);
@@ -216,7 +225,7 @@ function InspectionRow({ i, id }: { i: Inspection; id: string }) {
   );
 }
 
-/** 不替用户认定：列出登记门店，让用户选 */
+/** Don't assume for the user: list registered stores, let user select */
 function Candidates({ place, onChoose }: { place: Place; onChoose(id: string): Promise<void> }) {
   const [busy, setBusy] = useState('');
   const pick = (id: string) => {
@@ -241,8 +250,9 @@ function Candidates({ place, onChoose }: { place: Place; onChoose(id: string): P
   );
 }
 
-/** 还没查过的店，在这里单独查。查到以后明细、列表和地图一起换 */
-function AskOne({ place, slow, busy, onAsk }: { place: Place; /** 县网站回得慢 */ slow: boolean; busy: boolean; onAsk(): Promise<void> }) {
+/** Stores not yet inspected can be checked individually. After inspection, update details, list, and
+ * map together. */
+function AskOne({ place, slow, busy, onAsk }: { place: Place; /** County website is slow to respond */ slow: boolean; busy: boolean; onAsk(): Promise<void> }) {
   const ask = () => { onAsk().catch((e: Error) => toast.error(`${t('没有读到：', 'Could not load: ')}${e.message}`)); };
   return (
     <div className="space-y-3">
@@ -256,7 +266,7 @@ function AskOne({ place, slow, busy, onAsk }: { place: Place; /** 县网站回�
   );
 }
 
-/** 什么时候向官方查的。今天的写几点，更早的写日期 */
+/** When to check with official: today's entry listed as 'today', earlier entries listed by date */
 function askedAt(iso: string | null | undefined): string {
   const d = iso ? new Date(iso) : null;
   if (!d || Number.isNaN(d.getTime())) return '';
@@ -268,9 +278,9 @@ function askedAt(iso: string | null | undefined): string {
 
 const linkText = (kind: string) => (kind === 'facility_page' ? t('官方门店页（全部检查）', 'Official page (all inspections)') : kind === 'portal_search' ? t('到官方网站查这家店', 'Find it on the official site') : t('官方查询页', 'Official search page'));
 
-export function Detail({ place, county, estimates, sheet, events, onFlip, onClose, onChoose, asking, onAsk }: { place: Place; county: County | undefined; estimates: boolean; sheet: boolean; /** 现在是不是事件视图 */ events: boolean; /** 翻了大卡片，整个网页跟着换视图 */ onFlip(events: boolean): void; onClose(byKey: boolean): void; onChoose(id: string): Promise<void>; /** 正在单独查这一家 */ asking: boolean; onAsk(): Promise<void> }) {
+export function Detail({ place, county, estimates, sheet, events, onFlip, onClose, onChoose, asking, onAsk }: { place: Place; county: County | undefined; estimates: boolean; sheet: boolean; /** Is it now the event view? */ events: boolean; /** Flipped the big card, whole page updates view */ onFlip(events: boolean): void; onClose(byKey: boolean): void; onChoose(id: string): Promise<void>; /** Checking this restaurant individually */ asking: boolean; onAsk(): Promise<void> }) {
   const [health, setHealth] = useState<Health | null>(() => (place.id ? lastHealth(place.id) : null));
-  /** 正在向官方要新的，先显示上次看到的 */
+  /** Requesting new data from official source; showing last seen until available. */
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -288,7 +298,7 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
       getHealth(id).then((h) => {
         if (!live) return;
         setUpdating(false);
-        // 官方暂时没给，就留着上次的，并写明是什么时候的
+        // Official hasn't provided one yet, so we're keeping last week's and noting the date.
         setHealth(old && h.status !== 'ok' ? { ...old, stale: true } : h);
       }, (e: Error) => {
         if (!live) return;
@@ -300,7 +310,8 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
     return () => { live = false; };
   }, [id, attempt]);
 
-  // 直接从链接打开时用户还没碰过页面，这时移动焦点会在返回按钮上画出一个黑框
+  // When opening a link directly, before user interacts with the page, the mobile back button gets a
+  // black highlight.
   useEffect(() => { if (navigator.userActivation?.hasBeenActive !== false) close.current?.focus({ preventScroll: true }); }, [place.key]);
 
   const list = (health?.inspections ?? []).map((i) => (estimates ? i : { ...i, estimate: null }));
@@ -309,14 +320,15 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
   const sameAddress = !address || (place.where.toLowerCase() + ',').startsWith(address.toLowerCase() + ',');
   const showRegistration = official && (!sameAddress || official.trim().toLowerCase() !== place.name.trim().toLowerCase());
   const [first, second] = list;
-  // 从全部检查记录里拼，两种视图里翻过来看到的才一样。名单里的店只带筛选时间内的，记录没写类型时才用它
+  // Build both card views from the full history. Fall back to the filtered list only if the history
+  // lacks event types.
   const all = health ? eventsIn(health) : {};
   const seen = all.event ? all : place;
   const unclear = !!second && first!.date === second.date && first!.result !== second.result;
   const asked = askedAt(health?.fetched_at);
   const where = [fullAddress(place, health), !sheet && county && !place.where.includes(county.name) && county.name.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
   const plainAddress = fullAddress(place, health).replaceAll('\u00a0', ' ');
-  // 链接和来源说明：电脑上在记录前面，手机上放到最后
+  // Link and source notes: on computer, before record; on mobile, at the end
   const about = (
     <>
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
@@ -343,18 +355,18 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
         {sheet && <ShareMenu place={place} address={plainAddress} />}
         {!sheet && <IconButton ref={close} label={t('关闭', 'Close')} onClick={(e) => onClose(e.detail === 0)} className="-mr-2"><IconX size={20} /></IconButton>}
       </header>
-      {/* 上面留的空放在滚动区里面，卡片翻起来时上角才不会被切掉 */}
+      {/* Leave the empty space inside the scroll area so the top corner isn't cut off when the card flips. */}
       <div className={clsx('scroller min-h-0 flex-1 px-4 pb-6', sheet ? 'pt-2' : 'pt-3')}>
         {health?.stale && <p role="status" className="mb-3 rounded-lg bg-sunken px-3 py-2 text-[13px]">{t(`官方网站现在连不上，这是${asked ? `${asked}` : '之前'}查到的记录，可能不是最新的。`, `The official site is not responding. These records were fetched ${asked || 'earlier'} and may be out of date.`)}</p>}
         {!id && place.candidates.length ? <Candidates place={place} onChoose={onChoose} />
           : !id && place.ask ? <AskOne place={place} slow={county?.id === 'contra_costa'} busy={asking} onAsk={onAsk} />
           : !id ? <p>{place.summary}</p>
           : error ? <div className="space-y-3"><p>{t('检查记录没有读到：', 'Inspections could not be loaded: ')}{error}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('重试', 'Retry')}</Button></div>
-            : !health ? <div aria-label={t('正在读取检查记录', 'Loading inspections')} className="space-y-4"><div className={clsx('skeleton', sheet ? 'h-10' : 'h-32')} /><div className="skeleton h-5 w-2/3" /><div className="skeleton h-5" /><div className="skeleton h-5 w-5/6" /></div>
+            : !health ? <Asking key={attempt} className="py-2" />
               : list[0] ? <FlipCard kind={list[0].result} back={events} small={sheet} onFlip={onFlip}
                   label={events ? t('翻面，看评分', 'Flip to the score') : t('翻面，看查到的问题', 'Flip to the problems found')}
-                  front={<Score i={list[0]} small={sheet} />} reverse={<Problems seen={seen} problem={list.some((i) => i.result === 'closure' || i.result === 'conditional_pass')} small={sheet} />} />
-                : <div className="space-y-3"><p>{health.message ? t('官方来源暂时没有返回检查记录，请到官方页面核对。', 'The official source returned no inspections. Please check the official page.') : t('没有检查记录。', 'No inspections on record.')}</p>{health.message && <Button onClick={() => setAttempt(attempt + 1)}>{t('重试', 'Retry')}</Button>}</div>}
+                  front={<Score i={list[0]} small={sheet} />} reverse={<Problems seen={seen} record={health.events} problem={list.some((i) => i.result === 'closure' || i.result === 'conditional_pass')} small={sheet} />} />
+                : <div className="space-y-3"><p>{health.status === 'source_unavailable' ? t('官方网站太慢或连不上，没有读到检查记录。', 'The official site is slow or not responding, so the inspections could not be loaded.') : health.message ? t('官方来源暂时没有返回检查记录，请到官方页面核对。', 'The official source returned no inspections. Please check the official page.') : t('没有检查记录。', 'No inspections on record.')}</p>{health.message && <Button onClick={() => setAttempt(attempt + 1)}>{t('重试', 'Retry')}</Button>}</div>}
 
         {list.length > 1 && (
           <ol aria-label={t('历次结果，从新到旧', 'Results, newest first')} className={clsx('-mx-0.5 flex gap-2 overflow-x-auto p-0.5 pb-1', sheet ? 'mt-2' : 'mt-3')}>

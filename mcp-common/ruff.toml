@@ -1,0 +1,6 @@
+# Same rules as the two MCP projects that bundle this folder.
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]

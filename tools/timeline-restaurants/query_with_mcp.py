@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""例子：当一个 MCP 客户端，通过 stdio 启动 bay-area-food-health-inspect-mcp，批量调用 lookup_restaurant。
+"""When an MCP client starts bay-area-food-health-inspect-mcp via stdio, it batch calls lookup_restaurant.
+Does the same task as query_with_skill.py, but via MCP protocol:
+  Start server -> list_tools -> For each restaurant, call_tool("lookup_restaurant", {...}) -> Read structured_content
 
-和 query_with_skill.py 做同一件事、输出同一种表，只是走 MCP 协议：
-  启动服务器 -> list_tools -> 每家店 call_tool("lookup_restaurant", {...}) -> 读 structured_content
-
-需要 MCP 的 Python 环境（mcp 包），所以用 MCP 项目里的 uv 来跑：
+Requires MCP Python environment (mcp package), so use uv from the MCP project:
   uv run --locked --project bay-area-food-health-inspect-mcp python tools/timeline-restaurants/query_with_mcp.py \\
       data/timeline_restaurants.csv --limit 5
 
-批量查询跳过缺少城市的行和 Contra Costa 的店，原因写入汇总表。
+Skips rows missing cities or in Contra Costa, logs reasons in the summary table.
 """
 
 from __future__ import annotations

@@ -66,6 +66,42 @@
       "prompt": "最近一周湾区有哪些餐厅被黄牌或者红牌了？",
       "expected_output": "Runs `recent` (default counties, 7 days, problems only), lists items newest first grouped by county with name, city, date, placard (score for Santa Clara) and links; notes San Mateo is by latest-result list, Alameda frozen at July, Contra Costa not covered; does not call lookup on every item.",
       "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "鼎泰丰卫生怎么样？",
+      "expected_output": "Run lookup by name alone in the Bay Area. State the assumed scope. Do not query Seattle or ask for a region first.",
+      "files": []
+    },
+    {
+      "id": 13,
+      "prompt": "大西雅图的鼎泰丰各分店卫生怎么样？",
+      "expected_output": "Run lookup --region seattle for all four counties without a city filter. State any missing coverage.",
+      "files": []
+    },
+    {
+      "id": 14,
+      "prompt": "我们正在比较 Bellevue 的餐厅。那鼎泰丰呢？",
+      "expected_output": "Carry Bellevue into lookup --city Bellevue. Restrict the search to King County.",
+      "files": []
+    },
+    {
+      "id": 15,
+      "prompt": "我在看大西雅图各分店的检查记录。那海底捞呢？",
+      "expected_output": "Carry the active Seattle metro scope into lookup --region seattle. Do not narrow it to Seattle city.",
+      "files": []
+    },
+    {
+      "id": 16,
+      "prompt": "刚刚在看西雅图。现在切回湾区，San Jose 的鼎泰丰呢？",
+      "expected_output": "Use the current city San Jose and query Santa Clara County only.",
+      "files": []
+    },
+    {
+      "id": 17,
+      "prompt": "Seattle's Best Coffee 卫生怎么样？",
+      "expected_output": "Seattle is part of the brand name. Without other location evidence use the default Bay Area search.",
+      "files": []
     }
   ]
 }

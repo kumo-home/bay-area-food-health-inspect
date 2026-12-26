@@ -95,7 +95,7 @@ python3 benchmark/eval_retrieval.py --target skill --county santa_clara --strate
 ```bash
 python3 benchmark/eval_find.py
 ```
-2026-12-25 实测 136 例：有答案的 129 家中 121 家直接认定正确，8 家列入候选待确认，没有认错；5 家查无登记的都没有误认。真值参与过调试，另用新样本核对过，见 `docs/query-accuracy-2026-12-25.md`。
+2026-12-25 实测 136 例：有答案的 129 家中 121 家直接认定正确，8 家列入候选待确认，没有认错；5 家查无登记的都没有误认。真值参与过调试，另抽 230 家新登记门店核对，227 家第一名正确，没有认错。
 
 报告会写入 `data/benchmark/results/retrieval_<run_name>.md` 和 `.json`。同名会覆盖，保留旧结果请更换 `--run-name`。
 

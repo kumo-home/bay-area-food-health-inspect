@@ -1,4 +1,4 @@
-"""部署版接口的离线测试，全部用合成数据。"""
+"""Offline testing for deployed API using synthetic data."""
 
 import http.client
 import json
@@ -65,7 +65,7 @@ class CloudTests(unittest.TestCase):
         self.app.recent["saved_at"] -= 3000
         self.assertRegex(self.call("/api/recent?county=marin")[2], "s-maxage=(600|59[0-9]),")
         self.assertRegex(self.call("/api/recent?county=marin&all=1")[2], "s-maxage=(18600|1859[0-9]),")
-        # 网页要新的那一次，CDN 不能再给过期的
+        # Webpage needs a new one, CDN can't serve expired ones anymore.
         self.assertRegex(self.call("/api/recent?county=marin&fresh=1")[2], "s-maxage=(600|59[0-9])$")
 
     def test_old_snapshot_is_shown_at_once_but_never_cached(self):
@@ -151,7 +151,7 @@ class CloudTests(unittest.TestCase):
             r = conn.getresponse()
             return r.status, r.headers["ETag"]
         tag = ask("")[1]
-        # 只给标记，不自己回 304：那样 CDN 存不下内容
+        # Only return placards, don't return 304: CDN can't store the content.
         self.assertTrue(tag)
         self.assertEqual(ask(tag), (200, tag))
         self.app.get = lambda *_: {"status": "source_unavailable", "rows": []}
@@ -196,7 +196,7 @@ class SharedStoreTests(unittest.TestCase):
         return {"county": county, "status": self.status, "items": [self.calls]}
 
     def instance(self, shared=None):
-        """新实例或新部署：临时目录是空的。"""
+        """New instance or deployment: temporary directory is empty."""
         return cloud.SharedStore(Path(tempfile.mkdtemp()), self.load, clock=lambda: self.now, ttl=3600,
                                  max_age=3600 + cloud.DAY, shared=self.shared if shared is None else shared)
 

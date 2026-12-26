@@ -13,6 +13,7 @@
 <text x="259" y="44" font-size="13" fill="#9ea7b3" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">提问 / 回答</text>
 <rect x="24" y="148" width="912" height="390" rx="12" fill="#151b23" stroke="#3d444d"/>
 <text x="48" y="180" font-size="14" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" font-weight="600">bay-area-food-health-inspect-mcp/</text>
+<text x="456" y="180" font-size="13" fill="#9ea7b3" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">service、models、config 在 mcp-common/</text>
 <rect x="48" y="200" width="540" height="118" rx="6" fill="#212830" stroke="#3d444d"/>
 <path transform="translate(62 210) scale(0.8333)" d="M5 4h14v6.5H5zM5 13.5h14V20H5zM8.5 7.25h.01M8.5 16.75h.01M12 7.25h4M12 16.75h4" fill="none" stroke="#9ea7b3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="90" y="225" font-size="14" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" font-weight="600">server.py</text>
@@ -56,18 +57,18 @@
 <path transform="translate(62 748) scale(0.8333)" d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" fill="none" stroke="#6fd6c5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="90" y="763" font-size="14" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" font-weight="600">adapters/</text>
 <text x="178" y="763" font-size="13" fill="#9ea7b3" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif">六个县各一个适配器</text>
-<rect x="62" y="784" width="132.6" height="26" rx="5" fill="#1c4544"/>
-<text x="128.3" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">Santa Clara</text>
-<rect x="202.6" y="784" width="132.6" height="26" rx="5" fill="#1c4544"/>
-<text x="268.9" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">Alameda</text>
-<rect x="343.2" y="784" width="132.6" height="26" rx="5" fill="#1c4544"/>
-<text x="409.5" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">SF</text>
-<rect x="483.79999999999995" y="784" width="132.6" height="26" rx="5" fill="#1c4544"/>
-<text x="550.0999999999999" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">San Mateo</text>
-<rect x="624.4" y="784" width="132.6" height="26" rx="5" fill="#1c4544"/>
-<text x="690.6999999999999" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">Marin</text>
-<rect x="765.0" y="784" width="132.6" height="26" rx="5" fill="#1c4544"/>
-<text x="831.3" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">Contra Costa</text>
+<rect x="62" y="784" width="132.66666666666666" height="26" rx="5" fill="#1c4544"/>
+<text x="128.33333333333331" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">Santa Clara</text>
+<rect x="202.66666666666666" y="784" width="132.66666666666666" height="26" rx="5" fill="#1c4544"/>
+<text x="269.0" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">Alameda</text>
+<rect x="343.3333333333333" y="784" width="132.66666666666666" height="26" rx="5" fill="#1c4544"/>
+<text x="409.66666666666663" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">SF</text>
+<rect x="484.0" y="784" width="132.66666666666666" height="26" rx="5" fill="#1c4544"/>
+<text x="550.3333333333334" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">San Mateo</text>
+<rect x="624.6666666666666" y="784" width="132.66666666666666" height="26" rx="5" fill="#1c4544"/>
+<text x="691.0" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">Marin</text>
+<rect x="765.3333333333333" y="784" width="132.66666666666666" height="26" rx="5" fill="#1c4544"/>
+<text x="831.6666666666666" y="801.5" font-size="12" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',sans-serif" text-anchor="middle">Contra Costa</text>
 <rect x="48" y="854" width="420" height="62" rx="6" fill="#212830" stroke="#2c6c66"/>
 <path transform="translate(61 874.0) scale(0.9167)" d="M12 6.5C10 5 7 4.5 3.5 4.5V18c3.5 0 6.5.5 8.5 2c2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20" fill="none" stroke="#6fd6c5" stroke-width="1.64" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="96" y="879.0" font-size="14" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','PingFang SC','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei',monospace" font-weight="600">calcode.py</text>

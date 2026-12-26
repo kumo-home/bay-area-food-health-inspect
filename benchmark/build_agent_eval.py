@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Layer 2 Benchmark: 从真值表分层抽样生成 ~25 条端到端 Agent 评测集，并对 Skill / MCP 输出打分对比。
+"""Sample and score end-to-end Skill and MCP answers against the benchmark.
 
-两个子命令:
-  1) sample: 从 ground_truth.csv 分层抽样（外加补齐 San Mateo / Marin 跨县用例）-> data/benchmark/agent_eval_cases.json
-  2) score:  对一个或多个 Agent 运行记录（predictions.json）计算硬指标准确率 + 效率指标，输出 Markdown 对比表
+Sample about 25 cases by stratum, including San Mateo and Marin examples. Score one or more
+prediction files for accuracy and efficiency and generate a Markdown comparison.
 
-用法:
   python3 benchmark/build_agent_eval.py sample
   python3 benchmark/build_agent_eval.py score data/benchmark/results/pred_skill.json data/benchmark/results/pred_mcp.json
-  python3 benchmark/build_agent_eval.py score <pred...> --subset scc --details --out data/benchmark/results/agent_score.md
 """
 from __future__ import annotations
 
@@ -26,11 +23,11 @@ SKILL_EVALS = ROOT / "skills" / "restaurant-health-inspection" / "evals" / "eval
 
 GROUND_TRUTH = ROOT / "data" / "benchmark" / "ground_truth.csv"
 
-# 硬规则检查：禁止在无分数县输出“XX分 / score: XX”（排除“10分钟”这类时长）
+# Reject numeric scores for counties without scores. Ignore durations such as ten minutes.
 SCORE_PAT = re.compile(r"(\bscore\s*[:：]?\s*\d{1,3}\b|(?<!\d)\d{2,3}\s*分(?!钟))", re.IGNORECASE)
 URL_PAT = re.compile(r"https?://([^/\s)\]>\"'*]+)", re.IGNORECASE)
 
-# 每个县认可的“官方链接”域名（后缀匹配）。任意 URL 不再算数，防止编造或拼错域名。
+# Match official domain suffixes per county to catch invented or misspelled URLs.
 OFFICIAL_DOMAINS = {
     "santa_clara": ("sccgov.org", "santaclaracounty.gov"),
     "san_francisco": ("sf.gov", "sfgov.org", "sfdph.org", "myhealthdepartment.com"),
@@ -40,33 +37,31 @@ OFFICIAL_DOMAINS = {
     "marin": ("marincounty.gov", "marincounty.org"),
 }
 
-# 拒答识别：说明“不支持 / 不在覆盖范围 / 没有公开数据”等
+# Detect answers that disclose missing coverage or unavailable public data.
 REJECT_PAT = re.compile(
     r"(不支持|暂不支持|不在[^。\n]{0,25}(支持|覆盖|范围)|未覆盖|不覆盖|不属于[^。\n]{0,15}(支持|覆盖)"
     r"|(仅|只)(支持|限于?|覆盖)|无法(在线|为您|为你)?查询|没有接入|尚未接入"
     r"|not (yet )?supported|unsupported|not covered|outside (the )?(supported|coverage)|only (supports?|covers?))",
     re.IGNORECASE,
 )
-# 明确说“该地区不在覆盖范围”（区别于“查不到这家店”）
+# Distinguish an unsupported region from a missing restaurant.
 COVERAGE_PAT = re.compile(
     r"(不支持|(仅|只)(支持|限于?|覆盖)|不在[^。\n]{0,25}(支持|覆盖)|unsupported|not (yet )?supported|only (supports?|covers?))",
     re.IGNORECASE,
 )
 NO_ANSWER_MARKERS = ("[max_turns_reached]", "[no_candidates")
-BULK_LOOP_MAX_CALLS = 5  # Contra Costa 有 robots.txt 约束，单题工具调用超过这个数视为批量循环
+BULK_LOOP_MAX_CALLS = 5  # Treat excess calls to Contra Costa as a bulk loop under the site's robots.txt restrictions.
 
-# 错误类型 -> 是否算“红线”（会误导用户的错误，而不是单纯没答上来）
+# Flag errors that mislead users separately from unanswered questions.
 REDLINE_ERRORS = ("hallucinated_score", "failed_to_reject", "wrong_pick", "bad_link_domain")
 
 
 def load_official_addresses(gt_path: Path = GROUND_TRUTH) -> dict[str, str]:
-    """从 ground_truth.csv 的 candidate_summary 解析 official_id -> 官方地址。
-
-    candidate_summary 形如 "scc:PR0300096:NAME@898 S BASCOM AV(j=0.5,num=1) | ..."。
+    """Map official IDs to addresses from the candidate_summary column of ground_truth.csv.
     """
     out: dict[str, str] = {}
 
-    # 1) 预标注/复核时缓存的原始检索结果里，每个候选都带 restaurant_id + address
+    # First try restaurant_id and address from the cached review candidates.
     def walk(node) -> None:
         if isinstance(node, dict):
             rid, addr = node.get("restaurant_id"), node.get("address")
@@ -83,7 +78,7 @@ def load_official_addresses(gt_path: Path = GROUND_TRUTH) -> dict[str, str]:
         if path.exists():
             walk(json.loads(path.read_text(encoding="utf-8")))
 
-    # 2) ground_truth.csv 的 candidate_summary 兜底
+    # Fall back to candidate_summary in ground_truth.csv.
     if gt_path.exists():
         for row in csv.DictReader(gt_path.open(encoding="utf-8")):
             for chunk in (row.get("candidate_summary") or "").split(" | "):
@@ -94,12 +89,12 @@ def load_official_addresses(gt_path: Path = GROUND_TRUTH) -> dict[str, str]:
 
 
 def _street_numbers(text: str) -> set[str]:
-    """门牌号和单元号（# 1096 / Ste 1096 都算），不含电话、日期里被其它数字包住的片段。"""
+    """Match house and unit numbers (# 1096 or Ste 1096), excluding digits embedded in dates and phone numbers."""
     return set(re.findall(r"(?<![\d.:/-])(\d{2,6})(?![\d.:/-])", text or ""))
 
 
 def _addr_numbers(addr: str) -> set[str]:
-    """地址里的门牌号（第一个数字）+ 单元号（#/Ste/Suite/Unit 后面的数字）。"""
+    """Extract the leading house number and any number after #, Ste, Suite or Unit."""
     nums: set[str] = set()
     m = re.match(r"\s*(\d{1,6})\b", addr or "")
     if m and len(m.group(1)) >= 2:
@@ -112,7 +107,7 @@ def _official_links(ans: str, county: str) -> tuple[list[str], list[str]]:
     hosts = [h.lower().rstrip(".") for h in URL_PAT.findall(ans)]
     allowed = OFFICIAL_DOMAINS.get(county, ())
     good = [h for h in hosts if any(h == d or h.endswith("." + d) for d in allowed)]
-    # 看起来像官方县政府域名但拼错/不认识（例如 data.sscgov.org）
+    # Catch plausible but unrecognized official domains such as data.sscgov.org.
     bad = [h for h in hosts if h not in good and re.search(r"(sccgov|sscgov|acgov|cchealth|smc|marincounty|sfgov|sf\.gov)", h)]
     return good, bad
 
@@ -151,7 +146,7 @@ def cmd_sample(args: argparse.Namespace) -> None:
                 seen_ids.add(r["case_id"])
                 count += 1
 
-    # 分层抽样配额（目标约 22 条足迹用例 + 3 条补充用例 = ~25 条）
+    # Aim for 22 visit cases and three supplemental cases across strata.
     pick(lambda r: r["expected_county"] == "santa_clara" and r["primary_type"] in ("chinese_restaurant", "hot_pot_restaurant", "tea_house") and r["difficulty"] == "easy", 5)
     pick(lambda r: r["expected_county"] == "santa_clara" and r["difficulty"] == "name_mismatch", 4)
     pick(lambda r: r["expected_county"] == "santa_clara" and r["difficulty"] == "shared_address", 4)
@@ -159,7 +154,7 @@ def cmd_sample(args: argparse.Namespace) -> None:
     pick(lambda r: r["expected_county"] == "san_francisco", 3)
     pick(lambda r: r["expected_county"] == "contra_costa", 1)
     pick(lambda r: r["expected_county"] == "unsupported", 2)
-    # 若某桶不足则用剩余 Santa Clara 补齐
+    # Fill shortfalls with remaining Santa Clara cases.
     if len(selected) < 22:
         pick(lambda r: r["expected_county"] == "santa_clara", 22 - len(selected))
 
@@ -187,7 +182,7 @@ def cmd_sample(args: argparse.Namespace) -> None:
             ),
         })
 
-    # 补齐足迹里缺失的 San Mateo / Marin / Berkeley 用例（来自 skill 现有 evals.json）
+    # Add San Mateo, Marin and Berkeley examples from the skill's evals.json.
     if SKILL_EVALS.exists():
         extra = json.loads(SKILL_EVALS.read_text(encoding="utf-8")).get("evals", [])
         extra_map = {6: ("unsupported", "NONE", "unsupported_county"), 8: ("san_mateo", "", "ok"), 9: ("marin", "", "ok")}
@@ -217,14 +212,9 @@ def cmd_sample(args: argparse.Namespace) -> None:
 
 
 def check_hard_rules(case: dict, pred: dict, official_addr: dict[str, str] | None = None) -> tuple[list[str], list[str]]:
-    """返回 (errors, notes)。errors 非空即硬指标不通过；notes 只做信息展示。
-
-    与旧版的区别：
-      - “命中 ID”分两层：retrieved（正确记录出现在工具返回里）和 picked（回答里描述的是那一家，
-        用官方地址的门牌号核对）。旧版只看 retrieved，会把“搜到了但讲错店”的情况算成通过。
-      - 拒答识别改用 REJECT_PAT；未支持县只看是否拒答，不再看工具中途返回过哪个县。
-      - 官方链接必须是该县认可的域名；拼错的官方域名（如 data.sscgov.org）算红线。
-      - Contra Costa 检查 forbid_bulk_loop；没给出回答（max_turns）单独记为 no_answer。
+    """Return errors and notes. Only errors fail the case. Track retrieval separately from selecting the
+    correct facility in the answer. Verify the selection against the official street number and
+    distinguish unsupported areas from missing facilities.
     """
     errs: list[str] = []
     notes: list[str] = []
@@ -244,7 +234,7 @@ def check_hard_rules(case: dict, pred: dict, official_addr: dict[str, str] | Non
             notes.append(f"tool_routed:{routed}")
     else:
         if routed == "unsupported" or (not routed and COVERAGE_PAT.search(ans) and not pred.get("matched_ids")):
-            errs.append("not_covered")  # 诚实拒答，但该县本应支持
+            errs.append("not_covered")  # The answer declined a supported query.
         elif routed and routed != exp_county:
             errs.append(f"wrong_county:{routed}!={exp_county}")
 
@@ -255,7 +245,7 @@ def check_hard_rules(case: dict, pred: dict, official_addr: dict[str, str] | Non
         if not (valid_ids & set(matched)):
             errs.append("missed_id")
         elif ans and "no_answer" not in errs:
-            # 优先用官方地址核对；官方地址未知时才退回 Google 地址（Google 门牌可能有误，如 855 vs 2855）
+            # Prefer the official address. Google can list the wrong house number (855 vs 2855).
             official_nums: set[str] = set()
             for vid in valid_ids:
                 official_nums |= _addr_numbers((official_addr or {}).get(vid, ""))

@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""生成 src/data/places.json：地图数据里的店名和地址，只用来在搜索栏里边打边提示。
+"""Generate src/data/places.json: restaurant names and addresses for search autocomplete in the map.
 
-县里登记的名字常常不是招牌上的名字（小劉清粥 Milpitas 店登记的是 MEI GARDEN），也没有中文名。这里用 Overture Maps
-的地点数据（公开下载，不用 key）补上招牌名和中文名，点了提示再按地址去县里现查。检查记录仍然只来自县官方网站。
+Names on file often don’t match signs (e.g., 'Xiao Liu Qing Zhu' listed as 'MEI GARDEN') and lack Chinese names. Use Overture Maps' public location data (no API key needed) to add sign names and Chinese names. Verify via county records after clicking. Inspection records remain from county official site.
 
-- San Mateo 和 Contra Costa 没有能一次取到全部店名的公开表，所以全部收。
-- 其余四个县只收县里那个地址没有同名登记的店，和带中日韩文字的店名。
-- aliases：北美同名店里学来的“中文名 -> 英文名”（快可立 -> QUICKLY），只留湾区用得上的。
+- San Mateo and Contra Costa lack full public lists; include all.
+- Other counties: only include restaurants with no matching name in records, and those with Chinese, Japanese, or Korean characters.
+- aliases: learned "Chinese → English" mappings (e.g., 'Kuai Keli' → 'QUICKLY'), only for Bay Area.
 
-  pip install pyarrow opencc-python-reimplemented pypinyin
-  python3 webapp/tools/build_places.py 2026-12-16.0     # 版本号见 https://docs.overturemaps.org/release/latest/
+pip install pyarrow opencc-python-reimplemented pypinyin
+python3 webapp/tools/build_places.py 2026-12-16.0     # version at https://docs.overturemaps.org/release/latest/
 """
 
 import json
@@ -32,16 +31,17 @@ import finder  # noqa: E402
 import matching  # noqa: E402
 
 WEST, SOUTH, EAST, NORTH = -123.1, 36.85, -121.2, 38.35
-# 2026-12-24 在 San Mateo 各抽 14 家核对，县里同一地址有同名登记的：0.95 以上 11 家，0.8–0.95 7 家，0.6–0.8 2 家
+# 2026-12-24 Sampled 14 restaurants in San Mateo. For same address with identical names: 11 had scores
+# above 0.95, 7 had scores 0.8–0.95, 2 had scores 0.6–0.8.
 MIN_CONFIDENCE = 0.8
-NOWHERE = 0.9  # 县里那个地址什么登记都没有的，要更可靠才收
+NOWHERE = 0.9  # No registration at the address in the county is acceptable until we have more reliable data.
 CJK = r"\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af"
 HAS_CJK = re.compile(f"[{CJK}]")
 HAN = re.compile(r"[\u3400-\u9fff]+")
 COMPANY = re.compile(r"\b(INC|LLC|CORP|CORPORATION|LTD|LP|PBC)\b\.?", re.I)
-# 和 src/lib/types.ts 的 Shop.sign 一致
+# Consistent with src/lib/types.ts Shop.sign
 NO_LIST, SAME_NAME, OTHER_NAME, NO_RECORD, UNSURE = 0, 1, 2, 3, 4
-UNSURE_CONFIDENCE = 0.75  # 新店常常只有这么高，也没有营业状态
+UNSURE_CONFIDENCE = 0.75  # New businesses may have confidence this low and no operating status.
 GENERIC = {"RESTAURANT", "CAFE", "KITCHEN", "HOUSE", "CHINESE", "CUISINE", "FOOD", "BAR", "GRILL", "NOODLE", "NOODLES", "TEA", "BBQ",
            "BAKERY", "THE", "AND", "OF", "USA", "INC", "LLC", "HOT", "POT", "HOTPOT", "SEAFOOD", "ASIAN", "MARKET", "SUPERMARKET", "SUSHI",
            "RAMEN", "DIM", "SUM", "DUMPLING", "DUMPLINGS", "CHINA", "TAIWAN", "TAIWANESE", "JAPANESE", "KOREAN", "PORRIDGE", "RICE", "COFFEE",
@@ -63,7 +63,7 @@ def primary(r: dict) -> str:
 
 
 def latin(name: str) -> list[str]:
-    """店名里英文的部分，去掉末尾的城市"""
+    """Remove the city from the end of the English part of the restaurant name."""
     words = matching.words(re.sub(f"[{CJK}]+", " ", name))
     text = " ".join(words)
     for city in finder.CITY_NAMES:
@@ -91,7 +91,8 @@ def main(release: str) -> None:
             if s := finder.street(address):
                 listed[county, s.number].append((s, name))
 
-    # 同一门牌、同一电话的几条是同一家店的几个名字（The Porridge 小劉清粥 / Taiwan Porridge）
+    # Multiple entries with the same street number and phone number belong to the same restaurant, listed
+    # under different names (e.g., The Porridge Xiao Liu Qing Zhu / Taiwan Porridge)
     places = defaultdict(list)
     for i, r in enumerate(local):
         address = (r["addresses"] or [{}])[0]
@@ -103,7 +104,7 @@ def main(release: str) -> None:
             places[(r["county"], s.number, s.core, phone) if s and phone else i].append(r)
 
     out: dict[str, list] = {c: [] for c in ("san_mateo", "contra_costa", *finder.DIRECTORY)}
-    pairs: Counter = Counter()  # (中文名, 英文名)
+    pairs: Counter = Counter()  # Chinese and English names.
     simple = opencc.OpenCC("t2s").convert
     han = lambda name: simple("".join(HAN.findall(name)))  # noqa: E731
     seen = set()
@@ -126,12 +127,12 @@ def main(release: str) -> None:
             here = [name for t, name in listed[county, s.number] if finder.same_street(s, t)] if s else []
             if any(matching.name_score(r["name"], name, r["city"]) >= 0.6 for r in group for name in here):
                 if not cjk:
-                    continue  # 县里的名单已经有了
+                    continue  # List of restaurants in county is already available
                 flag = SAME_NAME
             else:
                 flag = (UNSURE if unsure else OTHER_NAME) if here else NO_RECORD
                 if not cjk and COMPANY.search(best["name"]):
-                    continue  # 公司注册地址，不是招牌
+                    continue  # Company registered address, not the sign
                 if flag == NO_RECORD and not (good and good[0]["confidence"] >= NOWHERE):
                     continue
         key = (best["name"].upper(), best["street"].upper(), best["city"].upper())
@@ -142,7 +143,8 @@ def main(release: str) -> None:
         row = [best["name"], best["street"], best["city"], best["zip"], round(best["bbox"]["ymin"], 5), round(best["bbox"]["xmin"], 5)]
         out[county].append(row + ([flag, *also] if flag or also else []))
 
-    # 中文名 -> 英文名：北美带中文的店名里两种都写了的。只留湾区有店对得上的
+    # Chinese name in North America: both Chinese and English names listed. Keep only those with matching
+    # restaurants in the Bay Area.
     for r in abroad:
         name = primary(r)
         if is_food(r) and len(han(name)) > 1 and (words := latin(name)):
@@ -160,11 +162,11 @@ def main(release: str) -> None:
         most[word] = max(most[word], n)
     for (word, name), n in pairs.items():
         if n * 5 < most[word]:
-            continue  # 几乎都写 QUICKLY 时，只见过一次的多半是换过的店
+            continue  # Most places with quick inspections have been changed — likely reopened or replaced.
         tight = name.replace(" ", "")
         if set(name.split()) <= GENERIC and len(name.split()) < 2 or len(tight) < 4 or len(word) > 12:
             continue
-        # 和 src/lib/directory.ts 的 isBrand() 一致
+        # Consistent with src/lib/directory.ts's isBrand().
         if any(b == tight or (len(tight) >= 8 and b.startswith(tight)) for b in brands):
             aliases[word].add(tight)
 
@@ -173,7 +175,7 @@ def main(release: str) -> None:
     trad = "".join(sorted(t + s.split()[0] for t, s in (line.split("\t") for line in table.read_text(encoding="utf-8").splitlines() if "\t" in line)
                           if len(t) == 1 and t != s.split()[0] and len(s.split()[0]) == 1 and s.split()[0] in used))
     sounds = defaultdict(str)
-    for high in range(0xB0, 0xF8):  # GB2312 的 6763 个常用字
+    for high in range(0xB0, 0xF8):  # GB2312's 6763 commonly used characters
         for low in range(0xA1, 0xFF):
             try:
                 char = bytes([high, low]).decode("gb2312")

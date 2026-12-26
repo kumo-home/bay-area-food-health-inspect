@@ -1,4 +1,5 @@
-/** 在后台线程里解析时间线或收藏列表，文件再大页面也不会卡住。只在浏览器里运行，不联网 */
+/** Parses timeline or favorites list in background thread; keeps page responsive even with large files.
+ * Runs only in browser, no internet required. */
 import { type Lang, setLang } from './lang';
 import { readSaved, type SavedList } from './saved';
 import { readTimeline, selectStays, type Stay, type StayRules } from './timeline';

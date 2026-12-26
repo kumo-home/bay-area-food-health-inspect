@@ -7,7 +7,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 300,
-      "excludeFiles": "{data,benchmark,docs,scripts,.claude,bay-area-food-health-inspect-mcp,tools/health-map,webapp/src,webapp/public,webapp/dist,webapp/node_modules,webapp/tests}/**"
+      "excludeFiles": "{data,benchmark,docs,scripts,.claude,bay-area-food-health-inspect-mcp,seattle-food-health-inspect-mcp,mcp-common,tools/health-map,webapp/src,webapp/public,webapp/dist,webapp/node_modules,webapp/tests}/**"
     }
   },
   "crons": [

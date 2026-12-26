@@ -6,9 +6,10 @@ from urllib.parse import urlsplit
 import pytest
 from bayarea_health.adapters.santa_clara import DATASETS
 from bayarea_health.common import SourceError
+from food_health_mcp.config import Settings
+from food_health_mcp.service import HealthService
 
-from bay_area_food_health_inspect_mcp.config import Settings
-from bay_area_food_health_inspect_mcp.service import HealthService
+from bay_area_food_health_inspect_mcp.region import REGION
 
 BUSINESS = {
     "business_id": "PR100",
@@ -124,7 +125,7 @@ def backend(tmp_path):
     source = StubSource()
     others = {county: OtherCounty(county, prefix) for county, prefix in OTHER.items()}
     service = HealthService(
-        Settings(cache_path=tmp_path / "cache.sqlite3"), fetch=source, instances=others
+        REGION, Settings(cache_path=tmp_path / "cache.sqlite3"), fetch=source, instances=others
     )
     return service, source
 

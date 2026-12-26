@@ -6,21 +6,21 @@ import { t } from '../lib/lang';
 interface Props {
   zips: Zips | null;
   picked: string[];
-  /** 打开时就把光标放进输入框。手机上会弹出键盘挡住地图，所以不放 */
+  /** Put cursor in input box on load. On mobile, keyboard covers map, so don't do it. */
   focus: boolean;
-  /** 输入的邮编：选上，并让地图移过去 */
+  /** Enter ZIP code: select it, and pan the map to that location. */
   onAdd(codes: string[]): void;
   onRemove(code: string): void;
   onDone(): void;
 }
 
-/** 在地图上选邮编时的提示条：点地图或直接输入，两种可以混着用 */
+/** Tooltip when selecting ZIP on map: click the map or type directly — either works */
 export function PickBar({ zips, picked, focus, onAdd, onRemove, onDone }: Props) {
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
-  // 打满五位就选上，不用按回车；也可以一次粘贴几个
+  // Select when five digits are filled; no need to press Enter. Paste multiple at once.
   const type = (value: string) => {
     setNote('');
     const { found, rest } = takeZips(value);
@@ -41,7 +41,7 @@ export function PickBar({ zips, picked, focus, onAdd, onRemove, onDone }: Props)
   };
 
   return (
-    // 和搜索栏同一种外形：一行 48px 高，选了邮编或有提示时再往下长
+    // Same form as the search bar: 48px tall, extends downward only when ZIP code is selected or hint is shown.
     <div className="floating glass rounded-2xl has-[input:focus]:outline-2 has-[input:focus]:outline-ink">
       <div className="flex h-12 items-center gap-2 pr-1.5 pl-5">
         <IconMapPin size={20} className="mr-1 shrink-0 text-muted" />

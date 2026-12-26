@@ -19,8 +19,8 @@ describe('邮编边界', () => {
     expect(inZip(a, -121.85, 37.02)).toBe(false);
   });
   it('线外 50 米以内也算，再远不算', () => {
-    expect(inZip(a, -122.0004, 37.02)).toBe(true); // 约 36 米
-    expect(inZip(a, -122.001, 37.02)).toBe(false); // 约 89 米
+    expect(inZip(a, -122.0004, 37.02)).toBe(true); // About 36 meters
+    expect(inZip(a, -122.001, 37.02)).toBe(false); // About 89 meters
   });
   it('选几个就留几个里的店；没有坐标的看地址', () => {
     const p = (lng: number | null, where = '') => ({ lng, lat: lng === null ? null : 37.02, where });

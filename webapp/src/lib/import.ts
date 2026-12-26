@@ -5,7 +5,8 @@ import type { Job, Reply } from './timeline.worker';
 
 export type Read = { stays: Stay[] } | { lists: SavedList[] };
 
-/** 开一个后台线程解析，是时间线还是收藏列表看内容决定。结束或取消后就关掉，取消时抛 AbortError */
+/** Start a background thread to parse; decide based on timeline or favorites list. Close when done or
+ * canceled. Throw AbortError on cancel. */
 export function readFiles(files: File[], rules: StayRules, signal: AbortSignal, onFile: (n: number) => void): Promise<Read> {
   return new Promise<Read>((resolve, reject) => {
     signal.throwIfAborted();
@@ -30,7 +31,8 @@ export function readFiles(files: File[], rules: StayRules, signal: AbortSignal, 
 const WANTED = /\.(json|csv|zip)$/i;
 const MAX_FILES = 1000;
 
-/** 拖进来的文件。Safari 下载 zip 后会自动解压，所以文件夹也收。要在 drop 事件里马上调用，晚了浏览器就不给看了 */
+/** Files dropped. Safari auto-unzips ZIPs, so include folders too. Call immediately in drop
+ * event—browser won't show them if delayed. */
 export function droppedFiles(data: DataTransfer | null): Promise<File[]> {
   const files = [...(data?.files ?? [])];
   const entries = [...(data?.items ?? [])].map((x) => x.webkitGetAsEntry?.()).filter((x) => !!x);
@@ -43,7 +45,7 @@ export function droppedFiles(data: DataTransfer | null): Promise<File[]> {
       return;
     }
     const reader = (entry as FileSystemDirectoryEntry).createReader();
-    // 一次最多给 100 个，要读到空为止
+    // At most 100 at a time, read until empty
     for (;;) {
       const some = await new Promise<FileSystemEntry[]>((ok, no) => reader.readEntries(ok, no));
       if (!some.length) return;

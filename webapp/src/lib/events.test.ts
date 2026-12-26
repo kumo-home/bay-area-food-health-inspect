@@ -39,9 +39,9 @@ describe('事件视图', () => {
     const twice = { ...item('a', []), events: [{ date: '2026-12-20', result: 'conditional_pass' as const, score: 70, types: ['temp', 'hands'] as EventType[] }, { date: '2026-12-10', result: 'closure' as const, score: 50, types: ['roach', 'temp'] as EventType[] }] };
     const [p] = show(twice);
     expect(p).toMatchObject({ kind: 'conditional_pass', summary: '食物温度、洗手卫生 · 12月20日', event: { types: ['temp', 'hands', 'roach'] } });
-    // 选了蟑螂，就按查到蟑螂的那一次显示
+    // Select cockroach → show only the inspection with cockroach violation
     expect(filterEvents([p!], ['roach'], today)[0]).toMatchObject({ kind: 'closure', tag: '红牌', summary: '蟑螂、食物温度 · 12月10日', event: { types: ['roach', 'temp', 'hands'], date: '2026-12-10' } });
-    // 每张卡片用查到它那一次的牌色
+    // Use the placard from the inspection that reported each finding.
     expect(cardKinds(p!.event!)).toEqual(['conditional_pass', 'conditional_pass', 'closure']);
   });
   it('筛到更早的一次时，不发红光，也按那一次的日期排', () => {
@@ -63,7 +63,7 @@ describe('事件视图', () => {
     const bad = { date: '2026-10-01', result: 'closure' as const, score: null, types: ['sewage'] as EventType[] };
     expect(go('2026-12-01', 'pass', [bad])).toMatchObject({ kind: 'closure', tag: '红牌', badge: '', past: false, passedOn: '2026-12-01', summary: '污水 · 10月1日', event: { types: ['sewage'] } });
     expect(go('2026-10-01', 'closure', [bad]).passedOn).toBeNull();
-    expect(go('2026-10-01', 'pass', [bad]).passedOn).toBeNull(); // 同一天，先后不明
+    expect(go('2026-10-01', 'pass', [bad]).passedOn).toBeNull(); // No known order within the same day.
     const clean = go('2026-12-01', 'pass', []);
     expect(clean).toMatchObject({ kind: 'pass', badge: '', passedOn: null });
     expect(clean.event).toBeUndefined();
@@ -132,8 +132,17 @@ describe('大卡片的反面', () => {
   });
   it('所有问题都放在一起：最近一次的在前，之后没再查到的算历史；通过之后全算历史', () => {
     const found = [visit('2026-12-10', 'closure', ['temp', 'roach']), visit('2026-12-09', 'closure', ['temp', 'hands']), visit('2026-01-05', 'conditional_pass', ['sewage', 'hands'])];
-    expect(eventCloud(eventsIn(health(...found), today).event!, false)).toEqual([{ type: 'roach', now: true }, { type: 'temp', now: true }, { type: 'sewage', now: false }, { type: 'hands', now: false }]);
+    expect(eventCloud(eventsIn(health(...found), today).event!, false)).toEqual([{ type: 'roach', now: true, times: 1 }, { type: 'temp', now: true, times: 2 }, { type: 'sewage', now: false, times: 1 }, { type: 'hands', now: false, times: 2 }]);
     expect(eventCloud(eventsIn(health(visit('2026-12-20', 'pass'), ...found), today).event!, true).map((x) => x.now)).toEqual([false, false, false, false]);
+  });
+  it('同一天有几份记录时，同一类问题只算一次', () => {
+    const found = [visit('2026-12-10', 'closure', ['water']), visit('2026-12-10', 'conditional_pass', ['water']), visit('2026-01-05', 'closure', ['water'])];
+    expect(eventCloud(eventsIn(health(...found), today).event!, false)).toEqual([{ type: 'water', now: true, times: 2 }]);
+  });
+  it('次数按更早的记录一起数，但不加进更早才有的类型', () => {
+    const shown = eventsIn(health(visit('2026-12-10', 'closure', ['water']), visit('2026-12-01', 'closure', [])), today).event!;
+    const record: { date: string; types: EventType[] }[] = [{ date: '2026-12-10', types: ['water'] }, { date: '2026-12-01', types: [] }, { date: '2025-06-01', types: ['water', 'roach'] }, { date: '2025-01-01', types: [] }];
+    expect(eventCloud(shown, false, record)).toEqual([{ type: 'water', now: true, times: 2 }, { type: 'other', now: false, times: 2 }]);
   });
   it('没有黄/红牌，或官方没写类型时没有事件', () => {
     expect(eventsIn(health(visit('2026-12-20', 'pass')), today).event).toBeUndefined();

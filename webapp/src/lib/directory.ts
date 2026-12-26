@@ -6,34 +6,31 @@ import { core, coreWords, isWord, sound, spell } from './gloss';
 import type { Shop } from './types';
 
 /**
- * 搜索栏边打边提示用的店名和地址。整份在浏览器里比对，打字时什么都不外发。
- * 它只负责提示：点开后一律现查官方记录。
- *
- * 每一条都是“一个店名 + 一个地址”，所以多对多不用专门存：
- * 一个地址有几家店，按楼归在一起；一个店名有几个地址，按店名归在一起。
+ * Match names and addresses locally as the user types. Only fetch official records after a
+ * selection. Group name/address pairs by building or by chain.
  */
 export interface Entry {
   shop: Shop;
-  /** 只留字母和数字的店名，HAI DI LAO 和 Haidilao 才对得上 */
+  /** Strip spaces and punctuation so HAI DI LAO matches Haidilao. */
   tight: string;
-  /** 每个词前面有一个空格，用来从词头比对 */
+  /** Each word is prefixed with a space for head-word matching */
   words: string;
   place: string;
   street: Street | null;
   building: string;
   brand: string;
-  /** 店名里的中日韩文字，汉字一律换成简体 */
+  /** Replace all Chinese, Japanese, and Korean characters in restaurant names with simplified Chinese. */
   han: string;
-  /** 同一家店的别的名字 */
+  /** Other names for the same restaurant */
   also: string[];
 }
 
 export type Tip =
   | { kind: 'shop'; shop: Shop }
-  /** 几家店合成的一行，点开再选 */
+  /** A row of restaurants, click to select */
   | { kind: 'group'; by: 'address' | 'name'; key: string; title: string; city: string; shops: Shop[] };
 
-// ---------- 地址写法，和 server/finder.py 的 street() 一致 ----------
+// Address format matches server/finder.py's street() function.
 
 const SUFFIX: Record<string, string> = { STREET: 'ST', STR: 'ST', AVENUE: 'AV', AVE: 'AV', ROAD: 'RD', BOULEVARD: 'BL', BLVD: 'BL', BLV: 'BL', DRIVE: 'DR', LANE: 'LN', COURT: 'CT', PLACE: 'PL', PARKWAY: 'PKWY', PKY: 'PKWY', PY: 'PKWY', EXPRESSWAY: 'EX', EXPWY: 'EX', EXPY: 'EX', EXP: 'EX', HIGHWAY: 'HWY', HY: 'HWY', CIRCLE: 'CIR', CR: 'CIR', CI: 'CIR', SQUARE: 'SQ', TERRACE: 'TER', PLAZA: 'PZ', PLZ: 'PZ', WAY: 'WY', CENTER: 'CTR', ALLEY: 'AL', ALY: 'AL' };
 const SUFFIXES = new Set(Object.values(SUFFIX));
@@ -44,11 +41,12 @@ const ORDINALS: Record<string, string> = Object.fromEntries('FIRST SECOND THIRD 
 
 export interface Street { number: string; way: string; core: string; suffix: string; rest: string }
 
-/** 几万个店名里绝大多数只有英文，不用去重音，也不用找汉字 */
+/** Among tens of thousands of restaurant names, most are in English—no need to remove accents or find
+ * Chinese characters. */
 const PLAIN = /^[\x20-\x7e]*$/;
 const split = (text: string) => (PLAIN.test(text) ? text.replace(/['`]/g, '') : text.normalize('NFD').replace(/[\p{M}'’`]/gu, '')).toUpperCase().match(/[A-Z0-9]+/g) ?? [];
 
-/** 同一条公路，县里写 STATE ROUTE 1，地图写 CA-1 或 Highway 1 */
+/** Normalize highway names such as STATE ROUTE 1 and CA-1. */
 const ROUTE = /^(\s*\d+[A-Z]?\s+)(?:CA|SR|STATE (?:ROUTE|RTE|HIGHWAY|HWY)|HIGHWAY|HWY|ROUTE|RTE)[\s-]*(\d{1,3})\b/;
 
 export function street(address: string): Street | null {
@@ -64,14 +62,14 @@ export function street(address: string): Street | null {
   return { number: m[1]!, way, core: words.slice(0, end).join(''), suffix: words[end] ?? '', rest: words.slice(end + 1).join('') };
 }
 
-/** 地址还没打完也能比：后缀和城市可以只打了一半 */
+/** Addresses not finished yet can still be compared: suffixes and cities might be half-filled. */
 function onStreet(typed: Street, e: Entry): boolean {
-  if (!e.shop.address.includes(typed.number)) return false; // 先看门牌号，不用把几万个地址都拆开
+  if (!e.shop.address.includes(typed.number)) return false; // First check the street number, don't unpack tens of thousands of addresses
   const s = e.street;
   if (!s || s.number !== typed.number || (typed.way && s.way && typed.way !== s.way) || (typed.suffix && s.suffix && typed.suffix !== s.suffix)) return false;
   const city = e.shop.city.replace(/[^a-z]/gi, '').toUpperCase();
   const cityFits = (part: string) => !part || city.startsWith(part) || part.startsWith(city);
-  if (WAY.has(typed.core) && !typed.suffix && s.way === typed.core) return true; // 只打到方向
+  if (WAY.has(typed.core) && !typed.suffix && s.way === typed.core) return true; // Only go to the direction
   if (typed.core === s.core) return cityFits(typed.rest);
   if (typed.suffix) return false;
   if (s.core.startsWith(typed.core)) return true;
@@ -79,13 +77,15 @@ function onStreet(typed: Street, e: Entry): boolean {
   return !!rest && (LONG_SUFFIXES.some((x) => x.startsWith(rest)) || cityFits(rest));
 }
 
-// ---------- 建索引 ----------
+// Creating indexes for faster lookup: county, restaurant, violation, visit count, street number,
+// placard, and inspection date.
 
-/** 中文名 -> 英文名（快可立 -> QUICKLY），和繁体 -> 简体。都随 places.json 来 */
+/** Chinese name -> English name (Kuai Keli -> QUICKLY), and traditional -> simplified. Both come with
+ * places.json */
 let aliases: [han: string, ...names: string[]][] = [];
 let simple = new Map<string, string>();
 
-/** 简体字 -> 拼音 */
+/** Convert simplified Chinese to pinyin. */
 let pinyin = new Map<string, string>();
 
 export function setWords(trad: string, list: string[][], sounds: Record<string, string> = {}): void {
@@ -116,12 +116,12 @@ class Listed implements Entry {
     this.tight = words.join('');
     this.words = ' ' + words.join(' ');
     this.place = ' ' + split(`${address} ${city}`).join(' ');
-    // STARBUCKS COFFEE #20170 和 MC DONALD'S-1060 后面是分店号
+    // STARBUCKS COFFEE #20170 and MC DONALD'S-1060 are followed by store numbers
     this.brand = (/#|\d$/.test(name) ? split(name.replace(/#.*$/, '').replace(/[\s-]+\d+$/, '')).join('') : '') || this.tight || name;
     this.han = also.length || !PLAIN.test(name) ? [name, ...also].map(cjk).join(' ').trim() : '';
     this.also = also.length ? also.map((x) => split(x).join('')) : NO_NAMES;
   }
-  /** 只有门牌号对上的才用得到，用到再拆 */
+  /** Only use when street number matches; use it, then break it down. */
   get street(): Street | null {
     return this.parsed === undefined ? (this.parsed = street(this.shop.address)) : this.parsed;
   }
@@ -133,7 +133,7 @@ class Listed implements Entry {
 }
 export const toEntry = (shop: Shop, also: string[] = NO_NAMES): Entry => new Listed(shop, also);
 
-/** 几千家一批地整理，中间让出来，这时打字和拖地图不会卡住 */
+/** Batch process thousands at a time with spacing, so typing and dragging map won't lag. */
 async function build<T>(rows: T[], one: (row: T) => Entry): Promise<Entry[]> {
   const out: Entry[] = [];
   for (let i = 0; i < rows.length; i += BATCH) {
@@ -144,7 +144,8 @@ async function build<T>(rows: T[], one: (row: T) => Entry): Promise<Entry[]> {
 }
 const BATCH = 1500;
 
-/** tools/build_places.py 写的：地图数据里的招牌名。这两个县没有名单，其余的县只有名单里对不上名字的 */
+/** tools/build_places.py: Generates placard names from map data. Two counties have no lists; others
+ * have mismatched names in their lists. */
 type Row = [name: string, address: string, city: string, zip: string, lat: number, lng: number, sign?: number, ...also: string[]];
 type LocalFile = { release: string; trad: string; aliases: string[][]; pinyin: Record<string, string> } & Record<string, Row[]>;
 
@@ -154,15 +155,16 @@ function part(key: string, load: () => Promise<Entry[]>): Promise<Entry[]> {
   if (!p) {
     p = load();
     parts.set(key, p);
-    p.catch(() => parts.delete(key)); // 下次打开搜索栏再试
+    p.catch(() => parts.delete(key)); // Try again after opening the search bar
   }
   return p;
 }
 
-/** loading：还有没下载完的。missing：有的没取到 */
+/** loading: still downloading. missing: some not retrieved */
 export type Loaded = 'loading' | 'ready' | 'missing';
 
-/** 哪个县先到就先用哪个；取不到的县只是没有提示，现查不受影响 */
+/** Use the county that arrives first; if a county is unavailable, just no notice—current checks are
+ * unaffected. */
 export function loadDirectory(counties: string[], local: boolean, onMore: (all: Entry[], state: Loaded) => void): () => void {
   let live = true;
   let all: Entry[] = [];
@@ -195,7 +197,7 @@ export function loadDirectory(counties: string[], local: boolean, onMore: (all: 
   return () => { live = false; };
 }
 
-// ---------- 提示 ----------
+// Suggestions
 
 export type Point = [lng: number, lat: number];
 
@@ -205,13 +207,13 @@ function away(s: Shop, from: Point | null): number {
 }
 
 const unit = (address: string) => /(?:#|\b(?:STE|SUITE|UNIT|SPC|SPACE)\b\.?)\s*#?\s*([A-Z]?-?\d+[A-Z]?|[A-Z])\b/i.exec(address)?.[1]?.replace('-', '').toUpperCase();
-/** 两边都写了单元号，而且不一样 */
+/** Both sides have the unit number, and they differ. */
 export function otherUnit(a: string, b: string): boolean {
   const [x, y] = [unit(a), unit(b)];
   return !!x && !!y && x !== y;
 }
 
-/** 相距约 500 米以内 */
+/** Within about 500 meters */
 const close = (a: Shop, b: Shop) => away(a, b.lat == null || b.lng == null ? null : [b.lng, b.lat]) < 0.0045;
 
 const groupBy = (list: Entry[], key: (e: Entry) => string) => {
@@ -225,7 +227,7 @@ const groupBy = (list: Entry[], key: (e: Entry) => string) => {
   return out;
 };
 
-/** 同一地址的同名登记（换过许可证）只提示最近检查过的那一条，全部登记用现查看 */
+/** For duplicate registrations suggest the most recently inspected permit. Live search shows all permits. */
 export function distinct(list: Entry[], from: Point | null): Shop[] {
   return [...groupBy(list, (e) => `${e.building}|${e.brand}`).values()]
     .map((same) => same.reduce((a, b) => (b.shop.last > a.shop.last ? b : a)).shop)
@@ -234,14 +236,15 @@ export function distinct(list: Entry[], from: Point | null): Shop[] {
 
 const fuzzy = new uFuzzy({ intraMode: 1, interLft: 1 });
 const names = new WeakMap<Entry[], string[]>();
-/** filter 只是粗筛，会从词中间对上（esme 对上 investments），info 才按词头核对。短词还要差不多长，不然 saam 会对上 samaritan */
+/** filter is a loose match, matching within words (e.g., esme matches investments); info checks only
+ * word beginnings. Short words must be nearly the same length, otherwise saam matches samaritan. */
 function fuzzyIn(list: string[], word: string): Set<number> {
   const rough = fuzzy.filter(list, word);
   const found = rough?.length ? fuzzy.info(rough, list, word).idx : [];
   return new Set(word.length > 5 ? found : found.filter((i) => list[i]!.split(' ').some((w) => w[0] === word[0] && Math.abs(w.length - word.length) < 2 && fuzzy.filter([w], word)?.length)));
 }
 
-/** 越小越像；-1 是不匹配。每按一键要比几万家，所以要找的字先拼好 */
+/** Smaller is better; -1 means no match. Each click checks against millions, so build the search term first. */
 function ranker(tight: string, words: string[]): (e: Entry) => number {
   const starts = words.map((w) => ({ w, at: ' ' + w, long: w.length >= 5 }));
   const run = ` ${words.join(' ')}`;
@@ -256,21 +259,22 @@ function ranker(tight: string, words: string[]): (e: Entry) => number {
       inPlace++;
     }
     if (inPlace) return inPlace === words.length ? -1 : 3;
-    // 几个词连着写的更像：Bagel Cafe 先列 TS BAGEL CAFE，再列 BAGEL STREET CAFE
+    // Several words together sound like: Bagel Cafe listed as TS BAGEL CAFE, then BAGEL STREET CAFE
     return words.length < 2 || e.words.includes(run) ? 2 : 2.5;
   };
 }
 
-/** 中文名：先看招牌上的，再看同名店的英文名 */
+/** Check the placard first, then the English name of similar-named stores. */
 function rankHan(e: Entry, han: string, words: string[], names: string[]): number {
   if (!words.every((w) => e.words.includes(' ' + w) || e.place.includes(' ' + w))) return -1;
   if (e.han.includes(han)) return e.han === han ? 0 : 1;
   return names.some((n) => isBrand(e.brand, n) || e.also.some((x) => isBrand(x, n))) ? 1 : -1;
 }
-/** 没有招牌数据：猜英文名。拼音整个对上，或每一段都有一种写法在店名里 */
+/** No placard data: guess English name. Match pinyin exactly, or each segment has a version in the
+ * restaurant name. */
 function guessed(entries: Entry[], han: string, words: string[]): { e: Entry; r: number }[] {
   const name = core(han);
-  // 只剩地名（天津水饺 -> 天津），就要连种类一起对上
+  // Only left with place names (e.g., Tianjin Jiao -> Tianjin), must match both place and type.
   const place = name !== han && isWord(name);
   const whole = place ? '' : sound(name, pinyin);
   const pieces = spell(place ? han : name, pinyin).map((alts) => alts.map((a) => ({ a, at: ' ' + a })));
@@ -278,20 +282,24 @@ function guessed(entries: Entry[], han: string, words: string[]): { e: Entry; r:
   return entries.flatMap((e) => {
     if (e.shop.sign === 1 || !words.every((w) => e.words.includes(' ' + w) || e.place.includes(' ' + w))) return [];
     if (whole.length >= 5 && e.tight.startsWith(whole)) return [{ e, r: 1 }];
-    // TIAN JIN 分开写，所以长的写法也从连起来的店名里找；短的要是单独的词
+    // TIAN JIN split out, so longer forms are pulled from concatenated restaurant names; short forms are
+    // standalone words.
     const has = ({ a, at }: { a: string; at: string }) => (a.length >= 5 ? e.tight.includes(a) : (e.words + ' ').includes(at + ' '));
     return pieces.length > 1 && letters >= 6 && pieces.every((alts) => alts.some(has)) ? [{ e, r: 3 }] : [];
   });
 }
 
-/** 和 tools/build_places.py 一致。手工补的品牌名是核对过的，短一点也可以按开头比 */
+/** Consistent with tools/build_places.py. Manually added brand names have been verified; shorter names
+ * can be matched by prefix. */
 const isBrand = (shop: string, name: string) => shop === name || (name.length >= (KNOWN.has(name) ? 5 : 8) && shop.startsWith(name));
 const KNOWN = new Set(BRANDS.flatMap(([, ...names]) => names));
 
-/** 中文名对应的英文名。补的品牌从头打起才算，不然“咖啡”会带出所有咖啡连锁 */
+/** English name for Chinese terms. Populate brand data from scratch to avoid 'coffee' triggering all
+ * coffee chains. */
 const english = (han: string) => [...aliases.filter(([k]) => k.includes(han)), ...BRANDS.filter(([k]) => k.startsWith(han))].flatMap(([, ...n]) => n);
 
-/** 搜的是改名后的品牌：找旧名的登记。新名字后面还可以写街名或城市 */
+/** Search for the renamed brand: look up the old name's record. After the new name, you can add street
+ * number or city. */
 function formerly(entries: Entry[], text: string): { e: Entry; now: string }[] {
   const words = split(text);
   const tight = words.join('');
@@ -306,14 +314,14 @@ function formerly(entries: Entry[], text: string): { e: Entry; now: string }[] {
 
 const NEAREST = 3;
 
-/** 店名 -> 几个地址。最像的店名列出最近的几家，其余店名各一行 */
+/** Store name -> several addresses. Suggest closest matches, others one per line. */
 function byName(entries: Entry[], text: string, from: Point | null, max: number, exact = false): Tip[] {
   const words = split(text);
   const tight = words.join('');
   const han = cjk(text);
   if (han ? han.length < 2 : tight.length < 2) return [];
   const called = han ? english(han) : [];
-  // 名字和县里一样的（sign 1）只是来补中文名的，平时用县里的那一条
+  // Names matching the county (sign 1) are only for Chinese name fallback; normally use the county record.
   const rank = ranker(tight, words);
   let hits: { e: Entry; r: number }[] = [];
   for (const e of entries) {
@@ -327,7 +335,7 @@ function byName(entries: Entry[], text: string, from: Point | null, max: number,
   }
   if (han) {
     const name = core(han);
-    // 四姐川湘 -> 四姐。只剩地名（台湾小吃 -> 台湾）就太宽了
+    // Si Jie Chuang Xiang -> Si Jie. Only keeping place names (Taiwan snack -> Taiwan) is too broad
     if (name !== han && !isWord(name)) {
       const got = new Set(hits.map((x) => x.e));
       const short = aliases.filter(([k]) => k === name).flatMap(([, ...n]) => n);
@@ -336,21 +344,21 @@ function byName(entries: Entry[], text: string, from: Point | null, max: number,
     if (!hits.length) hits = guessed(entries, han, words);
   }
   if (!han && !exact && !hits.length) {
-    // 多打了几个词：Taste Good Beijing Cuisine 登记成 TASTE GOOD
+    // Added extra words: TASTE GOOD BEIJING CUISINE registered as TASTE GOOD
     const main = coreWords(words).join('');
     if (main !== tight && main.length >= 6) hits = entries.flatMap((e) => (e.shop.sign !== 1 && e.tight.startsWith(main) ? [{ e, r: 2 }] : []));
     if (!hits.length) hits = entries.flatMap((e) => (e.shop.sign !== 1 && e.tight.length >= 8 && words.length > 2 && tight.startsWith(e.tight) ? [{ e, r: 3 }] : []));
   }
-  // 地图上没有确认还在营业的名字，比别的都更像时才列
+  // Only list restaurant names with unconfirmed operations if they're the most likely to still be open.
   const sure = Math.min(...hits.filter((x) => x.e.shop.sign !== 4).map((x) => x.r));
   hits = hits.filter((x) => x.e.shop.sign !== 4 || x.r < sure);
   if (han) {
-    // 县里的那一条已经在了，就不再列地图上的同一家
+    // The county's entry is in, so no need to list the same restaurant on the map.
     const listed = new Set(hits.filter((x) => !x.e.shop.sign).map((x) => x.e.building));
     hits = hits.filter((x) => x.e.shop.sign !== 1 || !listed.has(x.e.building));
   }
   if (!han && !exact && !hits.length && tight.length >= 4) {
-    // 打错一个字母
+    // Typo in one letter
     let list = names.get(entries);
     if (!list) names.set(entries, list = entries.map((e) => e.words.toLowerCase()));
     const sets = words.map((w) => fuzzyIn(list, w.toLowerCase()));
@@ -358,7 +366,7 @@ function byName(entries: Entry[], text: string, from: Point | null, max: number,
   }
   const best = new Map<Entry, number>(hits.map((x) => [x.e, x.r]));
   const groups = groupBy(hits.map((x) => x.e), (e) => e.brand);
-  // STARBUCKS COFFEE、STARBUCKS AT … 并进 STARBUCKS
+  // STARBUCKS COFFEE, STARBUCKS AT … AND FORWARD TO STARBUCKS
   const chains = [...groups].filter(([k, v]) => k.length >= 6 && (k === tight || v.length >= 3)).map(([k]) => k).sort((a, b) => a.length - b.length);
   for (const [k, v] of groups) {
     const chain = chains.find((c) => c !== k && k.startsWith(c) && groups.has(c));
@@ -383,18 +391,18 @@ function byName(entries: Entry[], text: string, from: Point | null, max: number,
   return out.slice(0, max).map((x) => (x.kind === 'shop' ? { ...x, shop: mark(x.shop) } : { ...x, shops: x.shops.map(mark) }));
 }
 
-/** 地址 -> 几家店 */
+/** Address -> Number of restaurants */
 function byAddress(entries: Entry[], text: string, from: Point | null, max: number): Tip[] {
   const typed = street(text.split(',')[0]!);
   if (!typed) return [];
   const city = split(text.split(',')[1] ?? '').join('');
   let hits = entries.filter((e) => onStreet(typed, e) && e.shop.sign !== 1 && (!city || e.shop.city.replace(/[^a-z]/gi, '').toUpperCase().startsWith(city)));
-  // 县里有登记的楼，按县里的列；地图上的招牌名只在县里没有时才列
+  // Listed buildings by county; placard names only appear if not listed at the county level
   const listed = new Set(hits.filter((e) => !e.shop.sign).map((e) => e.building));
   hits = hits.filter((e) => !e.shop.sign || !listed.has(e.building));
   const merged: { key: string; list: Entry[] }[] = [];
   for (const [key, list] of groupBy(hits, (e) => e.building)) {
-    // 同一栋楼有时登记成两个城市（Valley Fair 有的写 San Jose，有的写 Santa Clara）
+    // Same building sometimes listed under two cities (e.g., Valley Fair listed as San Jose or Santa Clara)
     const same = merged.find((b) => b.key.slice(0, b.key.lastIndexOf('|')) === key.slice(0, key.lastIndexOf('|')) && close(b.list[0]!.shop, list[0]!.shop));
     if (same) same.list.push(...list);
     else merged.push({ key, list: [...list] });
@@ -411,11 +419,12 @@ function byAddress(entries: Entry[], text: string, from: Point | null, max: numb
 
 export function suggest(entries: Entry[], text: string, from: Point | null, max = 6, exact = false): Tip[] {
   const places = !hasCjk(text) && /^\s*\d+[a-z]?\s+[a-z\d]/i.test(text) ? byAddress(entries, text, from, max) : [];
-  // “7 Leaves”“99 Ranch”像门牌，其实是店名
+  // “7 Leaves” and “99 Ranch” look like street numbers, but are actually restaurant names.
   return places.length ? places : byName(entries, text, from, max, exact);
 }
 
-/** 现查时一起列出：品牌改名前的登记，和地图上叫这个名字、县里却没有同名登记的店 */
+/** List alongside: the registration before brand name change, and restaurants on the map with that
+ * name, but no matching registration in the county. */
 export function signs(entries: Entry[], text: string, from: Point | null, max = 8): Shop[] {
   const tips = suggest(entries.filter((e) => e.shop.sign && e.shop.sign > 1), text, from, max, true);
   const old = formerly(entries, text);

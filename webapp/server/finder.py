@@ -1,10 +1,4 @@
-"""按店名或地址查任意一家店，不只黄/红牌名单里的。
-
-- find()：现查。每次只查一个县，直接问官方来源。
-- directory()：一个县登记过的店名和地址，只用来在浏览器里边打边提示，不含检查结果。
-
-县里的写法和人输入的常常不同（Haidilao / HAI DI LAO，North Wolfe Road / N WOLFE RD），所以都是先向官方
-要宽一点的结果，再在这里比对。skill 和“我去过的”用的 adapter.search() 不受影响。
+"""Search all facilities by name or address, including those outside the yellow and red lists.
 """
 
 from __future__ import annotations
@@ -17,13 +11,13 @@ from bayarea_health import service
 from bayarea_health.adapters import alameda
 from bayarea_health.common import CachedFetcher, Settings, SourceError, date_value, number
 
-FRESH = 60  # 秒。“现查”最多用一分钟前的回答
-LIMIT = 300  # 大商场一个门牌能有一百多家； 一个县最多回这么多家
+FRESH = 60  # Seconds. Reuse live results for at most one minute.
+LIMIT = 300  # Per-county cap. A single mall can have over a hundred tenants at one address.
 ROWS = 5000
 PORTAL_ROWS = 2000
-DIRECTORY = ["santa_clara", "san_francisco", "marin", "alameda"]  # 能一次取到全部店名的县
+DIRECTORY = ["santa_clara", "san_francisco", "marin", "alameda"]  # Counties with a bulk facility list.
 
-# ---------- 地址 ----------
+# Address matching
 
 SUFFIX = {"STREET": "ST", "STR": "ST", "AVENUE": "AV", "AVE": "AV", "ROAD": "RD", "BOULEVARD": "BL", "BLVD": "BL", "BLV": "BL",
           "DRIVE": "DR", "LANE": "LN", "COURT": "CT", "PLACE": "PL", "PARKWAY": "PKWY", "PKY": "PKWY", "PY": "PKWY",
@@ -33,7 +27,7 @@ SUFFIXES = set(SUFFIX.values())
 WAYS = {"NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W"}
 ORDINALS = {w: f"{n}{'ST' if n == 1 else 'ND' if n == 2 else 'RD' if n == 3 else 'TH'}" for n, w in enumerate(
     "FIRST SECOND THIRD FOURTH FIFTH SIXTH SEVENTH EIGHTH NINTH TENTH ELEVENTH TWELFTH".split(), 1)}
-# 同一条公路，县里写 STATE ROUTE 1，地图写 CA-1 或 Highway 1
+# Normalize highway names such as STATE ROUTE 1 and CA-1.
 ROUTE = re.compile(r"^(\s*\d+[A-Z]?\s+)(?:CA|SR|STATE (?:ROUTE|RTE|HIGHWAY|HWY)|HIGHWAY|HWY|ROUTE|RTE)[\s-]*(\d{1,3})\b")
 UNIT = re.compile(r"(#|\b(STE|SUITE|UNIT|SPC|SPACE|BLDG|KIOSK|RM|FL)\b).*$")
 CITY_COUNTY = {city: county for county, a in service.ADAPTERS.items() for city in a.cities}
@@ -42,13 +36,13 @@ CITY_NAMES = sorted(CITY_COUNTY, key=len, reverse=True)
 
 class Street(NamedTuple):
     number: str
-    way: str  # N / S / E / W，没写是空的
-    core: str  # 街名本身
+    way: str  # N, S, E or W when specified.
+    core: str  # Street name without direction or suffix.
     suffix: str
 
 
 def street(address: str) -> Street | None:
-    """'10123 North Wolfe Road #2' -> ('10123', 'N', 'WOLFE', 'RD')。不是门牌号开头的为 None。"""
+    """Split house number, direction, street name and suffix, ignoring suite numbers."""
     text = UNIT.sub("", (address or "").upper().split(",")[0])
     text = re.sub(r"^(\s*\d+)\s*-\s*\d+\b", r"\1", text)  # 101-105 MAIN ST
     text = ROUTE.sub(r"\1HWY \2", text)
@@ -58,7 +52,7 @@ def street(address: str) -> Street | None:
     if not words:
         return None
     way = ""
-    # “S B ST”的 B 是街名；“E ST”的 E 也是街名
+    # B in S B ST and E in E ST are street names.
     if len(words) > 1 and words[0] in WAYS.values() and words[1] not in SUFFIXES:
         way, words = words[0], words[1:]
     if len(words) > 1 and words[0] == "THE":
@@ -68,7 +62,7 @@ def street(address: str) -> Street | None:
 
 
 def same_street(typed: Street, official: Street) -> bool:
-    """后缀和方向常常有一边没写，两边都写了又不同才算不同。"""
+    """Reject differing suffixes or directions only when both addresses specify them."""
     if typed.number != official.number or (typed.way and official.way and typed.way != official.way):
         return False
     if typed.suffix and official.suffix and typed.suffix != official.suffix:
@@ -76,12 +70,12 @@ def same_street(typed: Street, official: Street) -> bool:
     mine, theirs = typed.core.replace(" ", ""), official.core.replace(" ", "")  # O'FARRELL / O FARRELL
     if mine == theirs:
         return True
-    # 街名后面可能还有没写明的单元号（1929 BROADWAY A），也可能街名只打了一半
+    # A trailing letter can be an unmarked unit, as in 1929 BROADWAY A.
     return not typed.suffix and theirs.startswith(mine)
 
 
 def split_city(text: str) -> tuple[str, str]:
-    """去掉末尾的城市、州和邮编 -> (剩下的, 城市)。只剩门牌号或方向时，那个词是街名，不是城市。"""
+    """Strip city, state and ZIP. Return the remainder and city without consuming a bare number or direction."""
     text = " ".join(text.split()).strip(" ,")
     text = re.sub(r"[\s,]+(?:USA|U\.S\.A\.)$", "", text, flags=re.I)
     text = re.sub(r"[\s,]+\d{5}(?:-\d{4})?$", "", text)
@@ -93,7 +87,7 @@ def split_city(text: str) -> tuple[str, str]:
     return text, ""
 
 
-# ---------- 店名 ----------
+# Name matching
 
 
 def squash(text: str) -> str:
@@ -101,15 +95,14 @@ def squash(text: str) -> str:
 
 
 def name_pattern(text: str) -> str:
-    """LIKE 用的写法。每个字母之间都可以有别的字，所以空格和标点不同也找得到；只含字母和数字，不会混进查询语句。
-    很短的词这样写会带回太多，只在词之间放宽。"""
+    """Interleave LIKE wildcards to tolerate punctuation and spacing differences."""
     tight = squash(text)
     return "%" + "%".join(tight if len(tight) > 4 else matching.words(text)) + "%"
 
 
-# ---------- 各县的公开表 ----------
+# Public county datasets
 
-# SF 的许可证里混着烟草、按摩、洗衣、纹身、宠物和泳池
+# SF permits also include tobacco, massage, laundry, tattoo, pet and pool businesses.
 NOT_FOOD = re.compile(r"TOBACCO|MASSAGE|LAUNDR|TATTOO|KENNEL|\bPET\b|SWIMMING", re.I)
 
 
@@ -123,13 +116,13 @@ def _row(county: str, oid: object, name: object, address: object, city: object, 
             "lng": round(lng, 5) if lat and lng else None, "last": last, **extra}
 
 
-# 县 -> (店名那一列, 地址那一列)
+# County to name and address columns.
 COLUMNS = {"santa_clara": ("upper(name)", "address"), "san_francisco": ("upper(dba)", "street_address_clean"),
            "marin": ("upper(business_name)", "formatted_address"), "alameda": ("UPPER(Facility_Name)", "Address")}
 
 
 def rows(county: str, where: str, adapter, limit: int = ROWS) -> tuple[list[dict], bool]:
-    """(每家一行, 是不是被截断)。同一编号改过名的，留最近一次检查时的名字。"""
+    """Return one row per ID and a truncation flag. Keep the most recently inspected name."""
     if county == "santa_clara":
         got = adapter._query("businesses", {"$select": "business_id,name,address,city,postal_code,latitude,longitude",
                                             "$where": where, "$order": "business_id", "$limit": limit}, [], [])
@@ -172,7 +165,7 @@ def rows(county: str, where: str, adapter, limit: int = ROWS) -> tuple[list[dict
     return list(merged.values()), cut
 
 
-# 说明是哪种店的词，很多店名里都有。matching.GENERIC 之外再加这些，只用来挑拿哪个词去查
+# Ignore common business categories when selecting search terms.
 KINDS = set("""IZAKAYA TRATTORIA OSTERIA TAVERNA TAVERN BRASSERIE CANTINA TAQUERIA HANDROLL ROLL ROLLS STEAKHOUSE STEAK LOUNGE
 ROOFTOP PUB BREWERY TASTING PIZZERIA BAKERY ROASTERS CREAMERY DESSERT DESSERTS CURRY TACOS HANDCRAFTED AUTHENTIC PUBLIC""".split())
 
@@ -181,17 +174,17 @@ def live_adapter(county: str, instances: dict | None = None):
     if instances and county in instances:
         return instances[county]
     settings = Settings()
-    # Contra Costa 的网站不欢迎程序，同一家一小时内不重复问
+    # Reuse Contra Costa responses for an hour to limit portal traffic.
     settings.cache_ttl = 3600 if county == "contra_costa" else FRESH
-    settings.max_stale = 0  # 连不上就说连不上，不拿旧的查询结果充数
+    settings.max_stale = 0  # Report outages instead of substituting stale results.
     return service.ADAPTERS[county](CachedFetcher(settings))
 
 
 def _portal(county: str, adapter, name: str, typed: Street | None) -> tuple[list[dict], bool]:
-    """San Mateo 和 Contra Costa 没有公开表，用官方网站自己的查询。"""
+    """Use the official search portals for San Mateo and Contra Costa."""
     address = None
     if typed:
-        # 门牌太短时 Contra Costa 会带回大半个县，改按街名要
+        # Search by street name when a short house number would match much of Contra Costa.
         short = county == "contra_costa" and len(typed.number) < 3 and re.search(r"[A-Z0-9]{3}", typed.core)
         address = max(typed.core.split(), key=len) if short else typed.number
     out = adapter.search(name or None, None, address, PORTAL_ROWS)
@@ -203,9 +196,7 @@ def _portal(county: str, adapter, name: str, typed: Street | None) -> tuple[list
 
 
 def find(text: str, county: str, name: str = "", instances: dict | None = None) -> dict:
-    """{status, items, more, near}。near：没有同名的，这些只是名字相近。
-
-    name：地址是从提示里选的那家店的，回答里会标出名字对得上的（same）。"""
+    """Return status, items, pagination and possible nearby matches."""
     body, city = split_city(text)
     typed = street(body)
     label, label_city = split_city(text)
@@ -225,13 +216,13 @@ def find(text: str, county: str, name: str = "", instances: dict | None = None) 
         return whole in official or bool(part and part in official and squash(label_city) in squash(r["city"]))
 
     try:
-        # “7 Leaves”“99 Ranch”像门牌，其实是店名，所以数字开头的两种都查；写了街道后缀的一定是地址
+        # Numbers can begin a business name, as in 7 Leaves or 99 Ranch.
         both = typed and not typed.suffix and not name
         if county in COLUMNS:
             by_name, by_address = COLUMNS[county]
             wanted = [f"{by_address} like '{typed.number} %'"] if typed else []
             if typed and county == "marin":
-                wanted.append(f"{by_address} like '\"{typed.number} %'")  # 有些行外面多一层引号
+                wanted.append(f"{by_address} like '\"{typed.number} %'")  # Some rows have an extra pair of outer quotes.
             if both or not typed:
                 wanted.append(f"{by_name} like '{name_pattern(label if part else text)}'")
             found, cut = rows(county, " OR ".join(wanted), adapter)
@@ -241,15 +232,14 @@ def find(text: str, county: str, name: str = "", instances: dict | None = None) 
                 found, cut = _portal(county, adapter, text, None)
         items = [r for r in found if is_here(r) or ((both or not typed) and is_named(r))]
         if typed and city:
-            # 500 El Camino Real 每个城市都有。登记的城市偶尔和招牌上的不同，所以一家都没有时照旧全列
+            # Street addresses repeat across cities, and registered cities can differ from mailing addresses.
             items = [r for r in items if squash(r["city"]) == squash(city)] or items
         near = False
-        if not items and not typed and not (label_city and not part):  # 写了城市，就不到别的县找相近的
-            # 名字多写或少写了几个词：用最有辨识度的一个词再要一次
-            # 店名里带的城市不算（Walnut Creek Yacht Club 不能对上所有带 Walnut Creek 的店）
+        if not items and not typed and not (label_city and not part):  # Keep approximate matches in the requested city's county.
+            # Retry with the most distinctive word, ignoring the city in the business name.
             padded = f" {' '.join(matching.words(label))} "
             place = label_city or next((c for c in CITY_NAMES if f" {c} " in padded), "")
-            # Izakaya Rintaro 登记成 RINTARO：IZAKAYA 只说明种类，拿它去问会带回一堆别的居酒屋
+            # Izakaya Rintaro is registered as RINTARO.
             own = matching.distinctive(label, place)
             key = max([w for w in own if w not in KINDS] or own, key=len, default="")
             if len(key) >= 3:
@@ -265,7 +255,7 @@ def find(text: str, county: str, name: str = "", instances: dict | None = None) 
         r["county"] = county
         if name:
             r["same"] = matching.name_score(name, r["name"], r["city"]) >= 0.6
-    # 已关闭的许可证放最后；有日期的县，最近检查过的在前
+    # Put closed permits last and sort dated records by latest inspection.
     items.sort(key=lambda r: r["name"].upper())
     items.sort(key=lambda r: r["last"] or "", reverse=True)
     items.sort(key=lambda r: bool(r.get("closed")))
@@ -273,7 +263,7 @@ def find(text: str, county: str, name: str = "", instances: dict | None = None) 
 
 
 def directory(county: str, instances: dict | None = None) -> dict:
-    """[编号, 店名, 地址, 城市, 邮编, 纬度, 经度, 最近检查的年月]。只当作提示用，点开后一律现查。"""
+    """Compact directory row with ID, name, address, city, ZIP, coordinates and inspection date."""
     try:
         found, cut = rows(county, "1=1", (instances or {}).get(county) or service.make(county), 50_000)
     except SourceError as exc:

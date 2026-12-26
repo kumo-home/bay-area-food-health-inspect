@@ -1,6 +1,7 @@
 import { REDACTED } from './server-text';
 
-/** 浏览器自带的翻译（Translator API），在用户自己的设备上翻，文字不会发出去 */
+/** Browser's built-in translator (Translator API) translates text on the user's device — no data is
+ * sent outside. */
 interface Translator { translate(text: string): Promise<string> }
 interface TranslatorApi {
   create(options: { sourceLanguage: string; targetLanguage: string; signal: AbortSignal; monitor(m: EventTarget): void }): Promise<Translator>;
@@ -8,7 +9,7 @@ interface TranslatorApi {
 const api = (globalThis as { Translator?: TranslatorApi }).Translator;
 export const BUILT_IN = !!api;
 
-/** 检查员的行话缩写，机器翻译认不出来，先写全 */
+/** Expand inspector abbreviations before translating. */
 const SHORTHAND: [RegExp, string][] = [
   [/\[(?:CA|Corrective Action)\]:?/gi, 'Corrective action:'],
   [/\[COS\]:?/gi, 'Corrected on site:'],
@@ -19,10 +20,10 @@ const SHORTHAND: [RegExp, string][] = [
 ];
 export const spellOut = (text: string) => SHORTHAND.reduce((s, [re, full]) => s.replace(re, full), text.replaceAll(REDACTED, '[email hidden]'));
 
-/** Google 翻译网页版一次最多 5,000 字符 */
+/** Google Translate web version supports up to 5,000 characters per page. */
 export const googleLink = (text: string) => `https://translate.google.com/?${new URLSearchParams({ sl: 'en', tl: 'zh-CN', op: 'translate', text: spellOut(text).slice(0, 5000) })}`;
 
-/** 语言包下载这么久没有动静就放弃，免得一直转 */
+/** Abandon language pack download after long inactivity to avoid endless spinning */
 const STALLED_MS = 30_000;
 let ready: Promise<Translator> | null = null;
 
@@ -42,7 +43,7 @@ function load(onProgress: (loaded: number) => void): Promise<Translator> {
   return created.finally(() => clearTimeout(timer));
 }
 
-/** 要在点击里调用：第一次用时浏览器要下载语言包，只在用户操作后才允许。逐行翻，保留原来的分段 */
+/** Call on click: Download language pack on first use, only after user interaction. */
 export async function translate(text: string, onProgress: (loaded: number) => void): Promise<string> {
   ready ??= load(onProgress).catch((e) => { ready = null; throw e; });
   const translator = await ready;

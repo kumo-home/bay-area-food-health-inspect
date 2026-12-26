@@ -1,24 +1,26 @@
-/** 用访客自己的 key 问 Google 店名。浏览器直接问，key 和地点编号都不经过本站服务器。
- *  字段和“是不是餐饮”的规则和 tools/timeline-restaurants/timeline_restaurants.py 一致，改一边要同时改另一边。 */
+/** Use the visitor's own key to query Google for restaurant names. The browser queries directly; the
+ * key and location ID never pass through this server. Field definitions and 'is food service' rules
+ * match tools/timeline-restaurants/timeline_restaurants.py. Update one, update the other. */
 import { t } from './lang';
 import type { NamesResult, PlaceName } from './types';
 
-/** 都在 Pro 档以内，不要加更贵的字段 */
+/** Everything is within Pro plan, don't add more expensive fields */
 const FIELDS = 'displayName,formattedAddress,types,primaryType';
 const WORKERS = 4;
 const FOOD = new Set(['restaurant', 'meal_takeaway', 'meal_delivery', 'cafe', 'bakery', 'bar', 'coffee_shop', 'tea_house', 'dessert_shop', 'dessert_restaurant', 'food_court', 'fast_food_restaurant', 'dim_sum_restaurant', 'hot_pot_restaurant', 'noodle_shop', 'sandwich_shop', 'ice_cream_shop', 'juice_shop', 'donut_shop', 'bagel_shop', 'confectionery', 'chocolate_shop', 'candy_store', 'diner', 'bar_and_grill', 'pub', 'wine_bar', 'cafeteria', 'deli', 'brunch_restaurant', 'breakfast_restaurant', 'acai_shop', 'cat_cafe', 'dog_cafe']);
 
 interface Raw { displayName?: { text?: string }; formattedAddress?: string; primaryType?: string; types?: string[] }
 
-/** 商场、超市的 types 里也常带餐饮，所以优先看 primaryType */
+/** Commercial and supermarket types often include food services, so check primaryType first. */
 export function isFood({ primaryType, types = [] }: Raw): boolean {
   return (primaryType ? [primaryType] : types).some((x) => FOOD.has(x) || x.endsWith('_restaurant'));
 }
 
-/** 从剪贴板粘贴时常带空格和换行。明显不是 key 的不发出去，对不对由 Google 说 */
+/** Paste from clipboard often includes spaces and newlines. Don't send anything that clearly isn't a
+ * key; Google decides what's valid. */
 export const cleanKey = (text: string) => /^[\w.-]{20,200}$/.exec(text.trim())?.[0] ?? '';
 
-/** 换一个地点也一样会失败的错误，不用再问下去 */
+/** Error occurs at any location and doesn't improve with further questioning. */
 class KeyError extends Error {}
 
 function refusal(status: number, body: any): KeyError | null {
@@ -35,17 +37,17 @@ function refusal(status: number, body: any): KeyError | null {
 async function ask(id: string, key: string, signal?: AbortSignal): Promise<PlaceName | null> {
   const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=en`, {
     headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': FIELDS }, signal, credentials: 'omit', cache: 'no-store',
-    referrerPolicy: 'origin', // key 按网站限制时，Google 要看到是哪个网站；只给域名
+    referrerPolicy: 'origin', // key: when website limit applies, Google sees which website; only domain
   });
   const body = await r.json().catch(() => null);
   if (r.ok && body) return { name: body.displayName?.text ?? '', address: body.formattedAddress ?? '', food: isFood(body) };
   const refused = refusal(r.status, body);
   if (refused) throw refused;
-  // 这个地点已经不在了，再问也一样
+  // Location no longer exists; asking again won't help.
   return r.status === 400 || r.status === 404 ? { name: '', address: '', food: null } : null;
 }
 
-/** 地点编号 -> 店名。结果只留在内存里：Google 的条款不许长期保存 */
+/** Location ID -> Restaurant Name. Result stays in memory only: Google's terms prohibit long-term storage. */
 export async function askNames(ids: string[], key: string, signal?: AbortSignal): Promise<NamesResult> {
   const names: NamesResult['names'] = {};
   const todo = [...ids];
@@ -55,7 +57,7 @@ export async function askNames(ids: string[], key: string, signal?: AbortSignal)
     for (let id = todo.shift(); id !== undefined && errors < 3 && !note; id = todo.shift()) {
       const got = await ask(id, key, signal).catch((e) => {
         if (signal?.aborted) throw e;
-        if (e instanceof KeyError) note = e.message; // 已经查到的照样留下
+        if (e instanceof KeyError) note = e.message; // Keep existing records as is
         return null;
       });
       if (got) names[id] = got;

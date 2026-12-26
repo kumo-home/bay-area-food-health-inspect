@@ -1,13 +1,14 @@
 export type Lang = 'zh' | 'en';
 
-/** 浏览器的语言里有中文就用中文，哪怕排在英文后面 */
+/** If the browser language has Chinese, use Chinese, even if it comes after English. */
 export const browserLang = (languages: readonly string[]): Lang => (languages.some((l) => /^zh\b/i.test(l)) ? 'zh' : 'en');
 
 let now: Lang = 'zh';
 export const lang = () => now;
 export const setLang = (l: Lang) => { now = l; };
 
-/** 两种语言写在一起，改一句时不会漏掉另一句。要在渲染时调用，不能放进模块顶层的常量 */
+/** Two languages together: edit one sentence at a time without missing the other. Call during
+ * rendering, not in module-level constants. */
 export const t = (zh: string, en: string) => (now === 'en' ? en : zh);
-/** 英文的单复数：count(2, 'place') → "2 places" */
+/** 2 places */
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

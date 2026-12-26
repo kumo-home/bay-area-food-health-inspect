@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""用 Gemini API 比较 Skill 和 MCP 的 CLI 工具调用，统计 Token / 轮次 / 延迟。
+"""Compare Skill and MCP CLI tool calls using Gemini API, measuring tokens per round, rounds per call, and latency.
 
-通过自定义工具描述调用两个命令行，不测真实 MCP stdio 传输或 Claude 客户端。
-从环境变量或 .env 读取 GEMINI_API_KEY；同一输出文件按 eval_id 续跑。
+Call two CLI commands via custom tool descriptions, without simulating real MCP stdio or Claude client interactions.
+Read GEMINI_API_KEY from environment variables or .env; append results to the same output file by eval_id.
 
-用法:
-  # 先检查配置和试跑输出路径（不调用 API）
+Usage:
+  # Check config and dry-run output (no API calls)
   python3 benchmark/run_gemini_eval.py --mode skill --limit 3 --tag smoke --dry-run
   python3 benchmark/run_gemini_eval.py --mode mcp --limit 3 --tag smoke --dry-run
 
-  # 全量 + 可选裁判（会调用 Gemini，可能计费）
+  # Full run + optional judging (calls Gemini, may incur costs)
   python3 benchmark/run_gemini_eval.py --mode skill --tag v2 --judge
   python3 benchmark/run_gemini_eval.py --mode mcp --tag v2 --judge
 
-  # 离线复评分
+  # Offline re-score
   python3 benchmark/build_agent_eval.py score data/benchmark/results/pred_skill_gemini-3.5-flash-lite_v2.json data/benchmark/results/pred_mcp_gemini-3.5-flash-lite_v2.json
 """
 from __future__ import annotations

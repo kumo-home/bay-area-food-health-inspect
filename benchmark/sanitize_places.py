@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Step 1 (离线): 从 data/restaurants_visited.csv 脱敏导出纯商家基准列表 data/benchmark/places.csv。
+"""Step 1 (offline): Export a de-identified, clean list of restaurant baselines from data/restaurants_visited.csv to data/benchmark/places.csv.
 
-会移除所有个人行程字段（visits, guessed_visits, first_visit, last_visit, note, maps_url），
-只保留公开商家信息，并离线调用 health_lookup.py 的城市路由表补全 routed_county / supported。
+Removes all personal visit fields (visits, guessed_visits, first_visit, last_visit, note, maps_url),
+keeps only public restaurant info, and offline populates county and support status via health_lookup.py's city routing table (routed_county / supported).
 
-用法:
+Usage:
   python3 benchmark/sanitize_places.py
   python3 benchmark/sanitize_places.py --in data/restaurants_visited.csv --out data/benchmark/places.csv
 """
@@ -25,7 +25,7 @@ import health_lookup  # noqa: E402
 
 
 def parse_address(address: str) -> tuple[str, str, str, str]:
-    """解析 Google Maps 4 段式地址: '898 S Bascom Ave, San Jose, CA 95128, USA'."""
+    """Parse a four-part Google address such as 898 S Bascom Ave, San Jose, CA 95128, USA."""
     parts = [p.strip() for p in address.split(",")]
     if len(parts) >= 4:
         street = ", ".join(parts[:-3])

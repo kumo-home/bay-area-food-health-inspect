@@ -1,20 +1,9 @@
 #!/usr/bin/env python3
-"""将 LLM/人工生成的 review_decisions.json 合并进 ground_truth_draft.csv，产出正式 ground_truth.csv。
+"""Merge human or model reviews from review_decisions.json into ground_truth_draft.csv to produce ground_truth.csv.
 
-review_decisions.json 格式（数组）:
-[
-  {
-    "case_id": "FP-012",
-    "expected_official_id": "scc:PR0365387",   // 找不到或不属于餐饮库则填 "NONE"
-    "expected_status": "ok",                   // "ok" | "not_found" | "unsupported_county"
-    "difficulty": "name_mismatch",             // "easy" | "name_mismatch" | "shared_address" | "unsupported"
-    "reviewer_notes": "注册名比 Google 多了分店后缀"
-  }
-]
-
-用法:
-  python3 benchmark/apply_reviews.py
-  python3 benchmark/apply_reviews.py --decisions data/benchmark/review_decisions.json
+Each JSON array entry contains case_id, expected_official_id (NONE for no match),
+expected_status (ok, not_found or unsupported_county), difficulty and reviewer_notes.
+Run python3 benchmark/apply_reviews.py with an optional --decisions path.
 """
 from __future__ import annotations
 

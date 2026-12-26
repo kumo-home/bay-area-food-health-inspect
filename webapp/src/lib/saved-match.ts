@@ -1,28 +1,33 @@
-/** 收藏里的店 -> 县里登记的店。收藏自带店名，所以先比店名，位置只用来分辨分店。全在浏览器里算，不发请求。
- *  位置是从链接里的编号换算的，大约三成会偏 1 到 8 公里，单凭位置不能认店。 */
+/** Store in favorites → store registered in county. Favorites include store name, so compare names
+ * first; location is only for distinguishing branches. Calculated entirely in browser, no requests.
+ * Location is derived from link ID, roughly 30% off by 1–8 km; can't identify stores by location
+ * alone. */
 import { distinct, type Entry, hasCjk, street, suggest, toEntry, type Tip } from './directory';
 import { coreWords } from './gloss';
 import { type Grid, isErrand, metersFrom, type Option, shopKey, shopsNear } from './match';
 import type { Stay } from './timeline';
 import type { Shop } from './types';
 
-/** 这么近又同名，就是同一家分店（米） */
+/** So close and same name, same restaurant (mi) */
 const SAME = 250;
-/** 位置最多会偏这么多（米），再远的一定是别的分店，不列 */
+/** Position may deviate by at most this amount (meters); anything farther is definitely a different
+ * branch, not included. */
 const OFF = 12_000;
-/** 名字只有一部分一样时，要在这么近才算像（米） */
+/** When names are only partially similar, consider them a match only if the difference is less than a
+ * certain threshold (in meters) */
 const CLOSE = 300;
-/** 名字都对不上时，列出这么近的登记（米） */
+/** When names don't match, list nearby registrations (meters) */
 const HERE = 60;
-/** 位置对不上、同名的只有一家时，这个名字开头的店不能超过这么多家，不然多半是连锁店的别的分店 */
+/** Locations don't match; if only one restaurant has the same name, the count under that name shouldn't
+ * exceed that—otherwise, it's likely a different branch of a chain. */
 const RARE = 3;
 const LISTED = 12;
 
 export interface SavedMatch {
   options: Option[];
-  /** 店名一样，而且没有别的分店会弄混，可以直接放进盒子 */
+  /** Accept an exact name only when no other branch could be confused with it. */
   sure: Shop | null;
-  /** 有店名像的。没有的话，列出来的只是同一个位置登记的店 */
+  /** Matches store name. If not, lists only stores at the same location. */
   named: boolean;
 }
 
@@ -30,7 +35,8 @@ const words = (text: string) => toEntry({ name: text, address: '', city: '' } as
 const tight = (text: string) => words(text).join('');
 const BRANCH = /\s*(?:[(（[].*?[)）\]]|\s[-–—|@·•]\s.*$|[|｜].*$)/g;
 
-/** 去掉括号、“- 分店名”，拆开中英文：“好一方烩面Henan Braised Noodle” -> 两个名字 */
+/** Remove parentheses and 'Branch name' labels. Split Chinese and English names: 'Good One Noodle Henan
+ * Braised Noodle' */
 export function nameForms(name: string): string[] {
   const base = name.replace(BRANCH, ' ').trim() || name;
   const latin = hasCjk(base) ? base.replace(/[^\x20-\u024f]+/g, ' ').trim() : '';
@@ -38,9 +44,9 @@ export function nameForms(name: string): string[] {
   return [...new Set([name, base, latin, han])].filter((x) => x.length > 1 && (hasCjk(x) || tight(x).length > 1));
 }
 
-export interface Names { entries: Entry[]; exact: ReadonlyMap<string, Entry[]>; core: ReadonlyMap<string, Entry[]>; cities: readonly string[]; /** 排好序的店名，用来数同一个开头的有几家 */ sorted: readonly string[] }
+export interface Names { entries: Entry[]; exact: ReadonlyMap<string, Entry[]>; core: ReadonlyMap<string, Entry[]>; cities: readonly string[]; /** Sorted restaurant names to count how many start with the same prefix */ sorted: readonly string[] }
 
-/** 几万个店名先整理一遍，几百个收藏就不用每个都从头比 */
+/** Go through tens of thousands of restaurant names first, then only compare a few hundred saved matches. */
 export function toNames(entries: Entry[]): Names {
   const exact = new Map<string, Entry[]>();
   const core = new Map<string, Entry[]>();
@@ -51,11 +57,11 @@ export function toNames(entries: Entry[]): Names {
     else if (old.at(-1) !== e) old.push(e);
   };
   for (const e of entries) {
-    if (e.shop.sign === 1) continue; // 只是给县里的同一家补中文名
+    if (e.shop.sign === 1) continue; // Just add Chinese name to the same restaurant in the same county
     const city = tight(e.shop.city);
     if (city) cities.add(city);
     const keys = new Set([e.tight, e.brand]);
-    // HEYTEA SUNNYVALE 和 HEYTEA (Sunnyvale) 是同一个名字
+    // "HEYTEA SUNNYVALE" and "HEYTEA (Sunnyvale)" refer to the same restaurant.
     if (city && e.tight.endsWith(city) && e.tight.length > city.length + 2) keys.add(e.tight.slice(0, -city.length));
     for (const k of keys) if (k) put(exact, k, e);
     const main = coreWords(e.words.trim().split(' ')).join('');
@@ -86,7 +92,7 @@ export function matchSaved({ entries, exact, core, cities, sorted }: Names, grid
   const option = (shop: Shop): Option => ({ shop, meters: metersFrom(s, shop) });
   const reachable = (o: Option) => !from || o.meters <= OFF || o.shop.lat === null;
 
-  // 店名后面写了城市的，先看那个城市的分店
+  // After the restaurant name, if a city is listed, check its branch locations first.
   const whole = tight(title);
   const city = cities.find((c) => c.length > 3 && whole.endsWith(c) && whole.length > c.length + 1);
   const inCity = (o: Option) => !!city && tight(o.shop.city) === city;
@@ -94,12 +100,12 @@ export function matchSaved({ entries, exact, core, cities, sorted }: Names, grid
   if (city) for (const k of [...keys]) if (k.endsWith(city) && k.length > city.length + 1) keys.add(k.slice(0, -city.length));
   const listed = (map: ReadonlyMap<string, Entry[]>, ks: Iterable<string>) => {
     const all = distinct([...new Set([...ks].flatMap((k) => map.get(k) ?? []))], from).map(option).filter(reachable);
-    // 县里已经有同一家了，地图数据里的那一条就不用再列
+    // Already exists in the county, so don't list it again in the map data.
     return all.filter((o) => !o.shop.sign || !all.some((x) => !x.shop.sign && apart(x.shop, o.shop) < SAME));
   };
 
   const same = listed(exact, keys);
-  // Fish. 登记成 FISH RESTAURANT：种类词不一样，要很近才算
+  // Fish. Register as FISH RESTAURANT: different word types don't count unless they're very similar.
   const alike = listed(core, new Set(forms.map((f) => coreWords(words(f)).join('')).filter(Boolean))).filter((o) => o.meters <= SAME);
 
   const at = s.address ? street(s.address) : null;
@@ -109,10 +115,10 @@ export function matchSaved({ entries, exact, core, cities, sorted }: Names, grid
   };
   const only = (list: Option[]) => (list.length === 1 ? list[0]!.shop : null);
   const here = (list: Option[]) => list.filter((o) => !o.shop.sign && (at ? sameStreet(o) : o.meters <= SAME));
-  // 旁边有一字不差的，就不看只有主要的词一样的（Z & Y Restaurant 旁边有 Z & Y Bistro）
+  // Exactly matching nearby: don't just match main words (e.g., Z & Y Restaurant next to Z & Y Bistro)
   const near = here(same).length ? here(same) : here(alike);
   const branch = same.filter(inCity);
-  // Burma 2 的 2 是店名的一部分，不能当成编号去掉以后再数
+  // "Burma 2" is part of the restaurant name, not a number—don't remove it and then count.
   const rare = (shop: Shop) => { const e = toEntry(shop); return family(sorted, keys.has(e.tight) ? e.tight : e.brand) <= RARE; };
   const sure = near.length ? only(near)
     : at || !from ? null
@@ -125,11 +131,11 @@ export function matchSaved({ entries, exact, core, cities, sorted }: Names, grid
   add([...alike, ...same], (o) => (o.meters <= CLOSE || inCity(o) ? 0 : 2));
   for (const f of forms) add(flat(suggest(entries, f, from, 8)).map(option).filter(reachable), (o) => (o.meters <= CLOSE || inCity(o) ? 1 : 3));
   const around = from ? shopsNear(grid, from[1], from[0]) : [];
-  // 店名里多写或少写了几个词：Evvia Estiatorio 登记成 EVVIA
+  // Store names have extra or missing words: 'Evvia Estiatorio' registered as 'EVVIA'
   const starts = forms.map((f) => coreWords(words(f))[0] ?? '').filter((w) => w.length > 3);
   add(around.filter((o) => starts.some((w) => coreWords(words(o.shop.name))[0] === w)), () => 1);
   const named = found.size > 0;
-  // 登记名完全不同的，只能从同一个位置找
+  // Same location only, even with different registered names
   add(around.filter((o) => o.meters <= HERE && !isErrand(o.shop)).slice(0, 3), () => 4);
   return { options: [...found.values()].sort((a, b) => a.tier - b.tier || a.o.meters - b.o.meters).map((x) => x.o).slice(0, LISTED), sure: null, named };
 }

@@ -15,19 +15,19 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const pacific = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
 
-/** 检查日期是湾区的日历日。取出年月日再运算，避免设备时区或夏令时改变日期。 */
+/** Use Bay Area calendar dates so browser time zones cannot shift an inspection by one day. */
 export function bayToday(now = new Date()): Date {
   const parts = Object.fromEntries(pacific.formatToParts(now).map(({ type, value }) => [type, value]));
   return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day), 12);
 }
 
-// 建一个格式化工具比用它慢得多，全部历史有几千个日期，所以只建一次
+// Building the formatter is much slower; with thousands of dates in history, build it once.
 const english = {
   short: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }),
   full: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
 };
 
-/** days 为 null 时不限时间 */
+/** null days means no time limit */
 export function windowStart(days: number | null, today = bayToday()): string {
   return days === null ? '' : iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() - days + 1));
 }
@@ -41,22 +41,24 @@ export function formatDate(date: string | null | undefined, today = bayToday()):
   return thisYear ? day : `${m[1]}年${day}`;
 }
 
-/** 带邮编的完整地址，用在小卡片和明细里。列表只有一行，放不下 */
+/** Complete address with ZIP, used in mini-cards and details. List shows only one line, can't fit all. */
 export function fullAddress(p: Pick<Place, 'where' | 'zip'>, health?: Health | null): string {
-  // 名单里没有时，用单店查询带回来的官方邮编。Google 的地址以州名和国名结尾，本来就有邮编
+  // If not in the list, use the official ZIP from the single-restaurant query. Google addresses end with
+  // state and country, so they already have a ZIP.
   const zip = p.zip || (/\b(CA|USA)\b/.test(p.where) ? '' : zip5(health?.restaurant?.postal_code));
-  return zip ? `${p.where}, CA\u00a0${zip}` : p.where; // 不换行空格，邮编不会单独掉到下一行
+  return zip ? `${p.where}, CA\u00a0${zip}` : p.where; // No newline spaces; zip codes won't fall to next line
 }
 const zip5 = (code: string | null | undefined) => /^\d{5}/.exec(code ?? '')?.[0] ?? '';
 
 export const points = (score: number) => t(`${score} 分`, `Score ${score}`);
 
-/** 估算分始终带 ≈，不和官方分数混在一起 */
+/** Prefix estimates with ≈ and keep them separate from official scores. */
 export function estimateText(e: Estimate): string {
   return `≈${e.score}${e.low !== e.high ? t(`（${e.low}–${e.high}）`, ` (${e.low}–${e.high})`) : ''}`;
 }
 
-/** 小卡片里的违规：取图标说的那一次检查；不知道日期时取同一种结果的最近一次。严重的排前面。没有明细时为 null */
+/** Violation in small card: the inspection from the icon; if no date, the most recent inspection of the
+ * same result. Severe violations first. Null if no details. */
 export function mainViolations(inspections: Inspection[], kind: Kind, date?: string | null): { total: number; critical: number; top: Violation[] } | null {
   const same = inspections.filter((i) => i.result === kind);
   const list = (same.find((i) => i.date === date) ?? same[0])?.violations;
@@ -68,7 +70,8 @@ export function mainViolations(inspections: Inspection[], kind: Kind, date?: str
 const KEEP = new Set(['BBQ', 'KBBQ', 'KFC', 'IHOP', 'LLC', 'USA', 'SF', 'SJ', 'II', 'III', 'IV', 'HL', 'IJ', 'JJ', 'DBA', 'LHCF', 'AMC', 'AFC', 'SJS', 'SJSU', 'DTSJ', 'DH', 'DX', 'XL', 'NE', 'NW', 'SE', 'SW']);
 const SMALL = new Set(['of', 'the', 'and', 'at', 'in', 'de', 'la']);
 
-/** 县里登记的店名和地址常常全是大写，改成首字母大写好读一些。本来就有小写的不动 */
+/** Restaurant names and addresses from counties are often all caps; convert to title case for better
+ * readability. Keep existing lowercase unchanged. */
 export function readable(text: string): string {
   if (/\p{Ll}/u.test(text)) return text;
   return text.replace(/\p{Lu}[\p{Lu}'’]*/gu, (word, at: number) => {
@@ -80,7 +83,8 @@ export function readable(text: string): string {
   });
 }
 
-/** 全部历史一天才更新一次，所以最近 90 天以新名单为准，更早的才用历史 */
+/** All historical data updates once per day, so the latest 90 days use the current list; older data
+ * uses historical records. */
 export function mergeHistory(recent: RecentResponse | null, all: RecentResponse | null): RecentItem[] {
   if (!recent || !all) return (recent ?? all)?.items ?? [];
   const out = new Map(recent.items.map((it) => [it.id, it]));
@@ -93,21 +97,22 @@ export function mergeHistory(recent: RecentResponse | null, all: RecentResponse 
   return [...out.values()];
 }
 
-/** 后续检查：不限、之后已通过、还没见到通过记录 */
+/** Follow-up checks: none, passed later, no pass record seen */
 export type Later = 'all' | 'passed' | 'open';
 
 export interface RecentFilter {
   days: number | null;
   closureOnly: boolean;
   later: Later;
-  /** 事件视图：图标画问题类型，不画分数 */
+  /** Event view: show violation types as icons, don't show scores */
   events?: boolean;
 }
 
 const eventSummary = (types: EventType[], date: string | null, today?: Date) => `${eventNames(types)} · ${formatDate(date, today)}`;
 
-/** 选了类型时只留查到过其中一类的店，换成查到它的最近一次来显示，选的那一类放在最前面。
- *  牌色、日期、先后和红光都跟着那一次，不沿用更近一次检查的 */
+/** When a type is selected, show only restaurants with at least one inspection of that type. Display
+ * the most recent inspection for that type, with the selected type shown first. Color, date, order,
+ * and red-flag status follow the most recent inspection of the selected type. */
 export function filterEvents(places: Place[], picked: EventType[], today = bayToday()): Place[] {
   if (!picked.length) return places;
   const out = places.flatMap((p) => {
@@ -162,7 +167,8 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
   return out.sort((a, b) => b.date.localeCompare(a.date)).map((x) => x.place);
 }
 
-/** 分享链接里的店可能不在当前名单里（比如最近都是绿牌），用它自己的检查记录拼出一家店。查不到时为 null */
+/** Stores in shared link may not be on current list (e.g., recently green placards). Use its own
+ * inspection records to build store data. Return null if not found. */
 export function linkedPlace(id: string, h: Health, today = bayToday(), events = false): Place | null {
   const r = h.restaurant;
   if (!r?.name) return null;
@@ -194,11 +200,12 @@ export function linkedPlace(id: string, h: Health, today = bayToday(), events = 
   };
 }
 
-/** 太久以前的不算还在发生：可能只是公开数据里缺了复查 */
+/** Old inspections don't count anymore: might just be missing follow-up checks in public data */
 const isLive = (date: string | null, today: Date) => (date ?? '') >= windowStart(90, today);
 const isProblem = (i: { result: Kind }) => i.result === 'closure' || i.result === 'conditional_pass';
 
-/** 事件视图里，名单以外的店画最近一次黄/红牌查到的问题；之后又通过了就算历史。没有黄/红牌的照旧画牌色 */
+/** For off-list restaurants, show the latest yellow or red findings as historical if a later inspection
+ * passed. Fall back to placard color when there are no such findings. */
 function asEvent(found: RecentEvent[], result: Kind, date: string | null | undefined, today: Date): Partial<Place> {
   const passedOn = result === 'pass' && date && date > (found[0]?.date ?? '9') ? date : null;
   const event = eventOf(found, !passedOn && isLive(found[0]?.date ?? null, today));
@@ -207,19 +214,19 @@ function asEvent(found: RecentEvent[], result: Kind, date: string | null | undef
   return { event, kind: top.result, badge: '', guess: false, past: false, tag: short(top.result), summary: eventSummary(top.types, top.date, today), passedOn };
 }
 
-/** 一家店的全部检查记录里查到的问题 */
+/** Violations found in a restaurant's full inspection history */
 export function eventsIn(h: Health, today = bayToday()): Partial<Place> {
   const last = h.inspections[0];
   return last ? asEvent(h.inspections.filter(isProblem), last.result, last.date, today) : {};
 }
 
-/** 刚从搜索里点开、记录还没回来的店，先用登记的店名和地址显示 */
+/** Use the registered location while waiting for the inspection history after a search selection. */
 export const openingHealth = (s: Shop): Health => ({
   status: 'loading', message: null, inspections: [], source_links: [],
   restaurant: { name: s.name, address: s.address, city: s.city, postal_code: s.zip, county: s.county, latitude: s.lat, longitude: s.lng },
 });
 
-/** 官方没给坐标、按地址也估不到时，用提示里带的 */
+/** Official doesn't provide coordinates or address-based estimates, so using those in the tips instead. */
 export function withPoint(h: Health, s: Shop): Health {
   const r = h.restaurant;
   return !r || (r.latitude && r.longitude) || !s.lat || !s.lng ? h : { ...h, approx: true, restaurant: { ...r, latitude: s.lat, longitude: s.lng } };
@@ -228,7 +235,8 @@ export function withPoint(h: Health, s: Shop): Health {
 const FAILED = new Set(['error', 'source_unavailable']);
 export const lookupFailed = (h: Lookup | undefined) => !!h && FAILED.has(h.status);
 export const needsLookup = (h: Lookup | undefined) => !h || lookupFailed(h);
-/** Contra Costa 不允许批量查，一次查很多家时会跳过，要点开单独查 */
+/** Contra Costa doesn't allow bulk queries; it skips multiple restaurants at once and requires
+ * individual checks. */
 const skippedCounty = (h: Lookup | undefined) => h?.status === 'skipped' && h.county === 'contra_costa';
 
 const noResult = (status: string): string | undefined => ({
@@ -248,7 +256,7 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
     const base = {
       key: p.key,
       name: readable(p.name),
-      where: p.address, // 地址里已经带邮编
+      where: p.address, // Address already includes ZIP code
       zip: '',
       lat: p.lat,
       lng: p.lng,
@@ -268,7 +276,7 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
     }
     const kind = h.result ?? 'unknown';
     const est = estimates && h.score == null && h.estimate?.score != null ? h.estimate : null;
-    // 复查没有分数。分数不是这一次的，就只在文字里写明日期，不放进图标
+    // Retest has no score. Scores are not from this inspection; only the date is noted in text, not in the icon.
     const onDay = (d: string | null | undefined) => (d === h.date ? '' : t(`（${formatDate(d, today)}）`, ` (${formatDate(d, today)})`));
     const score = h.score != null ? `${points(h.score)}${onDay(h.score_date)}` : est ? `${t('估算', 'Estimate')} ${estimateText(est)}${onDay(h.estimate_date)}` : '';
     const guess = !!est && h.estimate_date === h.date;
@@ -282,14 +290,14 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
       tag: short(kind),
       summary: [formatDate(h.date, today), score].filter(Boolean).join(' · '),
       extra: problems ? t(`最近 ${h.checked} 次检查里有 ${problems} 次黄/红牌`, `${problems} of the last ${h.checked} inspections were yellow or red`) : '',
-      warning: p.id ? '' : serverText(h.note ?? ''), // 编号是用户选的，不用每家都再说一遍
+      warning: p.id ? '' : serverText(h.note ?? ''), // IDs are user-selected, no need to repeat for each restaurant
       ...(events && asEvent(h.events ?? [], kind, h.date, today)),
     });
   }
   return out;
 }
 
-/** 同一商场的店坐标常常一样，稍微错开才点得到 */
+/** Offset coincident markers so each restaurant in a mall can be selected. */
 export function spread(places: Place[]): { place: Place; lng: number; lat: number }[] {
   const seen = new Map<string, number>();
   return places.flatMap((place) => {

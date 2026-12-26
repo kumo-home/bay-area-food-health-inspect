@@ -2,6 +2,8 @@
 
 让 Claude、Cursor 等支持 MCP 的 AI 应用查湾区餐厅的官方卫生检查记录。支持 **Santa Clara、Alameda（不含 Berkeley 市）、San Francisco、San Mateo、Marin、Contra Costa** 六个县，在本机运行，不需要 API Key。
 
+查西雅图地区请装[西雅图 MCP](../seattle-food-health-inspect-mcp/README.md)。两个 MCP 互相独立，可以只装一个，也可以都装。
+
 ## 能做什么
 
 接入后直接提问，AI 会自己选用下面的[工具](#工具)：
@@ -36,7 +38,7 @@ AI 应用在本机启动这个服务并调用工具，服务再去查各县的�
   <img alt="MCP 工作流图：检查参数，确定县，查缓存或官网，返回结构化结果" src="assets/workflow-light.svg">
 </picture>
 
-查询逻辑和 skill 共用同一份核心代码 `bayarea_health`，位于 `../skills/restaurant-health-inspection/scripts/bayarea_health/`。本项目不依赖上级目录的 Timeline、Places 缓存、`.env` 或 Google API Key。
+查询逻辑和 skill 共用同一份核心代码 `bayarea_health`，位于 `../skills/restaurant-health-inspection/scripts/bayarea_health/`。和西雅图 MCP 相同的部分（参数检查、输出格式、缓存设置、命令行）在 `../mcp-common/`。本项目不依赖上级目录的 Timeline、Places 缓存、`.env` 或 Google API Key。
 
 ## 安装
 
@@ -59,7 +61,7 @@ uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 h
 
 MCP 和 CLI 用 `truststore` 按操作系统的证书库验证 HTTPS，避免 uv 自带的 Python 在 macOS 上验证部分县网站时报 `CERTIFICATE_VERIFY_FAILED`。
 
-`uv sync` 以可编辑方式安装：共享核心通过 `dev-mode-dirs` 直接从 skill 目录加载，改核心代码不需要重装。打 wheel（`uv build`）时 `hatch_build.py` 会把核心复制进包里，所以 wheel 可以单独分发。上面的 ID 仅示范格式。
+`uv sync` 以可编辑方式安装：共享核心和 `mcp-common` 通过 `dev-mode-dirs` 直接从原目录加载，改了不需要重装。打 wheel（`uv build`）时 `hatch_build.py` 会把两者复制进包里，所以 wheel 可以单独分发。上面的 ID 仅示范格式。
 
 ## 接入 AI 应用
 
@@ -109,6 +111,8 @@ claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD
 
 > 0.1 → 0.2 的变化：`search_restaurants` 返回 `candidates`（原 `restaurants`），门店字段改为 `official_id` / `county`（原 `official_business_id` / `jurisdiction`），检查日期为 `date`（原 `inspection_date`），未支持地区状态为 `unsupported_county`（原 `unsupported_jurisdiction`）。
 
+> 0.2 → 0.3 的变化：内部拆出和西雅图 MCP 共用的代码，工具和查询范围不变。问到西雅图地区时，会提示改用西雅图 MCP。
+
 ## 如何解释结果
 
 - `pass` = 绿牌，`conditional_pass` = 黄牌，`closure` = 红牌/关停，`unknown` 保留原代码。这些都是**该次检查**的结果。
@@ -141,11 +145,11 @@ claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD
 
 ```bash
 uv run --locked pytest                     # MCP：服务层、缓存、真实 stdio 传输（离线）
-uv run --locked ruff check . && uv run --locked ruff format --check .
+uv run --locked ruff check . ../mcp-common && uv run --locked ruff format --check . ../mcp-common
 python3 -m unittest discover -s ../skills/restaurant-health-inspection/tests
 ```
 
-改了 `bayarea_health` 要两边测试都跑。README 里的图由 [docs/diagrams/build.py](../docs/diagrams/build.py) 生成，要改图就改这个脚本再运行。默认测试全部离线，使用合成数据。
+改了 `bayarea_health` 要跑 skill 和两个 MCP 的测试，改了 `mcp-common` 要跑两个 MCP 的测试。README 里的图由 [docs/diagrams/build.py](../docs/diagrams/build.py) 生成，要改图就改这个脚本再运行。默认测试全部离线，使用合成数据。
 
 联网验证（只读访问六个县的官方公开数据，每县查一次 Starbucks）：
 

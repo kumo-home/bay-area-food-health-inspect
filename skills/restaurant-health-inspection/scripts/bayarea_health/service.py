@@ -2,7 +2,7 @@
 
 Both front ends call only this module:
   - the skill's CLI (scripts/health_lookup.py) prints these dicts as JSON;
-  - the MCP server (bay-area-food-health-inspect-mcp) returns them as tool results.
+  - the MCP servers (one per region, over mcp-common) return them as tool results.
 
 Every function returns a dict with at least `status`, `sources` and `warnings`
 (see common.response). Bad user input becomes status="invalid_argument", never an exception.
@@ -17,108 +17,36 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import match
-from .adapters import UNSUPPORTED, UNSUPPORTED_CITIES, load_all
+from .adapters import UNSUPPORTED
 from .common import Settings, clean_text, response, today_local
-
-ADAPTERS = load_all()
+from .routing import (
+    ADAPTERS, EVERY, RECENT_COUNTIES, RECENT_IN, REGIONS, city_key, counties,
+    location, route_city, split_address, state_of,
+)
 
 LIMIT_MAX = 50
 HISTORY_MAX = 20
 FACILITIES_MAX = 20
-RECENT_COUNTIES = ["santa_clara", "san_francisco", "san_mateo", "marin", "alameda"]
 RECENT_MAX_DAYS = 93
 SEEN_KEEP_DAYS = 180
 POOL = 1000  # rows asked per county before the local comparison; a mall address alone has 150+
 ELSEWHERE_MAX = 3  # same-name branches offered next to the facilities at the given address
-CITY_ALIASES = {
-    "S SAN FRANCISCO": "SOUTH SAN FRANCISCO", "SO SAN FRANCISCO": "SOUTH SAN FRANCISCO",
-    "SOUTH SF": "SOUTH SAN FRANCISCO", "SSF": "SOUTH SAN FRANCISCO", "MT VIEW": "MOUNTAIN VIEW",
-    "MTN VIEW": "MOUNTAIN VIEW", "REDWOOD SHORES": "REDWOOD CITY", "E PALO ALTO": "EAST PALO ALTO",
-}
-
-
-# ---------- routing ----------
-
-
-def counties() -> dict:
-    return response(
-        "ok",
-        supported={c: a.display_name for c, a in ADAPTERS.items()},
-        planned_or_web_only=UNSUPPORTED,
-    )
-
-
-def city_key(city: str) -> str:
-    """'San José, CA 95112' -> 'SAN JOSE'."""
-    key = re.sub(r"(?<=\w)\s+(?:CA|CALIFORNIA)?\s*(?:\d{5}(?: \d{4})?)?\s*(?:USA)?$", "", match.fold(city))
-    return CITY_ALIASES.get(key, key)
-
-
-def split_address(address: str | None) -> tuple[str | None, str | None]:
-    """(street, city) of a pasted full address: '112 S B St, San Mateo, CA 94401'. The city is
-    None unless it is a known Bay Area city after a comma, so a street called Fremont is safe."""
-    if not address:
-        return None, None
-    street = match.street_part(address)
-    after = [p.strip() for p in address.split(",")]
-    after = after[after.index(street) + 1:] if street in after else []
-    for part in after:
-        if route_city(part)["status"] in ("ok", "unsupported_county"):
-            return address, city_key(part)
-    return address, None
-
-
-def route_city(city: str | None) -> dict:
-    if not city:
-        return response("invalid_argument", message="Give --city.")
-    key = city_key(city)
-    for county, adapter in ADAPTERS.items():
-        if key in adapter.cities:
-            return response("ok", city=city, county=county, supported=True)
-    for county, cities in UNSUPPORTED_CITIES.items():
-        if key in cities:
-            return response(
-                "unsupported_county",
-                city=city,
-                county=county,
-                supported=False,
-                where_to_look=UNSUPPORTED.get(county),
-            )
-    return response(
-        "unknown_city",
-        city=city,
-        message="City not in the routing table; check references/counties.md or ask the user.",
-    )
 
 
 def make(county: str | None, instances: dict | None = None):
     """An adapter instance for `county`, or None if the county is not supported."""
-    if not county or county not in ADAPTERS:
+    if not county or county not in EVERY:
         return None
-    return (instances or {}).get(county) or ADAPTERS[county]()
+    return (instances or {}).get(county) or EVERY[county]()
 
 
 def adapter_for_id(restaurant_id: str, instances: dict | None = None):
     """(adapter, official_id) for a namespaced id such as scc:PR0300002, or (None, '')."""
     prefix, _, official_id = (restaurant_id or "").partition(":")
-    for county, cls in ADAPTERS.items():
+    for county, cls in EVERY.items():
         if cls.id_prefix == prefix and official_id:
             return make(county, instances), official_id
     return None, ""
-
-
-def _resolve_county(county: str | None, city: str | None) -> tuple[str | None, dict | None]:
-    """County from an explicit value or from the city. Returns (county, error_response)."""
-    if county:
-        if county not in ADAPTERS:
-            return None, response("unsupported_county", county=county, where_to_look=UNSUPPORTED.get(county))
-        return county, None
-    if not city:
-        return None, response("invalid_argument", message="Give --county or --city.")
-    routed = route_city(city)
-    if routed["status"] != "ok":
-        return None, routed
-    return routed["county"], None
 
 
 # ---------- links ----------
@@ -149,14 +77,24 @@ def source_links(detail: dict) -> list[dict]:
 
 
 def search(name: str | None, city: str | None = None, address: str | None = None,
-           county: str | None = None, limit: int = 10, instances: dict | None = None) -> dict:
+           county: str | None = None, limit: int = 10, instances: dict | None = None,
+           region: str | None = None) -> dict:
     """One literal query: every name word must occur in the registered name. The building block
     for callers with their own matching (webapp). The skill and the MCP use `find`."""
     if county == "all":
+        if region and region != "bay_area":
+            return response("invalid_argument", message="Use find for regional searches.")
         return search_all(name, address, limit, instances)
-    county, err = _resolve_county(county, city)
+    route, err = location(city, address, county)
     if err:
         return err
+    if route:
+        county = county or route["county"]
+        city = city_key(route["city"]).title()
+    if not county:
+        return response("invalid_argument", message="Give --county or --city.")
+    if county not in EVERY or (region and county not in REGIONS[region]):
+        return response("unsupported_county", county=county, where_to_look=UNSUPPORTED.get(county))
     if not 1 <= limit <= LIMIT_MAX:
         return response("invalid_argument", message=f"--limit must be 1-{LIMIT_MAX}.")
     try:
@@ -202,8 +140,11 @@ def search_all(name: str | None, address: str | None = None, limit: int = 10,
                     sources=sources, warnings=warnings)
 
 
-def health(restaurant_id: str, history: int = 5, instances: dict | None = None) -> dict:
+def health(restaurant_id: str, history: int = 5, instances: dict | None = None,
+           region: str | None = None) -> dict:
     """Inspection history for one namespaced restaurant_id, with citable source_links."""
+    if region and (restaurant_id or "").partition(":")[0] not in {EVERY[c].id_prefix for c in REGIONS[region]}:
+        return response("invalid_argument", message="Use a restaurant_id from this region.")
     adapter, official_id = adapter_for_id(restaurant_id, instances)
     if adapter is None:
         return response("invalid_argument", message="Use a restaurant_id from `search`, e.g. scc:PR0300002.")
@@ -212,7 +153,7 @@ def health(restaurant_id: str, history: int = 5, instances: dict | None = None) 
     out = adapter.health(official_id, history)
     if out.get("status") in ("ok", "partial"):
         out["source_links"] = source_links(out)
-        out["latest"] = newest(out.get("inspections") or [])
+        out["latest"] = newest(out.get("inspections") or [], _visit_result(out))
     return out
 
 
@@ -238,7 +179,8 @@ class _Finder:
     def __init__(self, adapter, county: str, name: str | None, city: str | None, address: str | None) -> None:
         self.adapter, self.county = adapter, county
         self.name, self.city, self.address = name, city, address
-        self.typed = match.street(address) if address else None
+        self.quadrants = getattr(adapter, "quadrants", False)
+        self.typed = match.street(address, self.quadrants) if address else None
         self.readable = bool(match.words(name or ""))  # a Chinese-only name can't be compared
         self.sources: list = []
         self.warnings: list = []
@@ -251,7 +193,7 @@ class _Finder:
         out = self.adapter.search(name, city, address, POOL)
         self.sources += out.get("sources", [])
         # Advice about the raw rows ("some are closed") is redone in `advice` for the ones we keep.
-        self.warnings += [w for w in out.get("warnings", []) if "cache" in w.lower() and w not in self.warnings]
+        self.warnings += [w for w in out.get("warnings", []) if (out.get("has_more") or "cache" in w.lower()) and w not in self.warnings]
         if out["status"] == "source_unavailable":
             raise _Down(out)
         if out["status"] == "invalid_argument":
@@ -264,13 +206,14 @@ class _Finder:
         score = None
         if self.readable:
             score = max(match.name_score(self.name, n, self.city or "")
-                        for n in [cand.get("name") or "", *(cand.get("other_names") or [])])
+                        for n in [cand.get("name") or "", *(cand.get("other_names") or []),
+                                 cand.get("also_listed_as") or ""])
         place = "not_given"
         if self.typed:
-            there = match.street(cand.get("address") or "")
+            there = match.street(cand.get("address") or "", self.quadrants)
             place = ("same" if there and match.same_street(self.typed, there) else
                      "similar" if there and match.short_number(self.typed, there) else "different")
-        mine, theirs = match.unit(self.address or ""), match.unit(cand.get("address") or "")
+        mine, theirs = (match.unit(a or "", self.quadrants) for a in (self.address, cand.get("address")))
         town = city_key(cand.get("city") or "")
         return {**cand, "match": {
             "name": "not_given" if score is None else "same" if score >= match.SAME
@@ -417,32 +360,41 @@ def _none(name: str | None) -> str:
     return MESSAGES["chinese" if name and not match.words(name) else "none"]
 
 
-def _question(name, city, address, county) -> tuple[dict | None, dict]:
+def _question(name, city, address, county, region: str | None = None) -> tuple[dict | None, dict]:
     """Clean the arguments and work out the county. Returns (error_response, question)."""
     name, city, address = clean_text(name, "name"), clean_text(city, "city"), clean_text(address, "address")
     notes = []
-    address, inside = split_address(address)
-    if not city and inside:
-        city = inside
+    home = REGIONS[region or "bay_area"]
+    allowed = home if region else EVERY
+    route, error = location(city, address, county)
+    if error:
+        return error, {}
+    if route:
+        city = route["city"]
     if not name and not address:
         return response("invalid_argument", message="Give a name, an address, or both."), {}
     if county and county != "all":
-        if county not in ADAPTERS:
+        if county not in allowed:
             return response("unsupported_county", county=county, where_to_look=UNSUPPORTED.get(county)), {}
-    elif city:
-        routed = route_city(city)
-        if routed["status"] != "ok":
-            return routed, {}
+        targets = [county]
+    elif route:
+        targets = [c for c in route["counties"] if c in allowed]
+        if not targets:
+            return response("unsupported_county", city=city, county=route["county"]), {}
         if county == "all":
-            notes.append(f"Searched only the county of {city}. Leave the city out to search every county.")
-        county = routed["county"]
+            notes.append(f"Searched only the counties covering {city}. Leave the city out to search every county.")
+        county = targets[0]
     else:
+        targets = list(home)
         county = "all"
+        if not region:
+            notes.append("Searched the Bay Area counties only. For the Seattle area give the city, "
+                         "or a county: king, snohomish, pierce, kitsap.")
         if not name:
             return response("invalid_argument", message="An address-only search needs a city or county."), {}
     if city:
         city = city_key(city).title()
-    return None, {"name": name, "city": city, "address": address, "county": county, "notes": notes}
+    return None, {"name": name, "city": city, "address": address, "county": county, "counties": targets, "notes": notes}
 
 
 def _each(finders: list[_Finder], step) -> dict:
@@ -460,12 +412,11 @@ def _each(finders: list[_Finder], step) -> dict:
 
 def _resolve(q: dict, instances: dict | None) -> tuple[list[_Finder], dict]:
     """Finders with their results, and {county: message} for the counties that failed."""
-    counties_ = list(ADAPTERS) if q["county"] == "all" else [q["county"]]
-    finders = [_Finder(make(c, instances), c, q["name"], q["city"], q["address"]) for c in counties_]
+    finders = [_Finder(make(c, instances), c, q["name"], q["city"], q["address"]) for c in q["counties"]]
     if q["address"] and not finders[0].typed:
         finders[0].warnings.append("The address has no house number, so only the name was searched."
                                    if q["name"] else "An address search needs a house number.")
-    if len(finders) == 1:
+    if q["county"] != "all":  # two for a town that crosses a county line
         return finders, _each(finders, _Finder.run)
     # Every county: one precise question each; the broader ones only if nobody has it.
     failed = _each(finders, lambda f: f.at_address(False) if f.typed else f.by_name(False))
@@ -487,8 +438,14 @@ def _merged(finders: list[_Finder]) -> tuple[str, list[_Finder]]:
     return "none", []
 
 
+def _result_county(requested: str, chosen: list[_Finder]) -> str:
+    if requested != "all" and len(chosen) == 1:
+        return chosen[0].county
+    return requested
+
+
 def find(name: str | None, city: str | None = None, address: str | None = None, county: str | None = None,
-         limit: int = 10, instances: dict | None = None) -> dict:
+         limit: int = 10, instances: dict | None = None, region: str | None = None) -> dict:
     """Candidates for the restaurant the user means, best first, each with `match`.
 
     status: ok = one facility agrees with everything given; ambiguous = several do, or none does
@@ -496,7 +453,7 @@ def find(name: str | None, city: str | None = None, address: str | None = None, 
     if not 1 <= limit <= LIMIT_MAX:
         return response("invalid_argument", message=f"limit must be 1-{LIMIT_MAX}.")
     try:
-        err, q = _question(name, city, address, county)
+        err, q = _question(name, city, address, county, region)
         if err:
             return err
         finders, failed = _resolve(q, instances)
@@ -508,21 +465,28 @@ def find(name: str | None, city: str | None = None, address: str | None = None, 
     if len(chosen) > 1:
         found.sort(key=_Finder.rank)
     out = {
-        "county": q["county"], "match_level": level, "candidates": found[:limit],
-        "has_more": len(found) > limit or any(f.truncated for f in chosen if f.level != "confirmed"),
+        "county": _result_county(q["county"], chosen), "match_level": level, "candidates": found[:limit],
+        "has_more": len(found) > limit or any(f.truncated for f in finders if f.level != "confirmed"),
         "sources": [s for f in finders for s in f.sources],
         "warnings": q["notes"] + list(dict.fromkeys(w for f in finders for w in f.warnings)),
     }
-    if q["county"] == "all":
-        out["counties"] = {f.county: {"status": "source_unavailable", "message": failed[f.county], "count": 0}
-                           if f.county in failed else
-                           {"status": "ok" if f in chosen else "not_found", "count": len(f.hits) if f in chosen else 0}
-                           for f in finders}
+    if len(finders) > 1:
+        out["counties"] = {}
+        for f in finders:
+            if f.county in failed:
+                item = {"status": "source_unavailable", "message": failed[f.county], "count": 0}
+            elif f in chosen:
+                item = {"status": "ok", "count": len(f.hits)}
+            else:
+                item = {"status": "partial" if f.truncated else "not_found", "count": 0}
+            out["counties"][f.county] = item
     if failed:
         out["warnings"].append(f"Could not reach: {', '.join(failed)}; matches there may be missing.")
         if len(failed) == len(finders) or (not found and len(finders) == 1):
             return response("source_unavailable", **{**out, "message": next(iter(failed.values()))})
     if not found:
+        if failed or out["has_more"]:
+            return response("partial", message="Search incomplete. Narrow the address or name and retry.", **out)
         return response("not_found", **{**out, "message": _none(q["name"])})
     out["warnings"] += advice(out["candidates"])
     kind = "candidates" if level == "candidates" else "one" if len(found) == 1 else "many"
@@ -532,14 +496,18 @@ def find(name: str | None, city: str | None = None, address: str | None = None, 
 # ---------- lookup: find, then history ----------
 
 
-def newest(inspections: list[dict]) -> dict:
+def newest(inspections: list[dict], has_visit_result: bool = True) -> dict:
     """The latest visit, the latest with a placard and the latest with a score can be three
-    different days (a follow-up has no score), so each carries its own date."""
+    different days (a follow-up has no score), so each carries its own date. A county that reports
+    closures but no pass has no "latest placard": an old closure would look current."""
     def first(test):
         i = next((i for i in inspections if test(i)), None)
-        return i and {"date": i.get("date"), "result": i.get("result"), "score": i.get("score"), "type": i.get("type")}
+        return i and {"date": i.get("date"), "result": i.get("result"), "score": i.get("score"), "type": i.get("type"),
+                      **{k: i[k] for k in ("penalty_points", "red_points", "program") if i.get(k) is not None}}
 
     out = {"inspection": first(lambda i: True), "placard": first(lambda i: i.get("result") not in (None, "unknown"))}
+    if not has_visit_result:
+        del out["placard"]
     for entry in out.values():
         same_day = {i.get("result") for i in inspections if entry and i.get("date") == entry["date"]} - {None, "unknown"}
         if len(same_day) > 1:  # no time of day: any single "latest result" would be a guess
@@ -549,10 +517,17 @@ def newest(inspections: list[dict]) -> dict:
     return out
 
 
+def _visit_result(detail: dict) -> bool:
+    return (detail.get("capabilities") or {}).get("has_visit_result", True)
+
+
 def _histories(finder: _Finder, max_facilities: int, history: int) -> tuple[list[dict], list, list]:
     facilities, sources, warnings = [], [], []
-    for cand in finder.hits[:max_facilities]:
-        detail = finder.adapter.health(cand["restaurant_id"].split(":", 1)[1], history)
+    hits = finder.hits[:max_facilities]
+    # One at a time, unless the county's pages are so slow that a chain would time out.
+    with ThreadPoolExecutor(getattr(finder.adapter, "health_workers", 1)) as pool:
+        details = list(pool.map(lambda c: finder.adapter.health(c["restaurant_id"].split(":", 1)[1], history), hits))
+    for cand, detail in zip(hits, details):
         sources += detail.get("sources", [])
         warnings += [w for w in detail.get("warnings", []) if w not in warnings]
         detail = {k: v for k, v in detail.items() if k not in ("sources", "warnings")}
@@ -562,7 +537,7 @@ def _histories(finder: _Finder, max_facilities: int, history: int) -> tuple[list
         detail["restaurant"] = {**cand, **{k: v for k, v in rest.items() if v is not None}} if isinstance(rest, dict) else cand
         detail["source_links"] = source_links(detail)
         if detail.get("inspections"):
-            detail["latest"] = newest(detail["inspections"])
+            detail["latest"] = newest(detail["inspections"], _visit_result(detail))
         facilities.append(detail)
     return facilities, sources, warnings
 
@@ -586,11 +561,15 @@ def _lookup(finders: list[_Finder], failed: dict, max_facilities: int, history: 
                         has_more_facilities=len(f.hits) > max_facilities or (f.truncated and level != "confirmed"))
         elif f in chosen:
             info.update(status="ambiguous", candidate_count=len(f.hits))
+        if f.truncated and f.level != "confirmed":
+            info["has_more_facilities"] = True
+            if info["status"] == "not_found":
+                info["status"] = "partial"
         per_county[f.county] = info
-    out = {"county": county, "match_level": level, "facility_count": len(facilities), "facilities": facilities,
+    out = {"county": _result_county(county, chosen), "match_level": level, "facility_count": len(facilities), "facilities": facilities,
            "has_more_facilities": any(i["has_more_facilities"] for i in per_county.values()),
            "sources": sources, "warnings": warnings}
-    if county == "all":
+    if len(finders) > 1:
         out["counties"] = per_county
     if failed:
         warnings.append(f"Could not reach: {', '.join(failed)}; branches there may be missing.")
@@ -604,7 +583,9 @@ def _lookup(finders: list[_Finder], failed: dict, max_facilities: int, history: 
         return response("ambiguous", candidates=found[:10], message="No history was fetched. " + MESSAGES["candidates"], **out)
     if failed and (len(finders) == 1 or len(failed) == len(finders)):
         return response("source_unavailable", message=next(iter(failed.values())), **out)
-    return response("partial" if failed else "not_found", message=_none(finders[0].name), **out)
+    if failed or out["has_more_facilities"]:
+        return response("partial", message="Search incomplete. Narrow the address or name and retry.", **out)
+    return response("not_found", message=_none(finders[0].name), **out)
 
 
 def lookup(adapter, name, city, address, max_facilities: int, history: int) -> dict:
@@ -623,12 +604,12 @@ def lookup_all(name: str, max_facilities: int, history: int, adapters: dict | No
 
 def lookup_place(name: str | None, city: str | None = None, address: str | None = None,
                  county: str | None = None, max_facilities: int | None = None,
-                 history: int | None = None, instances: dict | None = None) -> dict:
+                 history: int | None = None, instances: dict | None = None, region: str | None = None) -> dict:
     """The default one-call path: work out the county (from the city, or the city inside a full
     address), find the restaurant and return its history. With neither, every county is searched.
     When nothing agrees with everything given, `candidates` is returned without histories."""
     try:
-        err, q = _question(name, city, address, county)
+        err, q = _question(name, city, address, county, region)
         if err:
             return err
         everywhere = q["county"] == "all"
@@ -645,7 +626,7 @@ def lookup_place(name: str | None, city: str | None = None, address: str | None 
 
 
 def report(restaurant_id: str, day: str | None = None, instances: dict | None = None) -> dict:
-    """Download the official inspection PDF where the county has one (Santa Clara)."""
+    """Download the official inspection PDF where the county has one (Santa Clara, Contra Costa, Pierce)."""
     adapter, official_id = adapter_for_id(restaurant_id, instances)
     if adapter is None:
         return response("invalid_argument", message="Use a restaurant_id from `lookup`/`search`.")
@@ -663,17 +644,18 @@ def report(restaurant_id: str, day: str | None = None, instances: dict | None = 
         message="This county's official reports can't be fetched by the script. "
         "San Francisco: open portal_search_url in a browser (View Original Inspection PDF). "
         "Alameda: online reports are paused; phone 510-567-6700. "
+        "King, Snohomish and Kitsap: `health` already returns everything the county publishes as text. "
         "San Mateo: `health` already returns the full inspector text and readings; "
         "link facility_url.",
         **extra,
     )
 
 
-def coverage(county: str | None = "santa_clara", instances: dict | None = None) -> dict:
+def coverage(county: str | None = "santa_clara", instances: dict | None = None, region: str | None = None) -> dict:
     """Feed date and date range of one county, or of every county with county="all"."""
     if county == "all":
         per, sources, warnings = {}, [], []
-        for c in ADAPTERS:
+        for c in REGIONS[region] if region else EVERY:
             out = make(c, instances).coverage()
             sources += out.pop("sources", [])
             warnings += [w for w in out.pop("warnings", []) if w not in warnings]
@@ -683,7 +665,7 @@ def coverage(county: str | None = "santa_clara", instances: dict | None = None) 
             v.get("status") in ("ok", "partial") for v in per.values()) else "source_unavailable")
         return response(status, counties=per, planned_or_web_only=UNSUPPORTED,
                         sources=sources, warnings=warnings)
-    adapter = make(county, instances)
+    adapter = None if region and county not in REGIONS[region] else make(county, instances)
     return adapter.coverage() if adapter else response("unsupported_county", county=county)
 
 
@@ -700,11 +682,12 @@ def recent(counties: list[str], since: str, until: str, city: str | None, proble
     already returned by an earlier new_only run (remembered in a small local file) are dropped."""
     items, sources, warnings, per_county = [], [], [], {}
     for county in counties:
-        cls = ADAPTERS.get(county)
+        cls = EVERY.get(county)
         if cls is None or not hasattr(cls, "recent"):
             per_county[county] = {"status": "not_supported",
-                                  "message": "This county can't be listed by date (Contra Costa: on-demand single "
-                                  "lookups only)." if county == "contra_costa" else "Unknown county."}
+                                  "message": "Unknown county." if county not in EVERY else
+                       "This county can't be listed by date" + (" (Contra Costa: on-demand single lookups only)."
+                                                                if county == "contra_costa" else "; look up one place at a time.")}
             continue
         adapter = (instances or {}).get(county) or cls()
         out = adapter.recent(since, until, city, problems_only)
@@ -744,6 +727,8 @@ def recent(counties: list[str], since: str, until: str, city: str | None, proble
             warnings.append("Could not save the list of reported inspections; the next run may repeat them.")
     ok = [c for c in per_county.values() if c["status"] == "ok"]
     status = "ok" if len(ok) == len(per_county) else ("partial" if ok else "source_unavailable")
+    if per_county and all(v["status"] == "not_supported" for v in per_county.values()):
+        status = "not_supported"
     return response(status, since=since, until=until, city=city, problems_only=problems_only,
                     counties=per_county, item_count=len(items), already_reported=already if new_only else None,
                     items=items, sources=sources, warnings=warnings)
@@ -751,7 +736,7 @@ def recent(counties: list[str], since: str, until: str, city: str | None, proble
 
 def recent_window(county: str | None = None, city: str | None = None, days: int = 7,
                   since: str | None = None, until: str | None = None, all_results: bool = False,
-                  new_only: bool = False, instances: dict | None = None) -> dict:
+                  new_only: bool = False, instances: dict | None = None, region: str | None = None) -> dict:
     """`recent` with argument checking: a 1-93 day window, counties from a comma list,
     'all', or the city's county."""
     try:
@@ -761,14 +746,31 @@ def recent_window(county: str | None = None, city: str | None = None, days: int 
         return response("invalid_argument", message="Dates must be YYYY-MM-DD.")
     if not 0 <= (end - start).days <= RECENT_MAX_DAYS - 1:
         return response("invalid_argument", message=f"The window must be 1-{RECENT_MAX_DAYS} days.")
+    note = None
     if county and county != "all":
-        chosen = [c.strip() for c in county.split(",") if c.strip()]
-    elif city and not county:
+        chosen = list(dict.fromkeys(c.strip() for c in county.split(",") if c.strip()))
+        if not chosen:
+            return response("invalid_argument", message="Give at least one county.")
+        if city:
+            for target in chosen:
+                _, error = location(city, None, target)
+                if error:
+                    return error
+    elif city:
         routed = route_city(city)
         if routed["status"] != "ok":
             return routed
-        chosen = [routed["county"]]
+        chosen = routed["counties"]
     else:
-        chosen = list(RECENT_COUNTIES)
-    return recent(chosen, start.isoformat(), end.isoformat(), city, not all_results, new_only,
-                  instances=instances)
+        chosen = list(RECENT_IN[region or "bay_area"])
+        if region == "seattle":
+            note = "Only King County can be listed by date; Snohomish, Pierce and Kitsap are not included."
+    outside = [c for c in chosen if region and c not in REGIONS[region]]
+    if outside:
+        return response("unsupported_county", county=outside[0], where_to_look=UNSUPPORTED.get(outside[0]))
+    city = city_key(city).title() if city else None
+    out = recent(chosen, start.isoformat(), end.isoformat(), city, not all_results, new_only,
+                 instances=instances)
+    if note:
+        out["warnings"].append(note)
+    return out
