@@ -4,16 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="description" content="查湾区和西雅图餐厅的卫生检查记录：上次查出了什么，后来有没有通过复查。">
+<meta name="description" content="想好吃哪家了？先看看它上次卫生检查查出了什么，复查过没过。湾区和西雅图都能查。">
 <meta name="theme-color" content="#ffffff">
 <title>饭前查 · Bay Area ForkCheck</title>
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" href="assets/kuaile.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Raise v in all three when one changes: a simple local server lets the browser mix old and new files. -->
+<link rel="stylesheet" href="style.css?v=2">
 <script src="theme.js"></script>
 <script defer src="records.js"></script>
-<script defer src="motion.js"></script>
-<script defer src="home.js"></script>
+<script defer src="motion.js?v=2"></script>
+<script defer src="home.js?v=2"></script>
 </head>
 <body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
@@ -74,7 +76,7 @@
   <div class="wrap bar">
     <a class="brand" href="#top"><img src="assets/icon.svg" width="32" height="32" alt="">饭前查<span>ForkCheck</span></a>
     <nav id="nav" aria-label="页面导航">
-      <a href="#shops">检查记录</a><a href="#nearby">近期问题</a><a href="#ask">问 AI</a><a href="#phone">手机上用</a><a href="#install">接入指南</a>
+      <a href="#shops">检查记录</a><a href="#nearby">近期问题</a><a href="#ask">问 AI</a><a href="#phone">手机上用</a><a href="#install">怎么安装</a><a href="#info">FAQ</a>
     </nav>
     <div class="tools">
       <a class="git" title="GitHub 项目" aria-label="GitHub 项目" href="https://github.com/kumo-home/bay-area-food-health-inspect" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-gh"/></svg></a>
@@ -95,8 +97,81 @@
   <section class="hero" aria-labelledby="title">
     <div class="wrap start">
       <div class="intro">
-        <h1 id="title">这家店，<br>卫生怎么样？</h1>
-        <p>查湾区餐厅的卫生检查记录。<br>上次查出了什么，后来有没有通过复查。</p>
+        <div class="headline">
+          <h1 id="title">
+            <span class="leadIn"><span>是</span><span>啊</span><span>，</span><svg class="swoop" aria-hidden="true" viewBox="0 0 104 12"><path d="M2 7Q32 1 96 4Q57 4 26 10" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><br>吃什么啊<span class="questionMark">？</span>
+          </h1>
+          <button type="button" class="seal" aria-label="重播小海豹动画" disabled>
+            <svg viewBox="0 0 820 490" aria-hidden="true" fill="#fff3e1" stroke="#263e3d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" opacity=".09" stroke="none" d="M17 447Q96 433 320 442C563 441 744 444 733 459S58 490 17 447Z"/>
+              <path class="callMarks" fill="currentColor" stroke="none" d="M77 115Q42 92 0 96C-18 98 -16 117 0 115Q40 109 77 115M95 83Q86 44 56 13C42 0 30 18 42 28Q73 51 95 83Z"/>
+              <g class="hindFins">
+                <path d="M662 293C661 200 745 177 732 251C804 193 815 273 757 310Q735 333 709 340Z"/>
+                <path fill="#d0d7cf" stroke="none" d="M681 263Q722 290 752 277L735 295L763 292Q722 319 723 347Z"/>
+                <path fill="none" stroke-width="5.8" d="M732 250Q715 263 708 279M713 229Q701 236 695 251M764 254Q750 259 739 278M773 273L756 288"/>
+              </g>
+              <path d="M83 349C89 224 228 132 390 128C540 124 607 189 675 256Q729 296 735 333C735 434 665 459 533 461Q200 467 106 450Q43 430 58 377Q63 360 83 349Z"/>
+              <path fill="#b5c5c3" stroke="none" d="M223 179C453 62 597 171 671 258Q718 292 733 337Q708 375 667 385Q676 366 665 374Q624 424 570 418Q584 406 570 408Q487 435 400 418Q358 371 304 387L243 262Z"/>
+              <path fill="#d3d9cf" stroke="none" d="M240 181C451 63 603 174 672 261Q723 297 731 338Q699 309 651 262C526 150 394 142 240 200Z"/>
+              <path fill="#7d9598" stroke="none" d="M338 150Q361 133 383 148C378 165 327 175 338 150ZM390 160C411 154 421 174 404 178C382 183 374 166 390 160ZM432 151C423 138 467 141 457 154Q441 158 432 151ZM463 162C498 133 564 202 526 193Q512 194 490 186C454 188 448 175 463 162ZM359 201C364 173 420 191 390 211Q364 228 359 201ZM424 205C465 185 509 230 485 252Q442 249 436 231Q395 221 424 205ZM554 178C566 174 592 193 576 195Q549 189 554 178ZM522 213Q527 197 551 211C574 235 517 223 522 213ZM552 238C567 218 602 237 593 251Q546 254 552 238ZM603 217C625 215 644 254 614 236Q595 224 603 217ZM391 255C404 240 429 263 404 271Q379 270 391 255ZM428 252Q436 242 452 256C465 279 420 272 428 252ZM420 275C439 275 445 301 421 290Q407 282 420 275ZM477 289C503 280 543 323 510 329Q483 331 474 307Q470 295 477 289ZM525 267C551 236 579 313 540 294Q517 283 525 267ZM575 292C593 285 616 321 589 316Q561 307 575 292ZM608 264Q623 257 627 276Q617 287 604 272ZM634 255C648 245 683 280 667 293Q652 300 644 278Q631 269 634 255ZM681 302C687 290 709 304 697 315Q683 315 681 302ZM645 309Q664 293 673 322C679 362 617 328 645 309ZM435 331C434 320 454 328 450 335Q441 342 435 331ZM456 337Q470 322 482 341C494 373 432 354 456 337ZM511 383C535 332 582 388 533 398Q505 399 511 383ZM552 318Q574 309 574 332Q558 346 548 327ZM574 365C589 338 615 355 597 370Q563 382 574 365ZM617 339C634 326 644 352 626 353Q604 349 617 339ZM685 348C691 336 702 344 698 354Q687 362 685 348ZM595 389Q594 382 603 380Q615 383 608 391Q597 397 595 389ZM620 373Q627 363 633 372Q630 384 620 373Z"/>
+              <g class="sealHead">
+                <!-- The plume pivots at its socket, slightly behind the nod. -->
+                <g class="plume">
+                  <path fill="#ef7047" d="M183 100C192 26 272-8 328 58Q368 101 395 68Q391 93 375 103C345 176 282 99 227 106Z"/>
+                  <path fill="#c94e30" stroke="none" d="M245 98Q261 81 297 106Q335 138 365 108C334 158 296 105 245 98Z"/>
+                  <path fill="#263e3d" stroke="none" d="M209 95C219 56 260 32 291 61Q243 40 214 95ZM226 92C266 46 302 114 337 122C295 125 269 56 229 96ZM334 106Q361 110 386 89Q369 118 334 106Z"/>
+                </g>
+                <path fill="#aabfc1" d="M164 116Q163 82 203 87Q240 86 238 114Z"/>
+                <path fill="#263e3d" d="M64 292L45 398Q88 380 127 412L317 336L399 353L338 223Q183 189 64 292Z"/>
+                <path stroke="none" d="M83 345C66 275 110 230 207 208C315 203 349 277 336 349Q316 414 204 425Q91 421 83 345Z"/>
+                <path fill="#eadfca" stroke="none" d="M81 368Q104 410 137 416Q107 419 88 399ZM92 300Q123 248 227 237L176 226L95 252Z"/>
+                <path fill="#92a9ae" d="M62 270C63 338 44 349 28 384Q21 400 36 406C53 370 113 402 91 343Q76 280 126 239ZM279 225C338 240 308 359 361 357Q385 352 401 359C437 354 373 306 360 256Z"/>
+                <path fill="#6b858c" stroke="none" d="M71 286C66 333 99 361 44 373Q70 347 71 286ZM331 241C353 258 333 342 400 344Q345 289 357 264Z"/>
+                <g fill="#ffb681" stroke="none">
+                  <ellipse cx="122" cy="341" rx="22" ry="13" transform="rotate(-23 122 341)"/>
+                  <ellipse cx="296" cy="295" rx="21" ry="13" transform="rotate(-10 296 295)"/>
+                </g>
+                <g fill="#263632" stroke="none">
+                  <g class="sealEye"><circle cx="143" cy="303" r="16"/><circle fill="#fff" cx="139" cy="297" r="4.1"/></g>
+                  <g class="sealEye"><circle cx="261" cy="269" r="16"/><circle fill="#fff" cx="257" cy="263" r="4.1"/></g>
+                  <path d="M192 305Q201 293 220 294C233 295 215 309 217 321Q217 328 210 320C203 313 185 315 192 305Z"/>
+                  <g class="sealMouth">
+                    <path d="M211 345C214 318 244 337 234 354Q216 371 211 345Z"/>
+                    <path fill="#ec7864" d="M216 349C216 333 236 339 232 354Q218 367 216 349Z"/>
+                  </g>
+                </g>
+                <path stroke-width="4" fill="none" d="M182 326Q168 326 152 335M184 333Q165 337 151 355M188 340Q171 354 166 367M243 312Q258 304 272 305M246 318Q260 316 280 321M245 326Q265 330 277 338"/>
+                <!-- Silver helmet and the dumpling badge shared with the tea illustrations. -->
+                <path fill="#acc1c4" d="M52 276C33 177 158 73 276 131Q339 165 351 229Q185 156 52 276Z"/>
+                <path fill="#829ba0" stroke="none" d="M55 267C60 217 109 163 93 216ZM301 188C271 135 329 175 339 207Z"/>
+                <path fill="#adc3c7" d="M55 310C12 253 126 196 176 188C276 164 376 207 359 263C305 202 115 229 55 310Z"/>
+                <path fill="none" stroke="#496264" stroke-width="6" d="M53 294Q91 238 146 225M244 203Q310 205 357 241"/>
+                <circle cx="190" cy="182" r="62" fill="#b9cbcb" stroke-width="7"/>
+                <circle cx="190" cy="182" r="53" fill="#344746" stroke="none"/>
+                <path fill="none" stroke="#9eaca9" stroke-width="7" d="M150 180Q139 159 161 160Q156 143 170 147T184 138M197 139Q201 153 211 147Q222 142 222 158Q241 156 233 176M147 188Q157 183 154 198Q167 193 169 209Q187 204 183 222M198 224Q205 205 216 212Q215 197 227 202Q224 188 234 185"/>
+                <path stroke="none" d="M164 194C157 177 174 172 182 160Q189 152 197 161C214 170 226 180 220 192Q213 202 186 201Q168 201 164 194Z"/>
+                <path fill="none" stroke-width="4" d="M183 171L178 179M191 170L192 179M200 170L206 176"/>
+              </g>
+              <path fill="#e1d8c9" stroke="none" d="M119 423Q143 457 216 454L132 448Z"/>
+              <path d="M81 394C47 388 5 431 40 449Q77 464 118 451C137 444 103 402 81 394ZM311 388C272 392 226 454 260 463C300 479 365 459 364 430" />
+              <path stroke-width="5" stroke="#65685c" fill="none" d="M63 415Q51 423 45 436M82 422Q72 431 68 443M301 415Q285 428 278 448M325 427Q316 436 311 451"/>
+            </svg>
+            <svg class="thought" aria-hidden="true" viewBox="0 0 148 94" fill="#fffaf0" stroke="#344746" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 63C0 61 2 33 18 31C16 15 33 7 46 13C54 1 82 2 87 16C106 11 119 27 114 37C133 49 113 73 98 67C87 81 74 75 63 72Q29 83 22 63Z"/>
+              <circle cx="122" cy="73" r="6"/><circle cx="140" cy="85" r="3" stroke-width="2.4"/>
+              <g class="dumpling">
+                <path fill="#f7cd8b" d="M35 49C35 37 51 38 60 27Q64 24 69 29C78 37 91 38 91 50C91 68 35 68 35 49Z"/>
+                <path stroke="none" d="M38 47Q39 42 53 36L62 29Q81 39 85 44C91 59 30 63 38 47Z"/>
+                <path fill="none" stroke-width="2.6" d="M57 34L53 39M63 32L62 37M68 33L72 36"/>
+                <path fill="#344746" stroke-width="1.4" d="M61 49Q64 53 67 49Q64 57 61 49"/>
+                <circle cx="52" cy="48" r="1.2"/><circle cx="75" cy="48" r="1.2"/>
+                <path stroke="#d58056" d="M44 52L48 51M79 51L82 51"/>
+              </g>
+              <path class="steam" stroke="#bd6743" stroke-width="2.8" fill="none" d="M54 25C49 21 57 20 54 16M64 20C59 16 67 14 64 11M74 25C70 21 78 20 75 16"/>
+            </svg>
+          </button>
+        </div>
+        <p>想好了也先别急着出门，<br>看看那家店上次卫生检查查出了什么。</p>
         <div class="lookup" role="search">
           <form id="search">
             <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" aria-label="在示例中搜索店名或地址" placeholder="搜示例店名或地址" autocomplete="off" id="query" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">
@@ -105,17 +180,20 @@
           </form>
           <div id="suggestions" role="listbox" aria-label="示例门店" hidden></div>
         </div>
-        <div class="examples">试查<button data-find="鼎泰丰">鼎泰丰</button><button data-find="UME Tea">UME Tea</button><button data-find="Marufuku">Marufuku</button></div>
+        <div class="examples">比如<button data-find="鼎泰丰">鼎泰丰</button><button data-find="UME Tea">UME Tea</button><button data-find="Marufuku">Marufuku</button></div>
         <div class="actions">
           <a href="https://food.cloud-kumo-home.com/sf-bay-area/" class="primary" target="_blank" rel="noopener">打开湾区地图<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
           <a href="https://food.cloud-kumo-home.com/seattle/" class="link second" target="_blank" rel="noopener">西雅图地图<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-          <span>免注册，浏览器直接用</span>
+          <span>不用注册，点开就能查</span>
         </div>
       </div>
     </div>
     <div class="heroMap">
       <div class="map" id="heroMap" aria-label="南湾门店示例，可选择标记并缩放" role="group"></div>
-      <span class="scope">南湾示例 · 2026 年 12 月快照</span>
+      <div id="heroView" class="switch" role="group" aria-label="切换全页示例的视图">
+        <button data-mode="score" aria-pressed="true">评分</button><button data-mode="event" aria-pressed="false">事件</button>
+      </div>
+      <span class="scope">南湾示例 · 2026 年 12 月存的</span>
     </div>
   </section>
   <section class="wrap story split" id="shops" data-comic="score" aria-labelledby="storyTitle">
@@ -133,17 +211,17 @@
   <section id="nearby" class="wrap recent" aria-labelledby="events-title">
     <div class="wideIntro">
       <div>
-        <h2 id="events-title">附近哪几家被查出了问题？</h2>
-        <p>Santa Clara 县，2026 年 12 月 20 日至 26 日。黄牌是有条件通过，红牌表示当次被要求停业。</p>
+        <h2 id="events-title">圣诞那周，哪几家翻车了？</h2>
+        <p>Santa Clara 县 2026 年 12 月 20 日到 26 日的记录。黄牌是有条件通过，红牌是当场要求停业。</p>
       </div>
-      <a href="https://food.cloud-kumo-home.com/sf-bay-area/" class="link" target="_blank" rel="noopener">查看完整地图<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
+      <a href="https://food.cloud-kumo-home.com/sf-bay-area/" class="link" target="_blank" rel="noopener">去地图上看全部<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
     </div>
     <div class="viewer">
       <div class="browserList">
         <div class="listHead">
           <div class="controlRow">
             <div id="view" class="switch" role="group" aria-label="切换地图视图">
-              <button data-view="score" aria-pressed="false">评分</button><button data-view="event" aria-pressed="true">事件</button>
+              <button data-mode="score" aria-pressed="true">评分</button><button data-mode="event" aria-pressed="false">事件</button>
             </div>
             <button id="filterOpen" aria-label="筛选检查记录" aria-expanded="false" aria-controls="filters"><svg class="ico" aria-hidden="true"><use href="#i-adjust"/></svg>筛选</button>
           </div>
@@ -165,12 +243,12 @@
       </div>
       <div class="map" id="eventMap" role="group" aria-label="选择附近的检查记录"></div>
     </div>
-    <div class="explanation"><span id="legend"></span><span>缺少后续记录时，无法判断现在是否营业。</span></div>
+    <div class="explanation"><span id="legend"></span><span>没查到复查记录的店，今天开没开门得问店里。</span></div>
   </section>
   <section class="wrap split aiDemo" id="ask" aria-labelledby="chatTitle">
     <div class="copyBlock">
-      <h2 id="chatTitle">让助手替你查</h2>
-      <p>收藏夹里记了一堆店，今晚挑哪家？让助手按分店地址核对检查记录，看看上次查到什么，后来有没有通过复查。</p>
+      <h2 id="chatTitle">懒得翻？让 AI 帮你查</h2>
+      <p>收藏夹里攒了一堆店，还是不知道今晚吃哪家？丢给它，它会一家家翻检查报告，告诉你上次查出了什么、复查过没过。</p>
       <div class="scenes" role="group" aria-label="选择模拟对话">
         <button data-scene="0" aria-pressed="true">收藏夹<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
         <button data-scene="1" aria-pressed="false">查单店<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
@@ -178,18 +256,18 @@
         <button data-scene="3" aria-pressed="false">红牌<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
         <button data-scene="4" aria-pressed="false">西雅图<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
       </div>
-      <a class="link" href="#install">如何接入助手<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></a>
+      <a class="link" href="#install">怎么装<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></a>
     </div>
     <div class="thread">
       <div class="controlRow"><span>模拟对话</span><button hidden id="holdChat">暂停</button><button id="replay"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>重播</button></div>
       <span id="chatStatus" class="srOnly" role="status"></span><div id="conversation"></div>
-      <small>连接过程和收藏均为模拟。本页不读取账号。检查记录截至 2026 年 12 月 26 日。</small>
+      <small>对话和收藏是演的，不会读你的账号。检查记录是真的，查到 2026 年 12 月 26 日。</small>
     </div>
   </section>
   <section class="wrap split mobileGuide" id="phone" aria-labelledby="phone-title">
     <div class="copyBlock">
-      <h2 id="phone-title">把地图留在主屏幕</h2>
-      <p>出门前，点一下主屏幕上的绿色放大镜就能查。</p>
+      <h2 id="phone-title">放到手机桌面上</h2>
+      <p>都走到店门口了也来得及，点一下绿色放大镜就能查。</p>
       <div class="phoneControls">
         <div class="switch" id="mapArea" role="group" aria-label="选择手机地图地区">
           <button aria-pressed="true" data-area="bay">湾区</button><button aria-pressed="false" data-area="seattle">西雅图</button>
@@ -203,7 +281,7 @@
       <div id="guideSteps" hidden role="group" aria-label="添加到主屏幕的步骤"></div>
       <div class="phoneLink">
         <a class="qr" href="https://food.cloud-kumo-home.com/sf-bay-area/" target="_blank" rel="noopener"><img src="assets/qr.svg" width="96" height="96" alt="湾区地图二维码"></a>
-        <div><a class="link" href="https://food.cloud-kumo-home.com/sf-bay-area/" target="_blank" rel="noopener">打开湾区地图<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a><span>扫码直达正式地图</span></div>
+        <div><a class="link" href="https://food.cloud-kumo-home.com/sf-bay-area/" target="_blank" rel="noopener">打开湾区地图<svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a><span>拿手机扫一下也行</span></div>
       </div>
       <div id="cityPreview" hidden>
        <strong>西雅图地图 · 尚未上线</strong>
@@ -248,7 +326,7 @@
   <section class="guide" id="install" aria-labelledby="install-title">
     <div class="wrap join">
       <div>
-        <h2 id="install-title">接入你的助手</h2>
+        <h2 id="install-title">装到你的 AI 里</h2>
         <p>只想自己查？<a class="inline" href="https://food.cloud-kumo-home.com/sf-bay-area/" target="_blank" rel="noopener">直接打开地图</a>。</p>
         <div class="switch" id="protocol" aria-label="选择接入方式" role="group">
           <button data-tech="skill" aria-pressed="true">Skill</button>
@@ -273,26 +351,43 @@
     </div>
   </section>
   <section id="info" class="wrap join" aria-labelledby="about-title">
-    <h2 id="about-title">关于这些记录</h2>
+    <h2 id="about-title">你可能想问</h2>
     <div class="notes">
-      <details>
-        <summary>公开数据来自哪里？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
-        <p>湾区的查询工具覆盖 Santa Clara、Alameda（不含 Berkeley）、San Francisco、San Mateo、Marin 和 Contra Costa。各县的公开范围、更新频率与缺失情况不同，地图、近期名单和单店查询的覆盖也有差别。</p>
-        <p>首页搜索和事件地图使用 2026 年 12 月 26 日采集的南湾 15 家门店样本。西雅图手机演示展示 King County 一家分店的三次检查，模拟对话还回顾了更早的扣分记录。<span id="seattleNote">西雅图地图尚未上线。</span><a href="https://github.com/kumo-home/bay-area-food-health-inspect#各县数据来源与查询范围" target="_blank" rel="noopener">查看各县数据源</a></p>
+      <details open>
+        <summary>这些记录哪来的，靠谱吗？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
+        <p>都是各县卫生部门公开的检查记录，不是网友点评。湾区能查 Santa Clara、Alameda（不含 Berkeley）、San Francisco、San Mateo、Marin 和 Contra Costa，西雅图那边目前是 King County。<span id="seattleNote">西雅图地图还没上线。</span></p>
+        <p>每个县公开多少、多久更新一次都不一样，有的能翻到几年前，有的只看得到最近一次。<a href="https://github.com/kumo-home/bay-area-food-health-inspect#各县数据来源与查询范围" target="_blank" rel="noopener">看看各县的情况</a></p>
       </details>
       <details>
-        <summary>能直接比较分数和牌色吗？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
-        <p>湾区六县中，Santa Clara 发布官方百分制分数。地图上的 ≈ 代表估算。复查可能只给结果，不再打分。不同县的评分口径不一，不宜直接排名。King County 的扣分和门口评级也分开看。</p>
-        <p>公开记录有滞后，某一天的牌色只能说明那次检查的结果。没找到记录也不能说明没有问题。</p>
+        <summary>绿牌就能放心吃了？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
+        <p>绿牌只说明检查那天通过了。报告里可能还记着一些小毛病，今天后厨什么样也没人能打包票。想知道细节，点开官方报告看原文。</p>
       </details>
       <details>
-        <summary>我的位置和收藏会怎样使用？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
-        <p>首页演示不申请定位，不读取收藏或真实聊天。地图的时间线和收藏文件在浏览器本地解析。使用地图查询店名时会向查询服务发送必要信息，Google 查名需要另行选择。</p>
-        <p>AI 助手只能处理你分享或授权它读取的内容。仅分享需要查询的店名和地址，使用前请查看所选助手的数据政策。</p>
+        <summary>黄牌、红牌的店还开着吗？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
+        <p>黄牌是有条件通过：查出了严重问题，但店还能开，县里通常会再来复查。红牌是当场要求停业，过了复查才能重新开门。</p>
+        <p>首页上只写到查得到的那天。今天开没开，出门前最好给店里打个电话。</p>
       </details>
       <details>
-        <summary>项目怎么实现？在哪里看源码？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
-        <p>地图用 React 和 MapLibre。一个通用 Skill 和两套地区 MCP 共用同一套 Python 县级查询逻辑。<a href="https://github.com/kumo-home/bay-area-food-health-inspect" target="_blank" rel="noopener">在 GitHub 查看项目</a></p>
+        <summary>100 分和 86 分，能直接比吗？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
+        <p>同一个县里可以参考着比，跨县就算了，各县打分的办法不一样。湾区这六个县里，只有 Santa Clara 公布百分制分数，地图上带 ≈ 的是我们估的。复查有时只写过没过，不重新打分。</p>
+        <p>西雅图那边记的是扣分，0 分才是最好。我们用 100 减去扣分，看着顺眼一点。门口贴的评级是另一套算法，别混着看。</p>
+      </details>
+      <details>
+        <summary>没搜到这家店，是不是就没问题？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
+        <p>不是，只能说明我们没找到。可能刚开业，可能县里还没更新，也可能登记的名字和招牌对不上。换成地址再搜搜看。</p>
+      </details>
+      <details>
+        <summary>首页上这些店是实时的吗？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
+        <p>不是。首页放的是 2026 年 12 月 26 日存下来的 15 家南湾店，外加西雅图一家鼎泰丰，给你先玩一玩。想看最新的，去地图里查。</p>
+      </details>
+      <details>
+        <summary>你们会知道我去过哪、收藏了什么吗？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
+        <p>首页不定位，也不读你的收藏和聊天记录。在地图里导入时间线或收藏时，文件就在你自己的浏览器里读。查记录时，店名和地址会发给我们的服务器去比对。要不要用 Google 查店名，由你自己选。</p>
+        <p>用 AI 助手的话，它看得到什么取决于你给它什么，只发店名和地址就够了。各家助手怎么处理数据，看它们自己的说明。</p>
+      </details>
+      <details>
+        <summary>要钱吗？代码能看吗？<svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></summary>
+        <p>不要钱，也不用注册。代码都放在 <a href="https://github.com/kumo-home/bay-area-food-health-inspect" target="_blank" rel="noopener">GitHub</a> 上，地图是用 React 和 MapLibre 写的，Skill 和 MCP 共用一套 Python 查询代码。</p>
       </details>
     </div>
   </section>

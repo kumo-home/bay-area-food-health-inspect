@@ -6,6 +6,35 @@
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const glide = 'cubic-bezier(.22,1,.36,1)';
 
+/** Play the greeting once. A tap, keyboard activation or mouse re-entry can replay it. */
+function setupGreeting(headline) {
+  const seal = headline.querySelector('.seal');
+  // Keep the individually animated characters together in the accessible name.
+  const title = headline.querySelector('h1');
+  title.setAttribute('aria-label', title.textContent.trim());
+  const play = (mode = 'replay') => {
+    // A first tap during the intro adds the thought bubble without restarting the nod.
+    if (still.matches || headline.dataset.asking === 'replay' || headline.dataset.asking === mode) return;
+    headline.dataset.asking = mode;
+    const parts = headline.getAnimations({subtree:true});
+    // A motion preference change can cancel the sequence halfway through.
+    Promise.allSettled(parts.map(part => part.finished)).then(() => {
+      if (headline.dataset.asking === mode) delete headline.dataset.asking;
+    });
+  };
+  seal.disabled = still.matches;
+  still.addEventListener('change', () => { seal.disabled = still.matches; });
+  seal.addEventListener('click', () => play());
+  headline.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') play(); });
+  // Opened in a background tab, the greeting waits until someone is looking.
+  const greet = () => {
+    if (document.hidden) document.addEventListener('visibilitychange', greet, {once:true});
+    else play('intro');
+  };
+  document.fonts.ready.then(greet);
+}
+setupGreeting(document.querySelector('.headline'));
+
 /** Replace the face of a marker by turning it over. The old face is a short-lived copy on top. */
 function turnFace(host, html, delay = 0) {
   const old = host.firstElementChild;

@@ -121,9 +121,17 @@ const cats=p=>[...new Set(weekEvents(p).flatMap(v=>v.types))];
 // Keep the 90-day window anchored to the last day of this offline snapshot.
 const snapshot='2026-12-26';
 const liveSince=new Date(Date.parse(snapshot)-89*86400000).toISOString().slice(0,10);
-const state={kind:'all',later:'all',view:'event',types:[]};
+const state={kind:'all',later:'all',types:[]};
+// Score or event view, shared by every demo: a switch or a card turned anywhere changes them all.
+let viewMode='score';
+const viewers=[];
+function setMode(m){
+  if(m===viewMode)return;
+  viewMode=m;
+  viewers.forEach(update=>update(m));
+}
 function matchingEvent(p){
-  if(state.view!=='event'||!state.types.length)return trouble(p);
+  if(viewMode!=='event'||!state.types.length)return trouble(p);
   return weekEvents(p).find(v=>v.types.some(t=>state.types.includes(t)));
 }
 function eventStatus(p,v){
@@ -139,7 +147,7 @@ function pin(p, mode, recent=false, event=recent?matchingEvent(p):trouble(p)) {
   const types=recent?[...new Set([...event.types,...cats(p)])]:event?.types;
   if(mode==='event' && types?.length) {
     const count=Math.min(types.length,3);
-    return '<span aria-hidden="true" class="fan '+event.kind+' '+eventStatus(p,event)+'">'+types.slice(0,3).map((c,i)=>'<i style="--angle:'+(i-(count-1)*.25)+';z-index:'+(4-i)+'">'+icon(c)+'</i>').join('')+'</span>';
+    return '<span aria-hidden="true" class="fan '+event.kind+' '+eventStatus(p,event)+'" style="--middle:'+(count-1)*.25+'">'+types.slice(0,3).map((c,i)=>'<i style="--angle:'+(i-(count-1)*.25)+';z-index:'+(4-i)+'">'+icon(c)+'</i>').join('')+'</span>';
   }
   return '<span class="badge '+v.kind+(passed(p)?' ring '+event.kind+'Ring':'')+'">'+(v.score??icon(symbols[v.kind]))+'</span>';
 }
@@ -247,13 +255,13 @@ class DemoMap {
     const bubbleFor=this.bubble.hidden?null:this.bubble.dataset.shop;
     this.bubble.hidden=!selected||this.opts.simple;
     if(!this.bubble.hidden){
-      const p=selected,v=this.opts.recent?matchingEvent(p):first(p);
+      const p=selected,event=this.opts.recent?matchingEvent(p):mode==='event'&&trouble(p),v=event||first(p);
       this.bubble.dataset.shop=p.id;
-      const info = this.opts.recent? (issueList(v.types) + (passed(p)?' · '+shortDate(first(p))+' 已通过':'')) :
+      const info = event? (issueList(v.types) + (passed(p)?' · '+shortDate(first(p))+' 已通过':'')) : mode==='event'? '没有黄牌或红牌' :
         (labels[v.kind]+' · '+(v.follow?'复查':'')+meaning[v.kind]+(v.score!=null?' '+v.score+' 分':''));
       this.bubble.innerHTML='<button class="popClose" aria-label="关闭门店提示">'+icon('x')+'</button><button class="popBody"><b>'+label(p)+'</b><small>'+p.address+'</small><span>'+date(v)+'　'+info+'</span><strong>检查详情'+icon('right')+'</strong></button>';
       $('.popClose',this.bubble).onclick=()=>this.opts.select(null);
-      $('.popBody',this.bubble).onclick=()=>openRecord(p,this.mode,this.opts.recent?v:undefined);
+      $('.popBody',this.bubble).onclick=()=>openRecord(p,event||undefined);
     }
     this.draw(!changedArea);
     if(drawn&&!this.bubble.hidden&&bubbleFor!==selected.id&&!reduced.matches)this.bubble.animate([{opacity:0,scale:.96},{opacity:1,scale:1}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});
@@ -276,6 +284,7 @@ class DemoMap {
     Object.assign(this.plane.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
     const pos=([x,y])=>[Math.round(left+x*width),Math.round(top+y*height)];
     const used=this.opts.simple?[]:[[w-28,h-98,29,70]];
+    if(this.el.id==='heroMap'){const s=$('#heroView');used.push([s.offsetLeft+s.offsetWidth/2,s.offsetTop+s.offsetHeight/2,s.offsetWidth/2,s.offsetHeight/2])}
     if(inPhone)used.push([w/2,$('.credit',this.el).offsetTop+10,w/2,12]);
     const put=(el,x,y)=>{el.style.left=x+'px';el.style.top=y+'px'};
     const points=this.places.map(p=>{const [x,y]=pos(xy(p));return {p,x,y,ox:x,oy:y,el:this.nodes.get(p)}});
@@ -385,7 +394,13 @@ function detail(host,p,mode,change,compact=false,event=trouble(p),rise=false){
     announce(reversed);
     change(reversed?'event':'score');
     show(reversed&&event?event:latest);
+    setMode(reversed?'event':'score');
   }
+  // Follow the other demos. A card that is already on that side stays as it is.
+  host.follow=m=>{
+    const reversed=flip.getAttribute('aria-pressed')==='true';
+    if(reversed!==(m==='event'))turn(reversed?180:-180);
+  };
   flip.onpointerdown=e=>{if(e.button===0){drag={x:e.clientX,y:e.clientY,delta:0};swiped=false}};
   flip.onpointermove=e=>{
     if(!drag)return;
@@ -420,7 +435,8 @@ function drawerOf(host){
 const dialog=$('#detailDialog');
 const modalMap=new DemoMap('#detailMap',{simple:true,scale:3.4,anchor:.236,select:()=>$('#recordSheet .flip').click()});
 let returnFocus,closing=null;
-function openRecord(p,mode='score',visit=trouble(p)) {
+function openRecord(p,visit=trouble(p)) {
+  const mode=viewMode;
   const wasOpen=dialog.open&&!closing;
   if(closing){closing.onfinish=null;closing.cancel();closing=null}
   returnFocus=document.activeElement;
@@ -428,7 +444,7 @@ function openRecord(p,mode='score',visit=trouble(p)) {
     dialog.showModal();
     if(!reduced.matches)dialog.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});
   }
-  if(!history.state?.previewDetail)history.pushState({previewDetail:true,mode,ref:visit?.ref},'','#detail-'+p.id);
+  if(!history.state?.previewDetail)history.pushState({previewDetail:true,ref:visit?.ref},'','#detail-'+p.id);
   modalMap.opts.visit=visit;
   modalMap.set([p],p,mode);
   detail($('#recordSheet'),p,mode,m=>modalMap.set([p],p,m),true,visit,!wasOpen);
@@ -455,22 +471,22 @@ dialog.onclick=e=>{if(e.target===dialog)leave()};
 window.addEventListener('popstate',()=>{
   const p=get(location.hash.replace('#detail-',''));
   if(history.state?.previewDetail&&p){
-    openRecord(p,history.state.mode,p.visits.find(v=>v.ref===history.state.ref));
+    openRecord(p,p.visits.find(v=>v.ref===history.state.ref));
   }else closeRecord();
 });
 document.addEventListener('click',e=>{
   const action=e.target.closest('[data-open]');
   if(action?.closest("#conversation")){reportOnly(get(action.dataset.open));return}
-  if(action)openRecord(get(action.dataset.open),action.dataset.mode||'score');
+  if(action)openRecord(get(action.dataset.open));
 });
 
 const storeMap=new DemoMap('#storeMap',{simple:true,scale:3.8,anchor:.132,select:()=>$('#branchDetail .flip').click()});
 const branches=[GM,MV,ST];
 // In the titles a placard is highlighted and a score underlined, each in the colour of its placard.
 const stories=[
- ['<mark class="plate green">绿牌</mark>和 <u class="points yellow">61 分</u>，<br>怎么会在同一家店？','Great Mall 的 UME Tea 在 10 月 8 日拿了黄牌，61 分。糯米超时还在用，洗餐具时跳过了消毒。','10 月 19 日复查通过，拿到绿牌。这次没有重新打分。'],
- ['<u class="points green">86 分</u>的<mark class="plate green">绿牌</mark>，<br>报告还写了什么？','Castro St 这家 7 月 14 日通过了检查。冷柜里的牛奶测到 50°F，储物区和拖把池一带还有飞虫和干鼠粪。','通过检查也可能有违规。翻面显示的是黄牌、红牌事件，其他记录得看原文。'],
- ['两次 <u class="points green">100 分</u>，<br>还是原来那家吗？','Stanford 的 Lasuen Mall 这家，2 月和 8 月的例行检查都没有列出违规。','8 月的报告还提到了经营权变更。即使店名和地址一样，也不一定是同一个团队在经营。']
+ ['<mark class="plate green">绿牌</mark>和 <u class="points yellow">61 分</u>，<br>怎么会在同一家店？','Great Mall 的 UME Tea 在 10 月 8 日吃了张黄牌，61 分。糯米超时还在用，洗餐具时跳过了消毒。','10 月 19 日复查过了，换成绿牌。复查没有重新打分，所以 61 分还留在那儿。'],
+ ['<u class="points green">86 分</u>的<mark class="plate green">绿牌</mark>，<br>怎么还有飞虫？','Castro St 这家 7 月 14 日通过了检查。冷柜里的牛奶测到 50°F，储物区和拖把池一带还有飞虫和干鼠粪。','所以绿牌不等于一点毛病都没有。翻到背面只有黄牌和红牌的事，这种小账得点开报告看。'],
+ ['两次 <u class="points green">100 分</u>，<br>还是原来那家吗？','Stanford 的 Lasuen Mall 这家，2 月和 8 月的例行检查都没有列出违规。','不过 8 月的报告提到了经营权变更。店名没换，地址没换，后厨可能已经换人了。']
 ];
 const strip=$('#branchList');
 const comic=$('#shops');
@@ -504,13 +520,14 @@ function branch(i){
     storeMap.set([p],p,m);
     $('#turn').innerHTML=icon('flip')+(m==='event'?'翻回评分':'翻面看事件');
   };
-  const mode=comic.dataset.comic;
+  const mode=viewMode;
   detail($('#branchDetail'),p,mode,sync);
   sync(mode);
 }
 panels.forEach((b,i)=>b.onclick=()=>branch(i));
 $('#turn').onclick=()=>$('#branchDetail .flip').click();
 branch(0);
+viewers.push(m=>$('#branchDetail').follow(m));
 // Draw the marks when the title comes into view, not while it is still below the fold.
 if(!reduced.matches){
   const title=$('#storyTitle');
@@ -559,7 +576,7 @@ function selectHero(p,fromSearch){
   $('#clear').hidden=!input.value;
   if(fromSearch){heroMap.center=heroMap.opts.center;heroMap.zoom=1}
   const points=p&&!highlights.includes(p)?[p,...highlights.filter(q=>Math.hypot(q.lat-p.lat,q.lon-p.lon)>.055)]:highlights;
-  heroMap.set(points,p);
+  heroMap.set(points,p,viewMode);
   if(fromSearch && p){
     input.blur();
     if(matchMedia('(max-width:767px)').matches && heroMap.el.getBoundingClientRect().bottom>innerHeight)heroMap.el.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
@@ -569,8 +586,8 @@ function find(){
   const value=normalize(input.value);
   matches=[GM,MV,ST,DT,RAM,...week.filter(p=>p!==RAM)].filter(p=>normalize(label(p)+p.name+p.address).includes(value)).slice(0,6);
   $('#clear').hidden=!input.value;
-  heroMap.set(value?matches:highlights,null);
-  suggestions.innerHTML=matches.length?matches.map((p,i)=>'<button role="option" id="suggest-'+i+'" data-result="'+i+'">'+icon('pin')+'<span><b>'+label(p)+'</b><small>'+p.address+'</small></span>'+icon('right')+'</button>').join(''):'<div class="miss">15 家示例门店中没找到。'+link(live,'去完整地图搜索')+'</div>';
+  heroMap.set(value?matches:highlights,null,viewMode);
+  suggestions.innerHTML=matches.length?matches.map((p,i)=>'<button role="option" id="suggest-'+i+'" data-result="'+i+'">'+icon('pin')+'<span><b>'+label(p)+'</b><small>'+p.address+'</small></span>'+icon('right')+'</button>').join(''):'<div class="miss">首页只放了 15 家店，没有这家。'+link(live,'去地图上搜')+'</div>';
   suggestions.hidden=false;
   suggestions.scrollTop=0;
   placeMatches();
@@ -604,12 +621,14 @@ $$('[data-find]').forEach(b=>b.onclick=()=>{
   else selectHero(b.dataset.find==='鼎泰丰'?DT:RAM,true);
 });
 selectHero(DT,false);
+viewers.push(m=>{heroMap.set(heroMap.places,heroMap.selected,m,false);choose($('#heroView'),$('#heroView [data-mode='+m+']'))});
+$$('#heroView button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 
 const eventMap=new DemoMap('#eventMap',{recent:true,select:p=>focusPlace(p)});
 let visibleWeek=[],activePlace=null;
 function focusPlace(p){
   activePlace=p;
-  eventMap.set(visibleWeek,p,state.view);
+  eventMap.set(visibleWeek,p,viewMode);
   const list=$('#placeList');
   $$('#placeList [data-row]').forEach(b=>{
     b.setAttribute('aria-pressed',String(b.dataset.row===p?.id));
@@ -625,18 +644,18 @@ const otherVisits=(p,v)=>weekEvents(p).filter(o=>o!==v).map(o=>[o,o.types.filter
 const rowNodes=new Map();
 const rowText=p=>{
   const v=matchingEvent(p);
-  return '<span><b>'+p.name+'</b><small>'+shortDate(v)+'　'+(state.view==='event'?issueList(v.types):labels[v.kind]+(v.score===null?'':' · '+v.score+' 分'))+'</small>'+(state.view==='event'?otherVisits(p,v):'')+(passed(p)?'<small class="good">'+shortDate(first(p))+' 复查已通过</small>':'')+'</span>'+icon('right');
+  return '<span><b>'+p.name+'</b><small>'+shortDate(v)+'　'+(viewMode==='event'?issueList(v.types):labels[v.kind]+(v.score===null?'':' · '+v.score+' 分'))+'</small>'+(viewMode==='event'?otherVisits(p,v):'')+(passed(p)?'<small class="good">'+shortDate(first(p))+' 复查已通过</small>':'')+'</span>'+icon('right');
 };
 // Rows are kept between filters, so the ones that stay can slide to their new place.
 function drawRows(){
-  const list=$('#placeList'),turned=list.dataset.view!==state.view;
+  const list=$('#placeList'),turned=list.dataset.view!==viewMode;
   const same=visibleWeek.length===rowNodes.size&&visibleWeek.every(p=>rowNodes.has(p));
-  list.dataset.view=state.view;
+  list.dataset.view=viewMode;
   shiftRows(list,()=>{
     for(const [p,row] of rowNodes)if(!visibleWeek.includes(p)){row.remove();rowNodes.delete(p)}
     $('.miss',list)?.remove();
     visibleWeek.forEach((p,i)=>{
-      const face=pin(p,state.view,true),text=rowText(p);
+      const face=pin(p,viewMode,true),text=rowText(p);
       let row=rowNodes.get(p);
       if(!row){
         row=document.createElement('button');
@@ -651,23 +670,23 @@ function drawRows(){
       row.face=face;row.text=text;
       if(list.children[i]!==row)list.insertBefore(row,list.children[i]||null);
     });
-    if(!visibleWeek.length)list.insertAdjacentHTML('beforeend','<div class="miss">没有符合这些条件的示例。<button class="link" data-reset>清空筛选</button></div>');
+    if(!visibleWeek.length)list.insertAdjacentHTML('beforeend','<div class="miss">这么一筛，一家都不剩了。<button class="link" data-reset>重新来</button></div>');
     if(!same){list.scrollTop=0;list.scrollLeft=0}
   });
 }
 function refreshEvents(){
   const base=week.filter(p=>(state.kind==='all'||state.kind===trouble(p).kind)&&(state.later==='all'||(state.later==='passed')===passed(p)));
-  visibleWeek=base.filter(p=>state.view==='score'||!state.types.length||cats(p).some(t=>state.types.includes(t)));
+  visibleWeek=base.filter(p=>viewMode==='score'||!state.types.length||cats(p).some(t=>state.types.includes(t)));
   const found=visibleWeek.reduce((n,p)=>n+weekEvents(p).length,0);
   const repassed=visibleWeek.filter(passed).length;
   if(!$('#eventCount').children.length)$('#eventCount').innerHTML='<b><span></span> 家</b> · <span></span> 次黄牌或红牌 · <span></span> 家后续已通过';
   $$('#eventCount>b>span,#eventCount>span').forEach((el,i)=>roll(el,[visibleWeek.length,found,repassed][i]));
-  $('#legend').textContent=state.view==='score'?'圆形为绿牌或黄牌，方形为红牌。数字是单店分数。':'红光表示截至 12 月 26 日未查到后续通过记录，虚线表示后来已通过。';
+  $('#legend').textContent=viewMode==='score'?'圆形为绿牌或黄牌，方形为红牌。数字是单店分数。':'红光是还没查到复查通过，虚线是后来过了。';
   if(!$('#apply span'))$('#apply').innerHTML='<span>查看 <b></b> 家</span>';
   roll($('#apply b'),visibleWeek.length);
-  const filterCount=Number(state.kind!=='all')+Number(state.later!=='all')+(state.view==='event'?state.types.length:0);
+  const filterCount=Number(state.kind!=='all')+Number(state.later!=='all')+(viewMode==='event'?state.types.length:0);
   $('#filterOpen').innerHTML=icon('adjust')+'筛选'+(filterCount?' ('+filterCount+')':'');
-  $('#types').hidden=state.view==='score';
+  $('#types').hidden=viewMode==='score';
   $$('[data-type]').forEach(b=>{
     b.setAttribute('aria-pressed',String(state.types.includes(b.dataset.type)));
     roll($('small',b),base.filter(p=>cats(p).includes(b.dataset.type)).length);
@@ -697,9 +716,10 @@ $('#types').innerHTML='<div class="groupLabel">问题类型 · 可多选</div>'+
 $('#nearby').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
+  if(d.mode){setMode(d.mode);return}
   if(d.row){
     const p=get(d.row);
-    if(p===activePlace)openRecord(p,state.view,matchingEvent(p));
+    if(p===activePlace)openRecord(p,matchingEvent(p));
     else focusPlace(p);
     return;
   }
@@ -709,11 +729,12 @@ $('#nearby').addEventListener('click',e=>{
   } else if(d.type){
     state.types=state.types.includes(d.type)?state.types.filter(t=>t!==d.type):state.types.concat(d.type);
   } else {
-    const key=['kind','later','view'].find(k=>d[k]);if(!key)return;
+    const key=['kind','later'].find(k=>d[k]);if(!key)return;
     state[key]=d[key];choose(b.parentElement,b);
   }
   refreshEvents();
 });
+viewers.push(m=>{choose($('#view'),$('#view [data-mode='+m+']'));refreshEvents()});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!dialog.open&&!$('#filters').hidden){
     showFilter(false);
@@ -1004,9 +1025,9 @@ function phone(button,step='browser') {
   $('#shortcutName').value='饭前查';
   $('#launch span').textContent='饭前查';
   phoneMap.opts.anchor=.23;
-  detail($('#phoneSheet'),sample,'score',mode=>phoneMap.set([sample],sample,mode),true);
+  detail($('#phoneSheet'),sample,viewMode,mode=>phoneMap.set([sample],sample,mode),true);
   $('#phoneSheet').scrollTop=0;
-  phoneMap.set([sample],sample);
+  phoneMap.set([sample],sample,viewMode);
   deviceMode(step);
 }
 function installLink(area){
@@ -1055,6 +1076,7 @@ $('#confirmPanel').onsubmit=e=>{
 $('#launch').onclick=()=>deviceMode(ios&&$('#openAsApp').checked?'app':'tab',true);
 $('#restart').onclick=()=>phone($('#platform [aria-pressed=true]'));
 $$('#platform button').forEach(b=>b.onclick=()=>phone(b));
+viewers.push(m=>$('#phoneSheet').follow(m),m=>dialog.open&&$('#recordSheet').follow(m));
 phone($('#platform [data-os='+(/Android/i.test(navigator.userAgent)?'android':'ios')+']'));
 $$('.switch').forEach(rubberSwitch);
 const enhance=async()=>{
@@ -1085,8 +1107,8 @@ function setup(button) {
   $('.connect').dataset.panel=button.dataset.tech;
   $('.areas').hidden=skill;
   $('#setup').textContent=skill?
-    '把这句话发给支持 Skill 的助手。它需要能运行 Python，并访问县政府的公开数据。':
-    '选好地区，在终端里运行这三行命令。需要 Git、Python 3.11+ 和 uv。装好依赖后，按说明把本地 MCP 接到你的客户端。';
+    '把这句话发给你的 AI 助手。它得支持 Skill，能跑 Python，还要能联网查县政府的公开数据。':
+    '选好地区，把这三行贴进终端。电脑上要先有 Git、Python 3.11+ 和 uv。跑完再照着说明，把它接到你用的助手里。';
   $('#docs').href=repo+(skill?'#安装-skill':'#安装-mcp');
   installLink(skill?$('#mapArea [aria-pressed=true]').dataset.area:area);
   $('#copy span').textContent=skill?'复制提示词':'复制命令';
