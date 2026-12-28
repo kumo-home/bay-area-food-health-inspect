@@ -70,7 +70,7 @@ wifi_ip=$(ipconfig getifaddr en0) &&
 
 assets 下的 bay-waterfront.svg、sound-waterfront.svg 是两张城市风景，tea-milpitas.svg、tea-castro.svg 和 tea-stanford.svg 为评分面街景，tea-clock.svg、tea-probe.svg 和 tea-report.svg 为事件面插图。橘色帽子上的徽章呼应短片里的小笼包。街景采用地标组合，表现的是周边特色。检查漫画仅作示意，具体发现和复查结论以文字及报告为准。
 
-首屏的「是啊，」用站酷快乐体（SIL OFL，许可见 assets/kuaile-LICENSE.txt），「吃什么啊？」沿用页面标题字体。小海豹是 `index.html` 里的分层 SVG。首次打开时它会跟着文字抬头。鼠标移入标题、轻点小海豹或用键盘激活它，可以重播并看到小笼包彩蛋。开启减少动态效果后，标题和海豹保持静止。
+首屏的「是啊，」用站酷快乐体（SIL OFL，许可见 assets/kuaile-LICENSE.txt），「吃什么？」沿用页面标题字体。小海豹是 `index.html` 里的分层 SVG。首次打开时它会跟着文字抬头。鼠标移入标题、轻点小海豹或用键盘激活它，可以重播并看到小笼包彩蛋。开启减少动态效果后，标题和海豹保持静止。
 
 `assets/kuaile.woff2` 只含「是啊，吃什么？」这几个字。如果手写部分需要新字，请用 [ZCOOL KuaiLe](https://github.com/google/fonts/tree/main/ofl/zcoolkuaile) 原字体重新裁剪。示例命令为 `pyftsubset ZCOOLKuaiLe-Regular.ttf --text='是啊，' --flavor=woff2 --layout-features='*' --output-file=public/assets/kuaile.woff2`。
 

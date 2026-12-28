@@ -58,10 +58,10 @@ p{color:var(--muted);font-size:17px;line-height:1.84;text-wrap:pretty}
 .start{min-height:clamp(560px,44vw,684px);display:flex;align-items:center;pointer-events:none}
 .intro{width:41%;z-index:5;pointer-events:auto;padding-block:56px 64px}
 .headline{display:grid;grid-template-columns:62% 38%;align-items:center;width:min(100%,504px);container-type:inline-size}
-h1{white-space:nowrap;font-size:12.65cqw;line-height:1.14}
+h1{white-space:nowrap;font-size:14.4cqw;line-height:1.14}
 @supports not (width:1cqw){
-  h1{font-size:min(4.45vw,64px)}
-  @media(max-width:767px){h1{font-size:min(11vw,64px)}}
+  h1{font-size:min(5.07vw,73px)}
+  @media(max-width:767px){h1{font-size:min(12.5vw,73px)}}
 }
 .leadIn{position:relative;display:inline-block;transform:rotate(-4deg);transform-origin:left bottom;margin-bottom:.29em;color:var(--green);font:400 .8em/1 KuaiLe,'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:0}
 .leadIn span,.questionMark{display:inline-block;transform-origin:50% 80%}
@@ -819,7 +819,7 @@ mark.issue.short,#steps li>span{white-space:nowrap}
   .stepper__segment{gap:5px;font-size:14px}
 }
 
-#phone .unbroken{white-space:nowrap}
+.unbroken{white-space:nowrap}
 #phone .copyBlock>p,.stepText{text-wrap:pretty}
 #phoneSheet .recordHead small{overflow-wrap:anywhere}
 #guideSteps .stepper__segment{border-radius:8px}
