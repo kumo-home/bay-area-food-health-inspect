@@ -1,3 +1,4 @@
+import * as region from '#region';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getNames, getRecent, HOSTED, lookupPlace } from './api';
 import { askNames } from './google';
@@ -7,6 +8,9 @@ import { unnamed, type Stay } from './timeline';
 import type { County, ImportResult, Lookup, PlaceName, RecentResponse, RecentState, VisitedPlace } from './types';
 import { browserLang, type Lang, setLang, t } from './lang';
 import { serverText } from './server-text';
+
+/** Settings are shared by all regions; shops belong to one. */
+export const ownKey = (key: string) => region.storage + key;
 
 export function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
   const [value, setValue] = useState<T>(() => {
@@ -86,7 +90,7 @@ export function useRecent(counties: County[], all = false) {
       const stale = isStale(first, all);
       put({ phase: 'ready', refreshing: stale, data: first });
       shown = true;
-      if (stale) put({ phase: 'ready', refreshing: false, data: await getRecent(id, true, all) });
+      if (stale) put({ phase: 'ready', refreshing: false, data: await getRecent(id, true, all, first) });
     } catch {
       if (!shown) put({ phase: 'error' });
       else if (started.current.get(id) === at) setState((old) => {
@@ -129,7 +133,7 @@ export function useMine() {
   const [naming, setNaming] = useState<{ done: number; total: number } | null>(null);
   const namingRun = useRef<AbortController | null>(null);
   /** The restaurant user picks, saved in browser, reused on next import. */
-  const [stored, save] = useStored<unknown>('matches', null);
+  const [stored, save] = useStored<unknown>(ownKey('matches'), null);
   const choices = useMemo(() => readChoices(stored), [stored]);
   const latest = useRef(choices);
   latest.current = choices;
@@ -163,7 +167,7 @@ export function useMine() {
     setProgress(null);
   }, []);
 
-  /** Imported a timeline or several saved lists. away: a few in the lists are outside the Bay Area. */
+  /** Imported a timeline or several saved lists. away: a few in the lists are outside the region. */
   const take = useCallback((found: Stay[], away = 0) => {
     stop();
     stopNaming();

@@ -3,23 +3,32 @@ import clsx from 'clsx';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { getHealth, lastHealth } from '../lib/api';
-import { estimateText, eventsIn, formatDate, fullAddress, label, points, readable, short } from '../lib/places';
+import * as region from '#region';
+import { estimateText, eventsIn, formatDate, fullAddress, isProblem, kindOf, label, points, ratedFacts, readable, short } from '../lib/places';
+import { pointsBadge, pointsText, unstated } from '../lib/ratings';
 import { googleMaps } from '../lib/open-in';
-import type { County, Health, Inspection, Kind, Place, Violation } from '../lib/types';
+import { unitCount } from '../lib/groups';
+import { shopTypeName, shopTypeText } from '../lib/shop-types';
+import type { County, Health, Inspection, Kind, Place, ShopType, TypeBasis, Violation } from '../lib/types';
 import { FlipCard, FlipHint } from './FlipCard';
 import { HoldToCopy } from './HoldToCopy';
+import { RatingFront, ratingNotes, ratingPaint } from './RatingCard';
+import { ProblemIcons, ProblemNames } from './ProblemCloud';
 import { ShareMenu } from './ShareMenu';
 import { monthYear } from './Counties';
-import { Asking, Button, EventIcon, GradeTag, IconButton, Out, Tag } from './ui';
-import { eventCloud, eventName } from '../lib/events';
+import { Asking, Button, GradeTag, IconButton, Out, Tag } from './ui';
+import { eventCloud } from '../lib/events';
 import { count, lang, t } from '../lib/lang';
 import { REDACTED, serverText } from '../lib/server-text';
 import { highlight, type SectionKind, sections } from '../lib/notes';
 import { BUILT_IN, googleLink, translate } from '../lib/translate';
-import { zhTitle, zhType } from '../lib/violations';
+import { isWhole, zhTitle, zhType } from '../lib/violations';
 
 /** Demo data is in Chinese. The email mask is added by the server and doesn't count. */
 const isChinese = (text: string) => /[\u4e00-\u9fff]/.test(text.replaceAll(REDACTED, ''));
+
+/** Only routine inspections of rated shops have a score: return visits check what was wrong before. */
+const routinePoints = (i: Inspection) => (i.penalty_points != null && /^routine/i.test(i.type ?? '') && !unstated(i.result, i.penalty_points) ? i.penalty_points : null);
 
 const big = (kind: Kind): [string, string] => ({
   closure: [t('红牌', 'Red'), t('关停', 'Closed')],
@@ -69,39 +78,23 @@ function Score({ i, small }: { i: Inspection; small: boolean }) {
 
 const found = (date: string | null) => t(`${formatDate(date)}查到`, `Found on ${formatDate(date)}`);
 
-/** Whenever there are multiple inspections with violations, mark it with ×3 */
-const Times = ({ n }: { n: number }) => n > 1 && <><span aria-hidden className="text-[13px] leading-4 font-semibold">×{n}</span><span className="sr-only">{t(`，公开记录里查到 ${n} 次`, `, found ${n} times`)}</span></>;
-
 /** Group findings on the back of the card. Emphasize the latest findings and dim older ones. Omit
  * scores and placard colors. Use icons alone on mobile. */
-function Problems({ seen, record, problem, small }: { seen: Pick<Partial<Place>, 'event' | 'passedOn'>; record: Health['events']; problem: boolean; small: boolean }) {
+function Problems({ seen, record, problem, small }: { seen: Pick<Partial<Place>, 'event' | 'passedOn' | 'old'>; record: Health['events']; problem: boolean; small: boolean }) {
   const visit = seen.event?.visits[0];
   const hint = !small && <FlipHint>{t('看评分', 'Score')}</FlipHint>;
   if (!seen.event || !visit) return (
     <>
       {!small && <div className="flex items-center justify-between gap-3"><p className="flip-quiet text-[13px]">{t('查到的问题', 'Problems found')}</p>{hint}</div>}
-      <p className={small ? 'text-center text-sm' : 'mt-auto text-base font-semibold'}>{problem ? t('官方没有写明是哪类问题，请看下面的记录', 'The record does not name the problem type. See the inspections below') : t('公开记录里没有黄/红牌', 'No yellow or red results on record')}</p>
+      <p className={small ? 'text-center text-sm' : 'mt-auto text-base font-semibold'}>{problem ? t('官方没有写明是哪类问题，请看下面的记录', 'The record does not name the problem type. See the inspections below') : region.rated ? t('公开记录里没有查到严重问题', 'No serious problems on record') : t('公开记录里没有黄/红牌', 'No yellow or red results on record')}</p>
     </>
   );
-  const tags = eventCloud(seen.event, !!seen.passedOn, record);
-  const past = t('（历史）', ' (past)');
-  // Each icon takes one column width; count appears below: always on the same horizontal line, evenly
-  // spaced. If over 7, split into two rows; on narrow screens, columns shrink accordingly.
-  if (small) return (
-    <ul className="grid justify-center gap-y-2" style={{ gridTemplateColumns: `repeat(${tags.length > 7 ? Math.ceil(tags.length / 2) : tags.length}, minmax(0, 44px))` }}>
-      {tags.map(({ type, now, times }) => <li key={type} className={clsx('flex flex-col items-center gap-0.5', !now && 'flip-past')}>{type === 'other' ? <span className="text-sm leading-6">{eventName(type)}</span> : <><EventIcon type={type} size={24} thin /><span className="sr-only">{eventName(type)}</span></>}<Times n={times} />{!now && <span className="sr-only">{past}</span>}</li>)}
-    </ul>
-  );
+  const tags = eventCloud(seen.event, !!seen.passedOn || !!seen.old, record);
+  if (small) return <ProblemIcons tags={tags} />;
   return (
     <>
-      <div className="flex items-center justify-between gap-3"><p className="flip-quiet text-[13px]">{found(visit.date)} · {seen.passedOn ? t(`${formatDate(seen.passedOn)}已通过`, `Passed on ${formatDate(seen.passedOn)}`) : t('未见后续通过', 'No later pass seen')}</p>{hint}</div>
-      <ul className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
-        {tags.map(({ type, now, times }, n) => (
-          <li key={type} className={clsx('inline-flex items-center', !now ? 'flip-past gap-1.5 text-sm' : n ? 'gap-1.5 text-base' : 'gap-2 text-xl leading-snug font-semibold')}>
-            <EventIcon type={type} size={!now ? 16 : n ? 20 : 28} thin />{eventName(type)}<Times n={times} />{!now && <span className="sr-only">{past}</span>}
-          </li>
-        ))}
-      </ul>
+      <div className="flex items-center justify-between gap-3"><p className="flip-quiet text-[13px]">{found(visit.date)} · {visit.result === 'pass' ? t('检查合格，只有较轻的问题', 'Passed, minor problems only') : seen.passedOn ? t(`${formatDate(seen.passedOn)}已通过`, `Passed on ${formatDate(seen.passedOn)}`) : seen.old ? t('之后没有合格记录', 'No pass on record since') : t('未见后续通过', 'No later pass seen')}</p>{hint}</div>
+      <ProblemNames tags={tags} />
     </>
   );
 }
@@ -186,8 +179,8 @@ function ViolationRow({ v }: { v: Violation }) {
   return (
     <li className="py-4">
       {/* Officially states the requirement, not what's missing. So every entry clearly lists the requirement. */}
-      <p className="font-semibold"><span className="mr-2">{v.critical ? <Tag kind="major" icon={<IconAlertTriangleFilled size={12} aria-hidden />}>{t('严重 · 未达标', 'Major, not met')}</Tag> : <Tag kind="unknown" icon={<span className="mark" aria-hidden><IconX size={12} /></span>}>{t('未达标', 'Not met')}</Tag>}</span>{zh ?? original ?? t('未写明', 'Not stated')}</p>
-      {zh && original && <Clamped text={original} />}
+      <p className="font-semibold"><span className="mr-2">{v.critical ? <Tag kind="major" icon={<IconAlertTriangleFilled size={12} aria-hidden />}>{t('严重 · 未达标', 'Major, not met')}</Tag> : <Tag kind="unknown" icon={<span className="mark" aria-hidden><IconX size={12} /></span>}>{t('未达标', 'Not met')}</Tag>}</span>{zh ?? original ?? t('未写明', 'Not stated')}{!!v.points && <span className="ml-2 text-[13px] font-normal whitespace-nowrap text-muted">{t(`扣 ${v.points} 分`, `${v.points} points`)}</span>}</p>
+      {zh && !isWhole(zh) && original && <Clamped text={original} />}
       {v.comment && <Note text={v.comment} />}
     </li>
   );
@@ -205,20 +198,23 @@ function goToInspection(id: string) {
   row?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
 
-function InspectionRow({ i, id }: { i: Inspection; id: string }) {
+function InspectionRow({ i, id, raw }: { i: Inspection; id: string; raw: boolean }) {
+  const taken = routinePoints(i);
   const list = i.violations && [...i.violations].sort((a, b) => Number(!!b.critical) - Number(!!a.critical));
   return (
     <section id={id} tabIndex={-1} aria-labelledby={id + '-heading'} className="scroll-mt-4 border-t border-line py-4">
       <h3 id={id + '-heading'} className="flex flex-wrap items-center gap-2 font-semibold">
         <span>{formatDate(i.date)}</span>
-        <GradeTag kind={i.result}>{label(i.result)}</GradeTag>
+        <GradeTag kind={kindOf(i)}>{label(kindOf(i))}</GradeTag>
         {i.score != null && <span>{points(i.score)}</span>}
+        {taken !== null && <span>{pointsText(taken, raw)}</span>}
       </h3>
       {i.type && <p className="mt-1 text-sm text-muted">{inspectionType(i.type)}</p>}
       <Estimated i={i} />
       {!list ? <p className="mt-2 text-muted">{t('违规明细暂时读不到。', 'Violation details are not available right now.')}</p>
         : list.length ? <><h4 className="mt-3 font-semibold">{t(`${list.length} 项要求未达标`, `${count(list.length, 'requirement')} not met`)}</h4><ul className="divide-y divide-line">{list.map((v, n) => <ViolationRow key={n} v={v} />)}</ul></>
-          : <p className="mt-2 text-muted">{t('没有列出违规。', 'No violations listed.')}</p>}
+          : region.rated && unstated(i.result, i.penalty_points) ? <p className="mt-2">{t('原因未公开。县里没有列出违规，也没有扣分，不代表没有问题。', 'Reason not published. The county lists no violations and no points, which does not mean nothing was wrong.')}</p>
+            : <p className="mt-2 text-muted">{t('没有列出违规。', 'No violations listed.')}</p>}
       {i.comment && <details className="mt-3 text-sm"><summary className="cursor-pointer text-ink/85 hover:text-ink">{t('检查员备注', 'Inspector’s notes')}</summary><Note text={i.comment} all /></details>}
       <Out href={i.report_url} className="mt-3 text-[13px]"><IconFileText size={16} />{t('官方报告 PDF', 'Official report (PDF)')}</Out>
     </section>
@@ -276,9 +272,9 @@ function askedAt(iso: string | null | undefined): string {
   return zh ? `${d.getMonth() + 1}月${d.getDate()}日 ${time} ` : `on ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${time}`;
 }
 
-const linkText = (kind: string) => (kind === 'facility_page' ? t('官方门店页（全部检查）', 'Official page (all inspections)') : kind === 'portal_search' ? t('到官方网站查这家店', 'Find it on the official site') : t('官方查询页', 'Official search page'));
+const linkText = (kind: string) => (kind === 'facility_page' ? t('官方门店页（全部检查）', 'Official page (all inspections)') : kind === 'facility_map' ? t('县里的检查地图（点店旁的 HISTORY）', 'County inspection map (click HISTORY)') : kind === 'records_table' ? t('官方检查明细表', 'Official table of inspections') : kind === 'portal_search' ? t('到官方网站查这家店', 'Find it on the official site') : t('官方查询页', 'Official search page'));
 
-export function Detail({ place, county, estimates, sheet, events, onFlip, onClose, onChoose, asking, onAsk }: { place: Place; county: County | undefined; estimates: boolean; sheet: boolean; /** Is it now the event view? */ events: boolean; /** Flipped the big card, whole page updates view */ onFlip(events: boolean): void; onClose(byKey: boolean): void; onChoose(id: string): Promise<void>; /** Checking this restaurant individually */ asking: boolean; onAsk(): Promise<void> }) {
+export function Detail({ place, county, estimates, raw, type, sheet, events, onFlip, onClose, onChoose, asking, onAsk, onBack }: { place: Place; county: County | undefined; estimates: boolean; /** Show the county's penalty points instead of our score */ raw: boolean; /** Rated regions: the sort of place and where that comes from */ type?: [ShopType, TypeBasis]; sheet: boolean; /** Is it now the event view? */ events: boolean; /** Flipped the big card, whole page updates view */ onFlip(events: boolean): void; onClose(byKey: boolean): void; onChoose(id: string): Promise<void>; /** Checking this restaurant individually */ asking: boolean; onAsk(): Promise<void>; /** One permit of a larger place: back to its list */ onBack?(): void }) {
   const [health, setHealth] = useState<Health | null>(() => (place.id ? lastHealth(place.id) : null));
   /** Requesting new data from official source; showing last seen until available. */
   const [updating, setUpdating] = useState(false);
@@ -287,6 +283,7 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
   const close = useRef<HTMLButtonElement>(null);
   const prefix = useId();
   const { id } = place;
+  const name = onBack ? place.unit! : place.name;
 
   useEffect(() => {
     let live = true;
@@ -325,6 +322,7 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
   const all = health ? eventsIn(health) : {};
   const seen = all.event ? all : place;
   const unclear = !!second && first!.date === second.date && first!.result !== second.result;
+  const facts = region.rated && health ? ratedFacts(health) : null;
   const asked = askedAt(health?.fetched_at);
   const where = [fullAddress(place, health), !sheet && county && !place.where.includes(county.name) && county.name.replaceAll(' ', '\u00a0')].filter(Boolean).join(', ');
   const plainAddress = fullAddress(place, health).replaceAll('\u00a0', ' ');
@@ -334,22 +332,30 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
         <Out href={googleMaps(place.name, plainAddress)}><IconMapPin size={16} />Google Maps</Out>
         {(health?.source_links ?? []).filter((s) => s.kind !== 'official_pdf').map((s) => <Out key={s.url} href={s.url}><IconExternalLink size={16} />{linkText(s.kind)}</Out>)}
+        {region.closures && <Out href={region.closures}><IconExternalLink size={16} />{t('县里的关门名单', 'The county’s list of closures')}</Out>}
         {(!id || error) && <Out href={place.link || county?.portal}><IconExternalLink size={16} />{t('官方查询页', 'Official search page')}</Out>}
       </div>
       <div className="mt-4 space-y-2 text-sm text-ink/85 empty:hidden">
         {showRegistration && <p>{t('官方登记名：', 'Registered as: ')}{official}{address && `${t('，', ', ')}${address}`}</p>}
         {!sheet && place.warning && id && <p>{place.warning}</p>}
-        {county && <p>{serverText(county.note)}</p>}
+        {type && <p>{t('店铺类型：', 'Type of place: ')}{shopTypeName(type[0])}</p>}
+        {region.rated ? (
+          <details>
+            <summary className="cursor-pointer hover:text-ink">{type ? t('类型、评级和分数说明', 'About the type, rating and score') : t('评级和分数说明', 'About the rating and score')}</summary>
+            <ul className="mt-2 space-y-1.5 text-[13px]">{[...(type ? [shopTypeText(type)] : []), ...ratingNotes(raw)].map((x) => <li key={x}>{x}</li>)}</ul>
+          </details>
+        ) : county && <p>{serverText(county.note)}</p>}
         {id && asked && !health?.stale && <p className="text-muted">{updating ? t('正在向官方核对最新记录…', 'Checking the official source for updates…') : t(`${asked}向官方查到的记录`, `Checked with the official source ${asked}`)}</p>}
       </div>
     </>
   );
   return (
-    <article aria-label={place.name} className="flex min-h-0 flex-1 flex-col">
+    <article aria-label={name} className="flex min-h-0 flex-1 flex-col">
       <header className={clsx('flex items-start gap-2 px-4', !sheet && 'pt-4')}>
-        {sheet && <IconButton ref={close} label={t('返回列表', 'Back to list')} onClick={(e) => onClose(e.detail === 0)} className="-mt-1 -ml-2"><IconArrowLeft size={20} /></IconButton>}
+        {sheet && <IconButton ref={close} label={onBack ? t(`返回${place.group!.name}`, `Back to ${place.group!.name}`) : t('返回列表', 'Back to list')} onClick={(e) => (onBack ? onBack() : onClose(e.detail === 0))} className="-mt-1 -ml-2"><IconArrowLeft size={20} /></IconButton>}
         <div className="min-w-0 flex-1">
-          <h2 className={clsx('text-xl leading-snug font-bold text-balance', !sheet && 'pt-1')}>{sheet ? <HoldToCopy text={place.name} label={t('复制店名', 'Copy name')} done={t('店名已复制', 'Name copied')}>{place.name}</HoldToCopy> : place.name}</h2>
+          {onBack && <button type="button" onClick={onBack} className="-mt-1 flex min-h-8 max-w-full items-center gap-1 text-[13px] text-muted hover:text-ink">{!sheet && <IconArrowLeft size={16} aria-hidden className="shrink-0" />}<span className="truncate">{place.group!.name} · {unitCount(place.group!)}</span></button>}
+          <h2 className={clsx('text-xl leading-snug font-bold text-balance', !sheet && !onBack && 'pt-1')}>{sheet ? <HoldToCopy text={name} label={t('复制店名', 'Copy name')} done={t('店名已复制', 'Name copied')}>{name}</HoldToCopy> : name}</h2>
           <p className="mt-1 text-sm text-ink/85">{sheet ? <HoldToCopy text={plainAddress} label={t('复制地址', 'Copy address')} done={t('地址已复制', 'Address copied')}>{where}</HoldToCopy> : where}{place.approx && t(' · 位置按地址估算', ' · Location estimated from the address')}</p>
         </div>
         {sheet && <ShareMenu place={place} address={plainAddress} />}
@@ -363,9 +369,9 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
           : !id ? <p>{place.summary}</p>
           : error ? <div className="space-y-3"><p>{t('检查记录没有读到：', 'Inspections could not be loaded: ')}{error}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('重试', 'Retry')}</Button></div>
             : !health ? <Asking key={attempt} className="py-2" />
-              : list[0] ? <FlipCard kind={list[0].result} back={events} small={sheet} onFlip={onFlip}
+              : list[0] ? <FlipCard kind={list[0].result} paint={facts ? ratingPaint(facts) : undefined} back={events} small={sheet} onFlip={onFlip}
                   label={events ? t('翻面，看评分', 'Flip to the score') : t('翻面，看查到的问题', 'Flip to the problems found')}
-                  front={<Score i={list[0]} small={sheet} />} reverse={<Problems seen={seen} record={health.events} problem={list.some((i) => i.result === 'closure' || i.result === 'conditional_pass')} small={sheet} />} />
+                  front={facts ? <RatingFront facts={facts} raw={raw} small={sheet} /> : <Score i={list[0]} small={sheet} />} reverse={<Problems seen={seen} record={health.events} problem={list.some(isProblem)} small={sheet} />} />
                 : <div className="space-y-3"><p>{health.status === 'source_unavailable' ? t('官方网站太慢或连不上，没有读到检查记录。', 'The official site is slow or not responding, so the inspections could not be loaded.') : health.message ? t('官方来源暂时没有返回检查记录，请到官方页面核对。', 'The official source returned no inspections. Please check the official page.') : t('没有检查记录。', 'No inspections on record.')}</p>{health.message && <Button onClick={() => setAttempt(attempt + 1)}>{t('重试', 'Retry')}</Button>}</div>}
 
         {list.length > 1 && (
@@ -373,9 +379,9 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
             {list.map((i, n) => (
               <li key={i.inspection_id} className="min-w-max flex-1">
                 <button type="button" aria-controls={prefix + n}
-                  aria-label={[formatDate(i.date), i.type && inspectionType(i.type), label(i.result), i.score != null && points(i.score)].filter(Boolean).join(' · ')}
-                  onClick={() => goToInspection(prefix + n)} className={clsx('tone w-full rounded-lg px-1 py-1.5 transition-opacity hover:opacity-80', `tone-${i.result}`)}>
-                  <span className="block text-[13px] font-semibold">{short(i.result)}{i.score != null && t(` ${i.score} 分`, ` ${i.score}/100`)}</span>
+                  aria-label={[formatDate(i.date), i.type && inspectionType(i.type), label(kindOf(i)), i.score != null && points(i.score), routinePoints(i) !== null && pointsText(routinePoints(i)!, raw)].filter(Boolean).join(' · ')}
+                  onClick={() => goToInspection(prefix + n)} className={clsx('tone w-full rounded-lg px-1 py-1.5 transition-opacity hover:opacity-80', `tone-${kindOf(i)}`)}>
+                  <span className="block text-[13px] font-semibold">{short(i.result)}{i.score != null && t(` ${i.score} 分`, ` ${i.score}/100`)}{routinePoints(i) !== null && ` ${pointsBadge(routinePoints(i)!, raw)}`}</span>
                   <span className="block text-[13px]">{i.date ? monthYear(i.date) : t('不明', 'Unknown')}</span>
                 </button>
               </li>
@@ -390,8 +396,8 @@ export function Detail({ place, county, estimates, sheet, events, onFlip, onClos
         {list.length > 0 && (
           <div className={sheet ? 'mt-3' : 'mt-5'}>
             <h3 className={sheet ? 'sr-only' : 'pb-3 text-base font-bold'}>{t('检查记录', 'Inspections')}</h3>
-            {list.map((i, n) => <InspectionRow key={i.inspection_id} id={prefix + n} i={i} />)}
-            <p className="border-t border-line pt-4 text-[13px] text-muted">{t('检查记录只反映当时的情况，不代表现在的状况。', 'Inspections describe that visit only, not conditions today.')}{lang() === 'zh' && '违规标题的中文是本站翻译的，以英文原文为准。'}</p>
+            {list.map((i, n) => <InspectionRow key={i.inspection_id} id={prefix + n} i={i} raw={raw} />)}
+            <p className="border-t border-line pt-4 text-[13px] text-muted">{t('检查记录只反映当时的情况，不代表现在的状况。', 'Inspections describe that visit only, not conditions today.')}{lang() === 'zh' && '违规标题的中文是本站翻译的，不是官方译文。在设置里切换到英文可以看原文。'}</p>
           </div>
         )}
         {sheet && about}

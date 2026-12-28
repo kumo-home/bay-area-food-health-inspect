@@ -7,15 +7,17 @@ import re
 from typing import NamedTuple
 
 import matching
+import points
+import ratings
+import regions
 from bayarea_health import service
-from bayarea_health.adapters import alameda
+from bayarea_health.adapters import alameda, king
 from bayarea_health.common import CachedFetcher, Settings, SourceError, date_value, number
 
 FRESH = 60  # Seconds. Reuse live results for at most one minute.
 LIMIT = 300  # Per-county cap. A single mall can have over a hundred tenants at one address.
 ROWS = 5000
 PORTAL_ROWS = 2000
-DIRECTORY = ["santa_clara", "san_francisco", "marin", "alameda"]  # Counties with a bulk facility list.
 
 # Address matching
 
@@ -30,8 +32,6 @@ ORDINALS = {w: f"{n}{'ST' if n == 1 else 'ND' if n == 2 else 'RD' if n == 3 else
 # Normalize highway names such as STATE ROUTE 1 and CA-1.
 ROUTE = re.compile(r"^(\s*\d+[A-Z]?\s+)(?:CA|SR|STATE (?:ROUTE|RTE|HIGHWAY|HWY)|HIGHWAY|HWY|ROUTE|RTE)[\s-]*(\d{1,3})\b")
 UNIT = re.compile(r"(#|\b(STE|SUITE|UNIT|SPC|SPACE|BLDG|KIOSK|RM|FL)\b).*$")
-CITY_COUNTY = {city: county for county, a in service.ADAPTERS.items() for city in a.cities}
-CITY_NAMES = sorted(CITY_COUNTY, key=len, reverse=True)
 
 
 class Street(NamedTuple):
@@ -41,23 +41,36 @@ class Street(NamedTuple):
     suffix: str
 
 
-def street(address: str) -> Street | None:
-    """Split house number, direction, street name and suffix, ignoring suite numbers."""
+QUADRANTS = {**WAYS, "NORTHEAST": "NE", "NORTHWEST": "NW", "SOUTHEAST": "SE", "SOUTHWEST": "SW"}
+
+
+def street(address: str, quadrants: bool = False) -> Street | None:
+    """Split house number, direction, street name and suffix, ignoring suite numbers. With `quadrants`, the
+    direction may also be NE, NW, SE or SW and follow the street name, as in NE 45TH ST and 9TH AVE N.
+    """
     text = UNIT.sub("", (address or "").upper().split(",")[0])
     text = re.sub(r"^(\s*\d+)\s*-\s*\d+\b", r"\1", text)  # 101-105 MAIN ST
     text = ROUTE.sub(r"\1HWY \2", text)
     m = re.match(r"\s*0*(\d+)[A-Z]?\s+(.*)", text)
     words = [ORDINALS.get(w, re.sub(r"^0+(?=\d)", "", w)) for w in re.findall(r"[A-Z0-9]+", re.sub(r"['’`]", "", m[2]))] if m else []
-    words = [SUFFIX.get(w, WAYS.get(w, w)) for w in words]
+    ways = QUADRANTS if quadrants else WAYS
+    words = [SUFFIX.get(w, ways.get(w, w)) for w in words]
     if not words:
         return None
     way = ""
     # B in S B ST and E in E ST are street names.
-    if len(words) > 1 and words[0] in WAYS.values() and words[1] not in SUFFIXES:
+    if len(words) > 1 and words[0] in ways.values() and words[1] not in SUFFIXES:
         way, words = words[0], words[1:]
     if len(words) > 1 and words[0] == "THE":
         words = words[1:]
     end = next((i for i, w in enumerate(words) if i and w in SUFFIXES), len(words))
+    if quadrants and not way:
+        after = words[end + 1:end + 2] if end < len(words) else words[-1:] if len(words) > 1 else []
+        if after and after[0] in ways.values():
+            way = after[0]
+            end = end if end < len(words) else end - 1
+            if end == len(words) - 1:
+                words = words[:-1]
     return Street(m[1], way, " ".join(words[:end]), words[end] if end < len(words) else "")
 
 
@@ -74,13 +87,13 @@ def same_street(typed: Street, official: Street) -> bool:
     return not typed.suffix and theirs.startswith(mine)
 
 
-def split_city(text: str) -> tuple[str, str]:
+def split_city(text: str, region: regions.Region = regions.DEFAULT) -> tuple[str, str]:
     """Strip city, state and ZIP. Return the remainder and city without consuming a bare number or direction."""
     text = " ".join(text.split()).strip(" ,")
     text = re.sub(r"[\s,]+(?:USA|U\.S\.A\.)$", "", text, flags=re.I)
     text = re.sub(r"[\s,]+\d{5}(?:-\d{4})?$", "", text)
-    text = re.sub(r"[\s,]+(?:CA|California)\.?$", "", text, flags=re.I)
-    for city in CITY_NAMES:
+    text = re.sub(rf"[\s,]+(?:{region.state}|{region.state_name})\.?$", "", text, flags=re.I)
+    for city in region.city_names:
         m = re.search(rf"[\s,]+{re.escape(city)}$", text, re.I)
         if m and re.search(r"[A-Z]{2}|\b[A-Z]\b.*\b(?:ST|AVE?)\b", re.sub(r"\b(?:THE|EL|[NSEW]|NORTH|SOUTH|EAST|WEST)\b", "", text[:m.start()].upper())):
             return text[:m.start()].strip(" ,"), city
@@ -108,7 +121,7 @@ NOT_FOOD = re.compile(r"TOBACCO|MASSAGE|LAUNDR|TATTOO|KENNEL|\bPET\b|SWIMMING", 
 
 def _row(county: str, oid: object, name: object, address: object, city: object, code: object, lat: object, lng: object,
          last: str | None = None, **extra) -> dict:
-    prefix = service.ADAPTERS[county].id_prefix
+    prefix = regions.ADAPTERS[county].id_prefix
     lat, lng = number(lat), number(lng)
     clean = lambda v: " ".join(str(v or "").split())  # noqa: E731
     return {"id": f"{prefix}:{oid}", "name": clean(name), "address": clean(address), "city": clean(city),
@@ -118,7 +131,8 @@ def _row(county: str, oid: object, name: object, address: object, city: object, 
 
 # County to name and address columns.
 COLUMNS = {"santa_clara": ("upper(name)", "address"), "san_francisco": ("upper(dba)", "street_address_clean"),
-           "marin": ("upper(business_name)", "formatted_address"), "alameda": ("UPPER(Facility_Name)", "Address")}
+           "marin": ("upper(business_name)", "formatted_address"), "alameda": ("UPPER(Facility_Name)", "Address"),
+           "king": ("upper(name || ' ' || coalesce(program_identifier, ''))", "upper(address)")}
 
 
 def rows(county: str, where: str, adapter, limit: int = ROWS) -> tuple[list[dict], bool]:
@@ -129,6 +143,23 @@ def rows(county: str, where: str, adapter, limit: int = ROWS) -> tuple[list[dict
         out = [_row(county, r.get("business_id"), r.get("name"), r.get("address"), r.get("city"), r.get("postal_code"),
                     r.get("latitude"), r.get("longitude")) for r in got]
         return [r for r in out if r["name"]], len(got) >= limit
+    if county == "king":
+        got, page = [], [{}]
+        while page and len(got) < limit:
+            page = adapter._query({"$select": f"{king.BUSINESS_FIELDS},max(inspection_date) as last_day", "$where": where,
+                                   "$group": king.BUSINESS_FIELDS, "$order": "business_id", "$limit": ROWS, "$offset": len(got)}, "find", [], [])
+            got += page
+            if len(page) < ROWS:
+                break
+        out = []
+        for r in got:
+            if not (r.get("business_id") and r.get("name")):
+                continue
+            place = adapter._restaurant(r)
+            at = points.known(place["address"], place["postal_code"]) or (None, None)
+            out.append(_row(county, r["business_id"], ratings.title(place["name"], place["also_listed_as"]), place["address"], place["city"],
+                            place["postal_code"], *at, date_value(r.get("last_day"))))
+        return out, len(got) >= limit
     if county == "alameda":
         got, more, offset = [], True, 0
         while more and len(got) < limit:
@@ -177,7 +208,7 @@ def live_adapter(county: str, instances: dict | None = None):
     # Reuse Contra Costa responses for an hour to limit portal traffic.
     settings.cache_ttl = 3600 if county == "contra_costa" else FRESH
     settings.max_stale = 0  # Report outages instead of substituting stale results.
-    return service.ADAPTERS[county](CachedFetcher(settings))
+    return regions.ADAPTERS[county](CachedFetcher(settings))
 
 
 def _portal(county: str, adapter, name: str, typed: Street | None) -> tuple[list[dict], bool]:
@@ -197,19 +228,20 @@ def _portal(county: str, adapter, name: str, typed: Street | None) -> tuple[list
 
 def find(text: str, county: str, name: str = "", instances: dict | None = None) -> dict:
     """Return status, items, pagination and possible nearby matches."""
-    body, city = split_city(text)
-    typed = street(body)
-    label, label_city = split_city(text)
-    if city and CITY_COUNTY[city] != county and typed:
+    region = regions.of_county(county)
+    body, city = split_city(text, region)
+    typed = street(body, region.quadrants)
+    label, label_city = split_city(text, region)
+    if city and county not in region.cities[city] and typed:
         return {"status": "ok", "items": [], "more": False, "near": False}
     if not typed and len(squash(text)) < 2:
         return {"status": "need_english", "items": [], "more": False, "near": False}
     adapter = live_adapter(county, instances)
 
     def is_here(r: dict) -> bool:
-        return bool(typed and (s := street(r["address"])) and same_street(typed, s))
+        return bool(typed and (s := street(r["address"], region.quadrants)) and same_street(typed, s))
 
-    whole, part = squash(text), squash(label) if label_city and CITY_COUNTY[label_city] == county else ""
+    whole, part = squash(text), squash(label) if label_city and county in region.cities[label_city] else ""
 
     def is_named(r: dict) -> bool:
         official = squash(r["name"])
@@ -238,7 +270,7 @@ def find(text: str, county: str, name: str = "", instances: dict | None = None) 
         if not items and not typed and not (label_city and not part):  # Keep approximate matches in the requested city's county.
             # Retry with the most distinctive word, ignoring the city in the business name.
             padded = f" {' '.join(matching.words(label))} "
-            place = label_city or next((c for c in CITY_NAMES if f" {c} " in padded), "")
+            place = label_city or next((c for c in region.city_names if f" {c} " in padded), "")
             # Izakaya Rintaro is registered as RINTARO.
             own = matching.distinctive(label, place)
             key = max([w for w in own if w not in KINDS] or own, key=len, default="")

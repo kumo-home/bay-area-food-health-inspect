@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toEntry } from './directory';
-import { boxOf, calendarOf, type Choices, groupStays, isLikely, lastIn, monthsOf, nearby, readChoices, shopsNear, toggled, toGrid, withChoices } from './match';
+import { boxOf, calendarOf, type Choices, groupStays, isLikely, lastIn, monthsOf, nearby, nextOpen, readChoices, shopsNear, toggled, toGrid, withChoices } from './match';
 import type { Stay } from './timeline';
 import type { Shop } from './types';
 
@@ -109,4 +109,12 @@ it('存坏了的选择不要，好的留下', () => {
   const good: Choices = { A: [NOODLE], I: [] };
   expect(readChoices({ ...good, X: 'no', Y: [{ id: 3 }], Z: [null] })).toEqual(good);
   for (const bad of [null, 3, 'x', [1]]) expect(readChoices(bad)).toEqual({});
+});
+
+it('after ignoring a stop, goes on to the next one without an answer', () => {
+  const list = ['A', 'B', 'C', 'D'].map((id) => stay(id, 37.3, -121.9));
+  expect(nextOpen(list, 'A', {})).toBe('B');
+  expect(nextOpen(list, 'A', { B: [], C: [NOODLE] })).toBe('D');
+  expect(nextOpen(list, 'D', { A: [], B: [] })).toBe('C');
+  expect(nextOpen(list, 'D', { A: [], B: [], C: [NOODLE] })).toBeNull();
 });

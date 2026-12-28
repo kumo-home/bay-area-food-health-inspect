@@ -1,3 +1,4 @@
+import * as region from '#region';
 import table from '../data/violations.json';
 import type { Violation } from './types';
 
@@ -10,6 +11,8 @@ const CLOSED = 'IMMEDIATE HEALTH PERMIT SUSPENSION AND CLOSURE';
 
 /** Return a Chinese title. Label category-only matches explicitly and return null if neither matches. */
 export function zhTitle(v: Violation): string | null {
+  const own = (region.titles as Record<string, string>)[v.code ?? ''];
+  if (own) return own;
   const hit = titles.get(plain(v.description?.startsWith(CLOSED) ? CLOSED : v.description ?? ''));
   if (hit) return hit;
   // Santa Clara's K07 is inspection form item 7; the title is fixed.
@@ -20,9 +23,14 @@ export function zhTitle(v: Violation): string | null {
   return item ? (v.description === v.form_item!.title ? item : `类别：${item}`) : null;
 }
 
+/** Whether the Chinese says everything the English does. If not, the page shows the English as well:
+ * the text is only the item's category, or a summary. */
+export const isWhole = (zh: string) => !zh.startsWith('类别：') && !zh.includes('这里是摘要');
+
 const TYPES: [RegExp, string][] = [
-  [/^routine( inspection)?$/i, '例行检查'],
-  [/^(follow-?up( inspection)?|re-?inspection)$/i, '复查'],
+  [/^routine( inspection)?(\/field review)?$/i, '例行检查'],
+  [/^(follow-?up( inspection)?|re-?inspection|return inspection)$/i, '复查'],
+  [/^educational inspection$/i, '指导性走访，不计分'],
   [/^risk factor inspection$/i, '风险因素检查'],
   [/^critical risk inspection$/i, '重点风险检查'],
   [/^complaint( inspection)?$/i, '投诉检查'],

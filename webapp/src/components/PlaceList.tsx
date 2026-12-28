@@ -1,11 +1,13 @@
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { measureElement, useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
 import { type KeyboardEvent, memo, type ReactNode, useEffect, useRef } from 'react';
 import { getHealth } from '../lib/api';
 import { formatDate } from '../lib/places';
 import { pieces } from '../lib/search';
+import { listedType } from '../lib/shop-types';
 import type { Place } from '../lib/types';
-import { Mark, Summary, Tag } from './ui';
+import { groupLine, matchLine } from '../lib/groups';
+import { PlaceMark, PlaceTag, Summary, Tag } from './ui';
 import { t } from '../lib/lang';
 
 interface Props {
@@ -22,10 +24,16 @@ interface Props {
   onHover(key: string | null): void;
 }
 
+const ROW = 84;
+/** On phones the list is hidden while details are open, and hidden rows measure 0. Taking that as their size
+ * would pull in more and more rows, up to every shop on the list, so keep the size known before. */
+const measure = (el: HTMLElement, entry: ResizeObserverEntry | undefined, list: Virtualizer<HTMLDivElement, HTMLElement>) =>
+  (el.offsetHeight ? measureElement(el, entry, list) : list.measurementsCache[list.indexFromElement(el)]?.size ?? ROW);
+
 export const PlaceList = memo(function PlaceList({ places, query, near, selected, lift, order, empty, onSelect, onHover }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
-  const rows = useVirtualizer({ count: places.length, getScrollElement: () => box.current, estimateSize: () => 84, overscan: 8, getItemKey: (i) => places[i]!.key });
+  const rows = useVirtualizer<HTMLDivElement, HTMLElement>({ count: places.length, getScrollElement: () => box.current, estimateSize: () => ROW, measureElement: measure, overscan: 8, getItemKey: (i) => places[i]!.key });
 
   useEffect(() => () => clearTimeout(timer.current), [places]);
 
@@ -85,14 +93,16 @@ export const PlaceList = memo(function PlaceList({ places, query, near, selected
                 onBlur={leave}
                 className="row flex w-full gap-3 border-b border-line px-4 py-3 text-left"
               >
-                <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} event={p.event} /></span>
+                <span className="flex w-10 shrink-0 justify-center pt-1"><PlaceMark place={p} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{show(p.name)}</span>
-                  <span className="block text-[13px] max-md:inline">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}<Summary text={p.summary} /></span>
+                  <span className="block text-[13px] max-md:inline">{p.tag && <span className="mr-1.5"><PlaceTag place={p} /></span>}<Summary text={p.summary} /></span>
+                  {p.members && !p.event && <span className="block text-[13px]">{groupLine(p)}</span>}
+                  {p.members && matchLine(p) && <span className="block truncate text-[13px]">{show(matchLine(p))}</span>}
                   {p.passedOn && <span className="mt-1 flex items-center gap-1.5 text-[13px]"><Tag kind="pass">{t('已通过', 'Passed')}</Tag>{formatDate(p.passedOn)}</span>}
                   {p.extra && <span className={clsx('block text-[13px]', !p.passedOn && "max-md:inline max-md:before:content-['_·_']")}>{p.extra}</span>}
                   {p.warning && !p.candidates.length && <span className="line-clamp-2 text-[13px] text-muted">{p.warning}</span>}
-                  <span className="block truncate text-[13px] text-muted">{p.away && `${p.away} · `}{show(p.where)}</span>
+                  <span className="block truncate text-[13px] text-muted">{p.away && `${p.away} · `}{listedType(p.type) && <><span className="text-ink">{listedType(p.type)}</span> · </>}{show(p.where)}</span>
                 </span>
               </button>
             </li>

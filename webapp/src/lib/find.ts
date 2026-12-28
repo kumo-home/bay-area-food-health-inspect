@@ -1,7 +1,7 @@
 import { lang } from './lang';
 import type { County, FindResult, Shop } from './types';
 
-/** Spot check: six counties each returned */
+/** One search, with what each county returned */
 export interface Live {
   text: string;
   waiting: County[];

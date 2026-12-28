@@ -64,7 +64,11 @@ class KingTests(unittest.TestCase):
         self.assertIsNone(out["restaurant"]["also_listed_as"])
         self.assertTrue(any("future" in w for w in out["warnings"]))
         self.assertEqual(out["latest"]["placard"]["date"], "2026-11-19")
-        self.assertEqual(out["source_links"][0]["kind"], "facility_page")
+        self.assertEqual([x["kind"] for x in out["source_links"]], ["facility_map", "records_table"])
+        for link in out["source_links"]:  # pages for people, never the raw API
+            self.assertIn("PFE-PR-1%2", link["url"])
+            self.assertNotIn(".json", link["url"])
+            self.assertNotIn("dlg=", link["url"])
 
     def test_bad_ids_are_not_sent(self):
         self.assertEqual(service.health("king:PFE-PR-1' OR 1=1", 5, {"king": self.adapter([])})["status"], "invalid_argument")

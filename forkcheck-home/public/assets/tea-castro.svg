@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="night" width="218" height="154" viewBox="0 0 218 154" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<title>Sipping milk tea along Castro Street near Mountain View’s performing arts center</title>
+<defs>
+ <filter id="wash" x="-5%" y="-6%" width="110%" height="112%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" numOctaves="2" baseFrequency=".04" seed="30" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" xChannelSelector="R" yChannelSelector="G" scale="1.1" result="paint"/>
+  <feTurbulence baseFrequency=".42" numOctaves="1" type="fractalNoise" result="paper"/>
+  <feColorMatrix in="paper" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .10 0 0 0 .93" result="texture"/>
+  <feComposite in="paint" in2="texture" operator="in"/>
+ </filter>
+ <filter id="pen" x="-6%" y="-6%" width="112%" height="112%">
+  <feTurbulence type="fractalNoise" numOctaves="2" baseFrequency=".08" seed="5" result="paper"/>
+  <feDisplacementMap in="SourceGraphic" in2="paper" xChannelSelector="R" yChannelSelector="G" scale=".55"/>
+ </filter>
+ <style>
+ :root{--sky:#c4e0df;--cloud:#fff9e9;--sun:#f6c76d;--hill:#89afa2;--leaf:#6f9781;--tree:#416f64;--bud:#b4c884;--glass:#77a4a9;--stone:#f5d299;--wall:#f3b596;--tile:#d6744e;--street:#f7dfbe;--shadow:#ac7951;--ink:#375357;--panes:#fff7dc;--sign:#285c56;--hat:#e3734c;--jacket:#478876}
+ #night:target{--sky:#345265;--cloud:#758892;--sun:#ffdf92;--hill:#597a83;--leaf:#538375;--tree:#285954;--bud:#93af78;--glass:#4f7480;--stone:#e9b67d;--wall:#d48f76;--tile:#b35843;--street:#587c7a;--shadow:#254e59;--ink:#30494e;--panes:#ffdf9b;--sign:#285252;--hat:#f28a5c;--jacket:#579c8d}
+ .day{display:inline} .night{display:none} #night:target .day{display:none} #night:target .night{display:inline}
+ .water{filter:url(#wash)}.ink{filter:url(#pen);stroke:var(--ink);stroke-width:1.4}
+ .hero{filter:url(#pen);stroke:#303f40;stroke-width:2.1}
+ .s{stroke-width:1.15}.f{stroke-width:.8}.none{stroke:none}
+ </style>
+ <clipPath id="postcard"><path d="M8 25l-3-8 27-5 29 1L98 5l34 6 35-4 39 10-1 9 7 10-3 23 5 18-5 24 3 30-8 3 2 6-41-1-37 6-23-3-47 5-27-3-21 1 2-6-7-9 3-22-6-21 6-12-4-27 6-12z"/></clipPath>
+ <g id="palm" stroke="var(--ink)" stroke-width="1.4">
+ <path fill="#c8966d" d="M-3 81Q3 27-2 2l5 1Q8 40 4 81Z"/>
+ <path stroke-width=".9" d="M1 50l4 2m-4-8 4 2M2 32l3 1M0 65l4 1"/>
+ <path fill="var(--leaf)" d="M1 1Q-14-14-27 3l8-2-1 3L-6 1q-20 5-16 18l6-7-1 5 9-8q-5 9 1 15L2 6l4 9 1-5 7 9Q16 8 6 3l13 6-2-4 11 4Q23-5 6 0q5-9 17-10Q11-17 1-5q-6-17-19-13Q-6-11 1 1Z"/>
+ <path stroke="var(--bud)" d="M0 2Q-10-5-20 1m20 1q-10 2-17 10M3 1q7-10 15-10M3 2q11-2 18 2"/>
+ </g>
+</defs>
+<g clip-path="url(#postcard)">
+<g class="water"><path fill="var(--sky)" d="M0 0h218v151H0z"/>
+<path fill="var(--cloud)" opacity=".72" d="M-5 44l15-3q2-12 18-10 6-11 21-3 8 4 8 10l19 4zM100 25l18-5q4-9 15-6 5-7 14-5l6 6 33 8zM151 49l30-6q5-8 14-7l9 5 18 5z"/>
+<circle cx="63" cy="27" r="13" fill="var(--sun)"/></g>
+<g class="night" fill="var(--sun)"><circle cx="68" cy="22" r="11" fill="var(--sky)"/>
+<path d="M88 13l1 4 4 1-4 1-1 4-1-4-4-1 4-1zm95 8 1 4 3 1-3 1-1 4-1-4-3-1 3-1z"/><circle cx="32" cy="23" r="1.4"/><circle cx="117" cy="33" r="1.5"/><circle cx="160" cy="18" r="1.25"/></g><g class="water">
+<path fill="var(--hill)" d="M0 65L21 54 40 55 70 42 109 55 128 47 150 51 184 35 215 50 224 133H0z"/>
+<path fill="var(--leaf)" d="M-5 98l32-31 36-9 24 8 36-7 17 5 36-6 43 9v47L0 110z"/>
+<path fill="var(--street)" d="M0 107l47 1 83-3 89 6v36H0z"/>
+<path fill="var(--shadow)" opacity=".43" d="M14 124l67-4 100-3 28 6-59 1-20 7-106 4zm142 13 35-7 8 4z"/>
+</g><path class="ink f" opacity=".62" d="M15 113l83-3 97 2m-112 12 95 1m21-3 13 5m-39 4 10 8m-33-6 10 9M47 120l-12 9"/>
+<g class="water">
+<!-- Castro St pedestrian promenade: receding street + cozy brick/cream storefronts + striped awning + leafy street trees -->
+<path fill="var(--street)" d="M50 112L78 72l26 0 28 40z"/>
+<path fill="var(--wall)" d="M4 54l44-5v60H4z"/>
+<path fill="var(--stone)" d="M48 61l30-3v44H48z"/>
+<path fill="var(--tile)" d="M3 52l47-5v6L3 58zm45 7l31-3v5l-31 3z"/>
+<path fill="var(--glass)" d="M10 66h14v13H10zm19-2h13v13H29zm24 7h19v13H53z"/>
+<path fill="var(--panes)" d="M12 86h30v20H12zm41 1h20v16H53z"/>
+<!-- Striped cafe awning on Castro St storefront -->
+<path fill="var(--tile)" d="M8 79l38-3 4 10-44 3z"/>
+<path fill="var(--panes)" d="M15 79l7-1 2 10-7 1zm14-1l7-1 2 10-7 1z"/>
+<!-- Distant leafy street trees lining the pedestrian promenade -->
+<circle cx="84" cy="65" r="11" fill="var(--leaf)"/>
+<circle cx="96" cy="68" r="9" fill="var(--tree)"/>
+<circle cx="110" cy="63" r="12" fill="var(--leaf)"/>
+<circle cx="122" cy="68" r="10" fill="var(--tree)"/>
+</g>
+<g class="ink">
+<!-- Storefront outlines & windows -->
+<path d="M4 54l44-5v60M48 61l30-3v44M8 79l38-3 4 10-44 3zm2 7h32v19M53 87h20v15M10 66h14v11H10zm19-2h13v11H29zm24 7h19v10H53z"/>
+<!-- Pedestrian street curbs & tree trunks -->
+<path class="s" d="M56 108L80 73m22 0 18 35M84 74v14m26-14v16"/>
+<!-- Festive Castro St overhead string lights -->
+<path class="f" d="M46 54q40 16 82-2M52 65q34 12 72-1"/>
+<g fill="#fff7dc" stroke="var(--ink)" stroke-width=".8">
+<circle cx="60" cy="59" r="2"/><circle cx="74" cy="63" r="2"/><circle cx="88" cy="64" r="2"/><circle cx="102" cy="61" r="2"/><circle cx="115" cy="57" r="2"/>
+<circle cx="66" cy="70" r="1.7"/><circle cx="82" cy="72" r="1.7"/><circle cx="98" cy="70" r="1.7"/>
+</g>
+<!-- Outdoor dining patio umbrella & cafe table -->
+<path fill="#58929d" d="M62 84L44 96l36-1z"/><path fill="#ffe6ac" d="M62 84l-6 12 12-1Z"/>
+<path d="M62 82v32m-12-9h24m-17 9-4-6m22 6 4-6"/>
+</g>
+<path d="M0 113l8-7 9-1 8 7 13-1 24 3-4 9-57 5Z" fill="var(--leaf)"/>
+<path d="M0 38q6-2 11-17l17-4q10-6 21 6l8 8-12 9-8 10-11-2-10 13-18 11Z" fill="var(--leaf)"/>
+<path d="M0 32l4 10 17-12 16 3 4-9 8 4-7 9-12 6-7-1L11 57 0 61Z" fill="var(--tree)"/>
+<path class="ink" d="M9 106q7-35 5-65m-3 30 15-33m-14 28-6-12"/>
+<g transform="rotate(-4 42 45)">
+<path stroke="#405358" stroke-width="3.2" d="M27 49v71"/>
+<path d="M5 41l69-1 1 15-69 1Z" fill="#2b6056" stroke="#fff1cf" stroke-width="1.2"/>
+<path transform="translate(9 44) scale(.91 1)" stroke="#fff9dd" stroke-width="1.42" d="M6 1Q0-2 0 4t6 4m2 1 3-9 4 9m-6-3h5m8-5q-7-3-5 2l5 3q1 5-5 2m8-8h7m-4 0v9m7 0V0q9 0 1 5l4 4m6-9q-6-1-4 7 5 5 6-2t-2-5m12 1q-6-2-4 2l4 2q2 5-4 3m7-8h6m-3 0v8"/>
+</g>
+<path class="ink" stroke-width="2" d="M37 136l51-7m-55-7 21-2m-30 13 5-1"/>
+<g class="night" fill="#ffd388"><circle cx="60" cy="59" r="3"/><circle cx="74" cy="63" r="3"/><circle cx="88" cy="64" r="3"/><circle cx="102" cy="61" r="3"/><circle cx="115" cy="57" r="3"/><circle cx="66" cy="70" r="2.4"/><circle cx="82" cy="72" r="2.4"/><circle cx="98" cy="70" r="2.4"/></g><g class="hero" transform="translate(211 0) scale(-1 1)">
+<g transform="rotate(5 56 61)">
+<path fill="#344746" d="M24 49q-10 18-3 28l-9 9q4 8 16 8l-5 3q20 8 40-2l20-1q12-7 4-17l8 2-5-8q-5-28-13-29Z"/>
+<path fill="#ffce9f" d="M43 46q16-10 38 0l3 16 3 6-4 4Q80 89 63 88l-1 7-17-4 1-9q-7-2-10-9c-10 0-9-19 2-10z"/>
+<path fill="#334444" stroke="none" d="M29 59l8-16 44-5 4 19Q76 55 72 47l-2 9q-9-3-12-9-1 10-11 13l1-6q-5 3-8 15l-6-8Z"/>
+<path fill="#ea9b6b" stroke="none" d="M46 81q8 6 17 7l-1 5-13-3z"/>
+<path class="s" d="M32 66l5 3m10-10q4-4 9-2m16-1q4-3 8 0m-13 9 2 4-3 1"/>
+<path d="M45 67q6-7 12-3m15-2q5-5 9 0" stroke-width="2.1" />
+<path d="M65 75q5-3 7 0l-2 2-4-1z" fill="#a75742" stroke-width="1"/>
+<g stroke="none" fill="#ed926a"><ellipse cx="49" cy="74" rx="6" ry="3"/><ellipse cx="79" cy="70" rx="4.5" ry="2.7"/></g>
+<path class="s" stroke="#839186" d="M28 69q0 10-5 13m11-5q0 6-4 9M80 50l-2-3"/>
+<path fill="var(--hat)" d="M18 54l8-24q3-9 15-11 12-4 26 1 15 4 17 20l13 4q5 6-5 7Q50 43 18 60l-7 2q-5-2 7-8Z"/>
+<path fill="#ac5242" stroke="none" d="M20 54l7-20 3 2 1 9q24-10 51-6l4 4Q40 42 20 54Z"/>
+<path class="s" d="M19 53q34-15 65-12m-50-1 3-12m28-8 5 5 4 11" />
+<path d="M45 36q-2-8 6-10l3-2 3 2q6 3 4 9-7 4-16 1Z" fill="#fff4cf" stroke-width="1.4"/>
+<path d="M50 32h.1m7-1h.1" stroke-width="2.4"/>
+<path d="M53 33l1 .5 1-1" class="f"/>
+</g>
+<!-- The whole figure is mirrored, including the strap and the near sleeve. -->
+<path fill="#e8ad57" d="M28 96Q5 99 3 137q1 6 15 6l10-24Z"/>
+<path fill="var(--jacket)" d="M12 150q0-38 10-52l16-9 12 5 13-2q19 2 23 22l9 36Z"/>
+<path class="s" d="M79 124q4 10 4 19"/>
+<path fill="#fcf0cd" d="M38 89q12 6 25 4l-3 29-9 2Z"/>
+<path stroke="#db804e" stroke-width="3" d="M46 105l15 1"/>
+<path fill="var(--jacket)" d="M32 92l6-3q11 13 16 29l-18 4-5-20zM63 93l6 1 2 19-11 5q-1-15 3-25Z"/>
+<path fill="#e8ad57" d="M20 98q4-5 12-7 11 3 14 27l-9 3Q34 98 20 98Z"/>
+<path fill="var(--jacket)" d="M38 117Q35 98 24 97C12 96 10 114 14 124q5 13 25 13 29 2 42-12l-10-16q-16 1-33 8Z"/>
+<path fill="#2e675e" stroke="none" opacity=".55" d="M15 121q8 16 40 14-31 6-40-14"/>
+<path d="M38 117q-10 4-14 11m14-11-10-5"/>
+<path class="s" d="M43 132q6-2 12-7"/>
+<path fill="#94bda3" d="M64 110l8-5q9 6 14 18l-9 6q-5-11-13-19Z"/>
+<path fill="#4c6966" stroke-width="1.7" d="M68 77l2-3 37 17-4 4Z"/>
+<g transform="translate(109 91) scale(.92) rotate(14)"><g stroke="#443d33" stroke-width="2">
+<path fill="#fff7e3" d="M-17 2l4 41q12 4 26-1l4-40Z"/>
+<path fill="#e4be93" stroke="none" d="M-15 6l7 2L2 6l12 1-3 34q-10 4-22 0Z"/>
+<path fill="#ffefd1" stroke="none" d="M-9 7l8 2-1 6-8-2zm12 4 7-4 2 6-6 4z"/>
+<path d="M-13 8q4-1 13 1l12-2" stroke-width=".9" stroke="#805333"/>
+<path d="M9 17L7 29" stroke="#fffbda" stroke-width="2.2"/>
+<g fill="#463432" stroke="none"><circle cx="-9" cy="37" r="3"/><circle cx="-3" cy="39" r="2.8"/><circle cx="4" cy="38" r="3"/><circle cx="9" cy="34" r="2.6"/><circle cx="-5" cy="32" r="2.6"/><circle cx="1" cy="32" r="2.4"/><circle cx="5" cy="27" r="2.3"/></g>
+<path fill="#fcf7df" d="M-19-2q18-3 38 0l-.5 6q-19 2-38 0z"/>
+</g></g>
+<path fill="#ffcf9d" d="M75 107q8-9 17-7c6 1 11 5 7 8q4 4-1 6 1 4-3 4-1 4-6 3l-5-1q-4-8-9-13Z"/>
+<path stroke-width="1.45" d="M99 108q-3-2-9-3m8 9q-4-3-9-3m6 7q-3-2-7-2"/>
+</g>
+</g>
+</svg>

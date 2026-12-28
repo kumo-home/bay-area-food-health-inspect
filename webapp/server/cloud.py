@@ -46,7 +46,7 @@ IP_LIMITS = {"/api/lookup": (1500, 600), "/api/health": (600, 600), "/api/recent
 CC_PER_IP = (20, 600)
 CC_TOTAL = (400, DAY)
 # Reject extra parameters that could bypass the CDN cache.
-PARAMS = {"/api/meta": set(), "/api/recent": {"county", "all", "v", "fresh"}, "/api/warm": set(), "/api/health": {"id", "point"}, "/api/directory": {"county"}, "/api/find": set(),
+PARAMS = {"/api/meta": {"region"}, "/api/recent": {"county", "all", "v", "fresh", "part"}, "/api/warm": set(), "/api/health": {"id", "point"}, "/api/directory": {"county"}, "/api/find": set(),
           "/api/lookup": set(), "/api/geocode": set(), "/api/suggest": set()}
 
 
@@ -56,7 +56,9 @@ def cdn(fresh: int, stale: int = 0) -> str:
 
 def code_id() -> str:
     """Fingerprint data retrieval and processing so UI-only changes preserve snapshots."""
-    files = [Path(server.__file__), Path(server.events.__file__), Path(server.estimate.__file__), *Path(server.service.__file__).parent.rglob("*.py")]
+    files = [Path(server.__file__), Path(server.regions.__file__), Path(server.events.__file__), Path(server.estimate.__file__),
+             Path(server.ratings.__file__), Path(server.points.__file__), server.points.FILE,
+             Path(server.sf_zips.__file__), server.sf_zips.FILE, Path(server.ratings.kinds.__file__), server.ratings.kinds.FILE, Path(server.ratings.groups.__file__), *Path(server.service.__file__).parent.rglob("*.py")]
     digest = hashlib.sha256()
     for f in sorted(files):
         digest.update(f.read_bytes())
@@ -66,7 +68,7 @@ def code_id() -> str:
 class SharedStore(server.RecentStore):
     """Keep a second copy in Runtime Cache and fall back to temporary storage if unavailable."""
 
-    def __init__(self, *args, shared=None, counties=server.service.RECENT_COUNTIES, **kwargs) -> None:
+    def __init__(self, *args, shared=None, counties=server.regions.RECENT, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.counties = counties
         self.shared, self.code = shared, code_id()
@@ -102,15 +104,15 @@ def make_app() -> server.App:
     geocoder = server.Geocoder()
     shared = get_cache(namespace="health-map") if get_cache else None
 
-    def store(name: str, days: int | None, ttl: int) -> SharedStore:
+    def store(name: str, days: int | None, ttl: int, counties: list[str]) -> SharedStore:
         # Keep expired entries for one extra day, matching the CDN stale window.
         return SharedStore(TMP / "webapp", lambda county: server.recent(county, days, geocoder),
-                           name=name, ttl=ttl, max_age=ttl + DAY, shared=shared)
+                           name=name, ttl=ttl, max_age=ttl + DAY, shared=shared, counties=counties)
 
-    return server.App(geocoder=geocoder, store=store("recent", server.WINDOW_DAYS, RECENT_TTL),
-                      archive=store("history", None, ARCHIVE_TTL),
+    return server.App(geocoder=geocoder, store=store("recent", server.WINDOW_DAYS, RECENT_TTL, server.regions.RECENT),
+                      archive=store("history", None, ARCHIVE_TTL, server.regions.ARCHIVE),
                       names=SharedStore(TMP / "webapp", server.finder.directory, name="directory", ttl=DAY, max_age=7 * DAY,
-                                        shared=shared, counties=server.finder.DIRECTORY))
+                                        shared=shared, counties=server.regions.DIRECTORY))
 
 
 class Refused(Exception):
@@ -152,7 +154,7 @@ class Cloud:
     def get(self, path: str, q: dict, ip: str = "") -> tuple[int, dict, str]:
         """HTTP status, body and Cache-Control header."""
         if path == "/api/meta":
-            return 200, {**self.app.meta(), "local_csv": False, "has_key": False}, cdn(3600, DAY)
+            return 200, {**self.app.get(path, q), "local_csv": False, "has_key": False}, cdn(3600, DAY)
         if path == "/api/recent":
             # Allow only fixed values to prevent cache bypass through arbitrary parameters.
             if q.get("all", "1") != "1" or q.get("fresh", "1") != "1" or q.get("v", str(server.API_VERSION)) != str(server.API_VERSION):
@@ -163,14 +165,14 @@ class Cloud:
                 return 503, {"error": "县里的网站暂时没有回应，请稍后再试。"}, "no-store"
             if out["stale"] and not out["refresh_failed"]:
                 # Serve the snapshot first. The client follows up with fresh=1.
-                return 200, out, "no-store"
+                return 200, server.part(out, q), "no-store"
             out = {**out, "stale": False}
             if out["refresh_failed"] or server.incomplete(out):
-                return 200, out, cdn(120, 600)
+                return 200, server.part(out, q), cdn(120, 600)
             # Measure age from retrieval, including time before the CDN cached the response.
             ttl = ARCHIVE_TTL if q.get("all") else RECENT_TTL
             left = max(1, min(ttl, int(out["saved_at"] + ttl - time.time())))
-            return 200, out, cdn(left) if q.get("fresh") else cdn(left, DAY)
+            return 200, server.part(out, q), cdn(left) if q.get("fresh") else cdn(left, DAY)
         if path == "/api/warm":
             return 200, self.warm(), "no-store"
         if path == "/api/health":
@@ -255,7 +257,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel discovers this cla
             if url.path in IP_LIMITS and not self.cloud.counter.take(f"{url.path}:{ip}", *IP_LIMITS[url.path]):
                 raise Refused(429, "操作太频繁，请过十分钟再试。")
             code, out, cache = call(url.path, q, ip)
-            self._json(code, out, cache, server.etag(out) if code == 200 and url.path == "/api/directory" else "")
+            self._json(code, out, cache, server.etag(url.path, out) if code == 200 else "")
         except Refused as exc:
             self._json(exc.code, {"error": str(exc)})
         except server.BadRequest as exc:

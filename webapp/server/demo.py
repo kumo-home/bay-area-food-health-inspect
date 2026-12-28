@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import estimate
+import events
+import ratings
 
 NOTE = "虚构数据，仅供演示。"
 R, Y, G = "closure", "conditional_pass", "pass"
@@ -22,6 +24,22 @@ SHOPS = [
     ("marin:DEMO1", "示例披萨", "San Rafael", "marin", 37.9730, -122.5250, [(22, Y, None, "Routine"), (150, G, None, "Routine")]),
     ("ala:DEMO1", "示例烧烤", "Fremont", "alameda", 37.5480, -121.9880, [(175, Y, None, None)]),
 ]
+# King County posts a rating at the door, and its numbers are penalty points: 0 is best.
+F = "unsatisfactory"
+ROUTINE, RETURN = "Routine Inspection/Field Review", "Return Inspection"
+RATED = [
+    # id, name, city, lat, lng, rating, [(days ago, result, points, type), ...], kind of place, where that comes from,
+    # position in PLACES and name there
+    ("king:DEMO1", "示例咖啡", "Seattle", 47.6097, -122.3331, "Excellent", [(12, G, 0, ROUTINE), (200, G, 5, ROUTINE)], "eat", "county"),
+    ("king:DEMO2", "示例汉堡", "Seattle", 47.6097, -122.3331, "Good", [(20, F, 25, ROUTINE), (230, G, 0, ROUTINE)], "canteen", "name"),
+    ("king:DEMO3", "示例河粉", "Seattle", 47.5979, -122.3250, "Okay", [(9, G, 0, RETURN), (23, F, 60, ROUTINE), (210, F, 40, ROUTINE)], "eat", "county"),
+    ("king:DEMO4", "示例自助餐", "Bellevue", 47.6150, -122.1930, "Needs To Improve", [(5, R, 120, ROUTINE), (150, F, 75, ROUTINE)], "corner", "snap"),
+    ("king:DEMO5", "示例超市", "Redmond", 47.6740, -122.1210, "Not Rated", [(130, F, 10, ROUTINE)], "market", "county", 0, "@grocery"),
+    ("king:DEMO7", "示例超市 - DELI", "Redmond", 47.6740, -122.1210, "Good", [(15, F, 25, ROUTINE), (210, G, 5, ROUTINE)], "market", "county", 0, "@deli"),
+    ("king:DEMO8", "示例超市 - BAKERY", "Redmond", 47.6740, -122.1210, "Excellent", [(15, G, 0, ROUTINE)], "market", "county", 0, "@bakery"),
+    ("king:DEMO6", "示例面馆", "Renton", 47.4829, -122.2171, "Good", [(4, F, 0, ROUTINE), (190, G, 5, ROUTINE)], "eat", "county"),
+]
+PLACES = [["示例超市", "market"]]
 VISITS = {"scc:DEMO1": 6, "scc:DEMO2": 4, "scc:DEMO4": 9, "scc:DEMO5": 2, "sf:DEMO1": 3, "smc:DEMO2": 5, "ala:DEMO1": 1}
 
 
@@ -33,7 +51,44 @@ def _day(ago: int) -> str:
     return (date.today() - timedelta(days=ago)).isoformat()
 
 
+def _finding(result: str, code: str, title: str, critical: bool, points: int) -> dict:
+    return {"code": code, "form_item": None, "description": title, "critical": critical, "points": points, "comment": None}
+
+
+FINDINGS = {
+    R: [("0400", "Hands washed as required", True, 25), ("2110", "Proper cold holding temperatures", True, 10),
+        ("3200", "Insects, rodents, animals not present; entrance controlled", False, 5)],
+    F: [("2110", "Proper cold holding temperatures", True, 10), ("4200", "Food contact surfaces maintained, cleaned, sanitized", False, 5), ("3400", "Wiping cloths properly used, stored; sanitizer concentration", False, 5)],
+    G: [],
+}
+
+
+def _rated_inspections(shop: tuple) -> list[dict]:
+    out = [{"inspection_id": f"{shop[0]}-{n}", "date": _day(ago), "type": kind, "result": result, "score": None, "penalty_points": points,
+            "estimate": None, "comment": None, "violations": [_finding(result, *v) for v in FINDINGS[result] if points], "report_url": None}
+           for n, (ago, result, points, kind) in enumerate(shop[6])]
+    events.mark("king", out)
+    return out
+
+
+def rated(county: str) -> dict:
+    rows = []
+    for shop in RATED:
+        seen = _rated_inspections(shop)
+        routine = next(i for i in seen if i["type"] == ROUTINE and not ratings.unstated(i["result"], i["penalty_points"]))
+        found = [i for i in seen if "types" in i]
+        passed = max((i["date"] for i in seen if found and events.is_clean(i) and i["date"] > found[0]["date"]), default=None)
+        rows.append([shop[0].split(":")[1], shop[1], f"{RATED.index(shop) + 1} Demo St", shop[2], "", shop[3], shop[4], shop[5],
+                     routine["penalty_points"], routine["date"], seen[0]["date"], seen[0]["result"],
+                     [[i["date"], i["result"], i["penalty_points"], i["types"]] for i in found], passed, *shop[7:9], *(shop[9:] or (-1, ""))])
+    return {"county": county, "status": "ok", "message": None, "truncated": False, "since": _day(365), "until": _day(0),
+            "latest_inspection_date": max(r[10] for r in rows), "later_checked": True, "types_checked": True, "saved_at": None,
+            "stale": False, "refresh_failed": False, "items": [], "places": PLACES, "shops": rows}
+
+
 def recent(county: str, days: int) -> dict:
+    if county == "king":
+        return rated(county)
     items = []
     for rid, name, city, c, lat, lng, hist in SHOPS:
         bad = [h for h in hist if h[1] in (R, Y) and h[0] < days]
@@ -52,6 +107,12 @@ def recent(county: str, days: int) -> dict:
 
 
 def health(rid: str) -> dict:
+    if place := next((s for s in RATED if s[0] == rid), None):
+        seen = _rated_inspections(place)
+        return {"status": "ok", "message": None, "inspections": seen, "source_links": [],
+                "events": [{k: i[k] for k in ("date", "result", "types")} for i in seen if "types" in i],
+                "restaurant": {"name": place[1], "address": f"{RATED.index(place) + 1} Demo St", "city": place[2], "county": "king",
+                               "rating": place[5], "latitude": place[3], "longitude": place[4]}}
     shop = next((s for s in SHOPS if s[0] == rid), None)
     if shop is None:
         return {"status": "not_found", "message": NOTE, "restaurant": None, "inspections": [], "source_links": []}
@@ -82,11 +143,17 @@ def _where(shop: tuple) -> str:
 
 
 def directory(county: str) -> dict:
+    if county == "king":
+        return {"status": "ok", "rows": [[s[0], s[1], f"{n} Demo St", s[2], "", s[3], s[4], _day(s[6][0][0])] for n, s in enumerate(RATED, 1)]}
     return {"status": "ok", "rows": [[s[0], s[1], _where(s), s[2], "", s[4], s[5], _day(s[6][0][0])[:7]] for s in SHOPS if s[3] == county]}
 
 
 def find(body: dict) -> dict:
     text, county = str(body.get("text") or "").strip().lower(), body.get("county")
+    if county == "king":
+        rows = [dict(zip(("id", "name", "address", "city", "postal_code", "lat", "lng", "last"), r)) for r in directory(county)["rows"]]
+        items = [{**r, "county": county} for r in rows if text in r["name"].lower() or r["address"].lower() in text]
+        return {"county": county, "status": "ok", "items": items, "more": False, "near": False}
     items = [{"id": s[0], "county": county, "name": s[1], "address": _where(s), "city": s[2], "postal_code": "", "lat": s[4], "lng": s[5],
               "last": _day(s[6][0][0])} for s in SHOPS if s[3] == county and (text in s[1].lower() or _where(s).lower() in text)]
     return {"county": county, "status": "ok", "items": items, "more": False, "near": False}

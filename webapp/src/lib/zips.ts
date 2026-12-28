@@ -1,5 +1,5 @@
+import * as region from '#region';
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
-import url from '../data/zips.json?url';
 import { t } from './lang';
 
 export type ZipFeature = Feature<Polygon | MultiPolygon, { zip: string; x: number; y: number }>;
@@ -34,13 +34,13 @@ export function indexZips(data: ZipData): Zips {
 }
 
 export const zipText = (picked: string[]) => (picked.length > 2 ? t(`${picked.length} 个邮编`, `${picked.length} ZIP codes`) : t(`邮编 ${picked.join('、')}`, `ZIP ${picked.join(', ')}`));
-export const noZip = (missing: string[]) => t(`没有 ${missing.join('、')} 的边界。可能不在湾区，或者是信箱专用的邮编。`, `No boundary for ${missing.join(', ')}. It may be outside the Bay Area or a PO box ZIP code.`);
+export const noZip = (missing: string[]) => t(`没有 ${missing.join('、')} 的边界。可能不在${region.name()}，或者是信箱专用的邮编。`, `No boundary for ${missing.join(', ')}. It may be outside ${region.name()} or a PO box ZIP code.`);
 
 let loading: Promise<Zips> | null = null;
 
 /** Boundary file is about 90 KB and loads only when using ZIP codes */
 export function loadZips(): Promise<Zips> {
-  loading ??= fetch(url).then((r) => {
+  loading ??= fetch(region.zipsUrl).then((r) => {
     if (!r.ok) throw new Error(String(r.status));
     return r.json() as Promise<ZipData>;
   }).then(indexZips);

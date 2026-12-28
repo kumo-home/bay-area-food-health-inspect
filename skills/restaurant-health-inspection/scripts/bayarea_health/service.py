@@ -57,7 +57,8 @@ def source_links(detail: dict) -> list[dict]:
 
     Santa Clara: one official PDF per inspection. San Mateo: the facility's page on the county
     portal (every visit, violation and reading). SF: a prefilled portal search (the portal's
-    PDF ids are not in the open data). Alameda and others: the county portal page.
+    PDF ids are not in the open data). King: the county's map at the shop, plus a table of its rows.
+    Marin: that table only. Alameda and others: the county portal page.
     """
     links = []
     for insp in detail.get("inspections") or []:
@@ -66,7 +67,13 @@ def source_links(detail: dict) -> list[dict]:
     if not links:
         if detail.get("facility_url"):
             links.append({"date": None, "kind": "facility_page", "url": detail["facility_url"]})
-        elif detail.get("portal_search_url"):
+        if detail.get("map_url"):
+            links.append({"date": None, "kind": "facility_map", "url": detail["map_url"]})
+        if detail.get("records_url"):
+            links.append({"date": None, "kind": "records_table", "url": detail["records_url"]})
+        if links:
+            return links
+        if detail.get("portal_search_url"):
             links.append({"date": None, "kind": "portal_search", "url": detail["portal_search_url"]})
         elif detail.get("portal_url"):
             links.append({"date": None, "kind": "portal", "url": detail["portal_url"]})

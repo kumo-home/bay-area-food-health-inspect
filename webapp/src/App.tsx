@@ -1,10 +1,12 @@
-import { IconCheck, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconSearch, IconX } from '@tabler/icons-react';
+import * as region from '#region';
+import { IconCheck, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { Component, lazy, type ReactNode, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { toast, Toaster } from 'sonner';
 import { AllTimeNote, CountyChips, countyStatus, Coverage, DataNotes } from './components/Counties';
 import { Detail } from './components/Detail';
+import { GroupDetail } from './components/GroupDetail';
 import { FilterSheet } from './components/FilterSheet';
 import { Filters } from './components/Filters';
 import { Matcher } from './components/Matcher';
@@ -16,19 +18,26 @@ import { type Official, SearchBar } from './components/SearchBar';
 import { PinBar } from './components/PinBar';
 import { PickBar } from './components/PickBar';
 import { type Angle, Settings } from './components/Settings';
+import { SignFilter } from './components/SignFilter';
 import { SortMenu } from './components/SortMenu';
+import { TypeFilter } from './components/TypeFilter';
 import { Sheet, type Snap, snapHeight } from './components/Sheet';
-import { Count, IconButton, Segmented, Switch } from './components/ui';
+import { Segmented } from './components/Segmented';
+import { Button, Count, IconButton, Switch } from './components/ui';
 import { API_VERSION, getHealth, getMeta, HOSTED, lastHealth } from './lib/api';
 import { type Entry, loadDirectory, type Loaded, type Point } from './lib/directory';
 import { eventCounts, eventNames } from './lib/events';
 import { remember } from './lib/find';
-import { useLang, useMedia, useMine, useRecent, useStored, useWindowSize } from './lib/hooks';
+import { emptyGroup, groupFor, groupPlaces, isGroupKey, membersOf, withGroups } from './lib/groups';
+import { ownKey, useLang, useMedia, useMine, useRecent, useStored, useWindowSize } from './lib/hooks';
 import { count, t } from './lib/lang';
 import { byDistance, filterNear, type Near, nearName, type Origin } from './lib/near';
-import { filterEvents, type Later, linkedPlace, mergeHistory, openingHealth, recentPlaces, visitedPlaces, withPoint } from './lib/places';
+import { findOffices, shopsIn } from './lib/offices';
+import { byScore, filterEvents, type Later, linkedPlace, mergeHistory, openingHealth, ratedItems, ratedPlaces, recentPlaces, type ScoreOrder, shownTypes, visitedPlaces, withPoint } from './lib/places';
+import { filterSigns, signCounts, signName } from './lib/ratings';
 import { countyCounts, DEFAULT_DAYS, forCounty, inBounds, matchPlaces } from './lib/results';
-import type { County, EventType, Health, Meta, Place, RecentState, Shop } from './lib/types';
+import { filterTypes, shopTypeCounts, shopTypeName, typeIn } from './lib/shop-types';
+import type { County, EventType, Health, Meta, Place, RecentState, Shop, ShopType, Sign } from './lib/types';
 import { readUrl, useUrl } from './lib/url';
 import { useMatch } from './lib/use-match';
 import { filterByZip, loadZips, type Zips, zipText } from './lib/zips';
@@ -60,11 +69,17 @@ export function App() {
   /** In settings: show score as icon, or show violations. Which restaurants? */
   const [angle, setAngle] = useStored<Angle>('angle', 'score');
   const isEvents = angle === 'event';
-  const [days, setDays] = useStored<string>('days', DEFAULT_DAYS);
-  const [closureOnly, setClosureOnly] = useStored('closureOnly', false);
+  const [days, setDays] = useStored<string>(ownKey('days'), DEFAULT_DAYS);
+  const [closureOnly, setClosureOnly] = useStored(ownKey('closureOnly'), false);
   const [hidePassed] = useStored('hidePassed', false); // Old toggle, only for carrying forward previous selections
-  const [later, setLater] = useStored<Later>('later', hidePassed ? 'open' : 'all');
+  const [later, setLater] = useStored<Later>(ownKey('later'), hidePassed && !region.rated ? 'open' : 'all');
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
+  /** Rated regions, score view: which ratings, and only shops with a warning */
+  const [signs, setSigns] = useState<Sign[]>([]);
+  const [alerts, setAlerts] = useState(false);
+  /** Rated regions, both views: which sorts of place */
+  const [shopTypes, setShopTypes] = useState<ShopType[]>([]);
+  const [raw, setRaw] = useStored(ownKey('rawPoints'), false);
   const [problemsOnly, setProblemsOnly] = useState(false);
   const [minePage, setMinePage] = useState<MinePage | null>(null);
   const [pickedCounty, setCounty] = useState<string | null>(() => readUrl().county);
@@ -77,7 +92,7 @@ export function App() {
    * removes from the map. */
   const [link, setLink] = useState<{ id: string; health: Health | null } | 'loading' | null>(selected ? 'loading' : null);
   const [directory, setDirectory] = useState<{ entries: Entry[]; state: Loaded }>({ entries: [], state: 'loading' });
-  const [searched, setSearched] = useStored<Shop[]>('searched', NO_SHOPS);
+  const [searched, setSearched] = useStored<Shop[]>(ownKey('searched'), NO_SHOPS);
   const [hovered, setHovered] = useState<string | null>(null);
   /** Tap the restaurant icon on mobile map: first show a mini card, then detail on tap */
   const [carded, setCarded] = useState<string | null>(null);
@@ -102,7 +117,7 @@ export function App() {
   const [lastShop, setLastShop] = useState<Origin | null>(null);
   /** No sort selected: order by distance (nearest first), otherwise by inspection date. After selecting a
    * store, clicking another starts from the previously selected one. */
-  const [sort, setSort] = useState<'default' | Origin | null>(null);
+  const [sort, setSort] = useState<'default' | ScoreOrder | Origin | null>(null);
   const [miles, setMiles] = useStored('miles', '1');
   const [snap, setSnap] = useState<Snap>('half');
   const [chosen, setChosen] = useStored<Theme | null>('theme', null);
@@ -129,11 +144,12 @@ export function App() {
   useEffect(loadMeta, [loadMeta]);
   useEffect(() => {
     const id = openingLink.current;
-    if (id) getHealth(id, true).then((health) => setLink({ id, health }), () => setLink({ id, health: null }));
+    if (id && isGroupKey(id)) setLink({ id, health: null });
+    else if (id) getHealth(id, true).then((health) => setLink({ id, health }), () => setLink({ id, health: null }));
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
-    document.title = t('湾区餐厅卫生检查地图', 'Bay Area restaurant inspection map');
+    document.title = region.title();
   }, [lang]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -155,8 +171,12 @@ export function App() {
   // County names in the URL might be incorrect.
   const county = !meta || counties.some((c) => c.id === pickedCounty && c.recent) ? pickedCounty : null;
   const latest = useRecent(counties);
-  const history = useRecent(days === 'all' ? counties : NONE, true);
-  const { state: recent, retry } = days === 'all' ? history : latest;
+  // A rated region's list already goes back a year.
+  const needsHistory = days === 'all' && !region.rated;
+  const history = useRecent(needsHistory ? counties : NONE, true);
+  const { state: recent, retry } = needsHistory ? history : latest;
+  /** Rated regions show every shop in score view, so time does not matter there. */
+  const everyShop = region.rated && !isEvents;
   const mine = useMine();
   const listing = isPublic || !minePage && !!mine.imported && (mine.imported.places.length > 0 || !mine.imported.unresolved);
   // Fetch restaurant names only when search bar is opened; subsequent typing is browser-local comparison.
@@ -172,40 +192,91 @@ export function App() {
   const showSearch = barOn && listing && !matching;
   const window = days === 'all' ? null : Number(days);
 
-  // Stores to display
+  /** Rated regions: which permits belong to one supermarket, office or stadium */
+  const index = useMemo(() => new Map(counties.flatMap((c) => { const s = latest.state[c.id]; return s?.phase === 'ready' ? [...membersOf(s.data)] : []; })), [counties, latest.state]);
+
+  // Stores to display. A place with several permits stays apart until all filters are through, see `whole`.
   const matched = useMemo(() => {
-    if (view === 'mine') return visitedPlaces(mine.imported?.places ?? [], mine.results, problemsOnly, estimates, undefined, isEvents);
+    if (view === 'mine') return visitedPlaces(mine.imported?.places ?? [], mine.results, problemsOnly, estimates, undefined, isEvents, raw);
     const ready = (s: RecentState | undefined) => (s?.phase === 'ready' ? s.data : null);
-    const items = counties.flatMap((c) => (window === null ? mergeHistory(ready(latest.state[c.id]), ready(history.state[c.id])) : ready(latest.state[c.id])?.items ?? []));
-    return recentPlaces(items, { days: window, closureOnly, later, events: isEvents });
-  }, [view, mine.imported, mine.results, problemsOnly, estimates, counties, latest.state, history.state, window, closureOnly, later, isEvents, lang]);
+    const rows = (c: County) => ready(latest.state[c.id])?.shops ?? [];
+    if (everyShop) return withGroups(counties.flatMap((c) => ratedPlaces(c.id, rows(c), raw)), index);
+    const items = region.rated ? counties.flatMap((c) => ratedItems(c.id, rows(c))) : counties.flatMap((c) => (window === null ? mergeHistory(ready(latest.state[c.id]), ready(history.state[c.id])) : ready(latest.state[c.id])?.items ?? []));
+    return withGroups(recentPlaces(items, { days: window, closureOnly, later, events: isEvents }), index);
+  }, [view, mine.imported, mine.results, problemsOnly, estimates, counties, latest.state, history.state, window, closureOnly, later, isEvents, everyShop, raw, index, lang]);
   const nearby = useMemo(() => (around ? filterNear(matched, around) : zips && picked.length ? filterByZip(matched, picked, zips) : matched), [matched, picked, zips, around, lang]);
-  const { places: found, near, filterText } = useMemo(() => matchPlaces(nearby, query), [nearby, query]);
+  /** Permits registered in the one office building that the search text means */
+  const inOffice = useMemo(() => {
+    const { code, loose, list } = findOffices(region.offices, isPublic ? query : '');
+    if (list.length !== 1) return null;
+    // Without ratings the list holds recent problems only. The search bar adds the other registrations.
+    const all = counties.flatMap((c) => { const s = latest.state[c.id]; return s?.phase !== 'ready' ? [] : !region.rated ? s.data.items.map((i): Shop => ({ id: i.id, county: c.id, name: i.name, address: i.address ?? '', city: i.city ?? '', zip: i.postal_code ?? '', lat: i.lat, lng: i.lng, last: i.events[0]?.date ?? '' })) : (s.data.shops ?? []).map(([id, name, address, city, zip, lat, lng, , , , last]): Shop => ({ id: `${c.id}:${id}`, county: c.id, name, address, city, zip, lat, lng, last: last ?? '' })); });
+    if (!all.length) return null;
+    const shops = shopsIn(list[0]!, all);
+    return { code, loose, shops, ids: new Set(shops.flatMap((s) => index.get(s.id)?.group.ids ?? s.id)) };
+  }, [isPublic, query, counties, latest.state, index]);
+  const { places: found, near, filterText } = useMemo(() => {
+    const plain = matchPlaces(nearby, query);
+    // A nickname such as Otter is also a word in restaurant names: those come first, if there are any.
+    return inOffice && (inOffice.code || (plain.near && inOffice.loose !== 'typo') || !plain.places.length) ? matchPlaces(nearby, query, inOffice.ids) : plain;
+  }, [nearby, query, inOffice]);
   const byType = isEvents && isPublic;
-  const hits = useMemo(() => (byType ? filterEvents(found, eventTypes) : found), [byType, found, eventTypes]);
+  const byShopType = region.rated && isPublic;
+  const ofType = useMemo(() => (byShopType ? filterTypes(found, shopTypes) : found), [byShopType, found, shopTypes]);
+  const narrow = useCallback((list: Place[]) => (byType ? filterEvents(list, shownTypes(eventTypes), undefined, closureOnly && !eventTypes.length) : everyShop && isPublic ? filterSigns(list, signs, alerts) : list), [byType, everyShop, isPublic, eventTypes, closureOnly, signs, alerts]);
+  /** In score view one matching department brings in the whole place; events show only what was found. */
+  const whole = useCallback((list: Place[]) => (isPublic ? groupPlaces(list, everyShop ? matched : undefined) : list), [isPublic, everyShop, matched]);
+  const hits = useMemo(() => whole(narrow(ofType)), [whole, narrow, ofType]);
   const activeCounty = isPublic ? county : null;
   const onMap = useMemo(() => forCounty(hits, activeCounty), [hits, activeCounty]);
   const visible = useMemo(() => inBounds(hits, inMap ? bounds : null), [hits, inMap, bounds]);
   const counts = useMemo(() => countyCounts(visible), [visible]);
   /** Number per category: same range as the list, but not filtered by type. */
-  const typeCounts = useMemo(() => (byType ? eventCounts(forCounty(inBounds(found, inMap ? bounds : null), activeCounty)) : []), [byType, found, inMap, bounds, activeCounty]);
+  const typeCounts = useMemo(() => (byType ? eventCounts(forCounty(inBounds(whole(ofType), inMap ? bounds : null), activeCounty)) : []), [byType, whole, ofType, inMap, bounds, activeCounty]);
+  const signCount = useMemo(() => (everyShop && isPublic ? signCounts(inBounds(whole(filterSigns(ofType, [], alerts)), inMap ? bounds : null)) : null), [everyShop, isPublic, whole, ofType, alerts, inMap, bounds]);
+  /** Shops of each type among those the other filters leave */
+  const shopTypeCount = useMemo(() => (byShopType ? shopTypeCounts(inBounds(whole(narrow(found)), inMap ? bounds : null)) : null), [byShopType, whole, narrow, found, inMap, bounds]);
   const aroundOrigin = useMemo<Origin | null>(() => around && { id: 'around', lat: around.lat, lng: around.lng, label: nearName(around).split(',')[0]! }, [around, lang]);
-  const origin = sort === 'default' ? null : sort ?? aroundOrigin;
+  const anchor = typeof sort === 'object' ? sort : null;
+  // Event view shows no scores, so the order there falls back as if none was picked.
+  const scoreOrder = !isEvents && (sort === 'high' || sort === 'low') ? sort : null;
+  const origin = sort === 'default' || scoreOrder ? null : anchor ?? aroundOrigin;
   const listed = useMemo(() => {
     const rows = visible === hits ? onMap : forCounty(visible, activeCounty);
-    return origin ? byDistance(rows, origin) : rows;
-  }, [visible, hits, onMap, activeCounty, origin]);
+    return scoreOrder ? byScore(rows, scoreOrder) : origin ? byDistance(rows, origin) : rows;
+  }, [visible, hits, onMap, activeCounty, origin, scoreOrder]);
+  const scored = useMemo(() => listed.filter((p) => p.score != null).length, [listed]);
   const passed = useMemo(() => listed.filter((p) => p.passedOn).length, [listed]);
   // Changing the search, county, time or type filters never closes open details: a shop that no longer
   // matches leaves the list but keeps its icon and details until the user closes it. Shops from shared
   // links and search work the same way.
+  /** The rows of these permits, as in score view whatever the current view is */
+  const permits = useCallback((ids: string[]) => {
+    const wanted = new Set(ids);
+    return withGroups(counties.flatMap((c) => { const s = latest.state[c.id]; return s?.phase === 'ready' ? ratedPlaces(c.id, (s.data.shops ?? []).filter((r) => wanted.has(`${c.id}:${r[0]}`)), raw) : []; }), index);
+  }, [counties, latest.state, index, raw, lang]);
+  const inside = useMemo(() => inOffice && !region.rated ? recentPlaces(counties.flatMap((c) => { const s = latest.state[c.id]; return s?.phase === 'ready' ? s.data.items.filter((i) => inOffice.ids.has(i.id)) : []; }), { days: null, closureOnly: false, later: 'all' })
+    : inOffice && groupPlaces(permits([...inOffice.ids])).sort((a, b) => Number(b.type === 'canteen') - Number(a.type === 'canteen')), [inOffice, permits, counties, latest.state]);
+  /** The place that is open, or that holds the open permit. Links and search lead to single permits. */
+  const group = isPublic && selected ? groupFor(index, selected) : undefined;
   const linked = useMemo(() => {
+    if (group) {
+      if (onMap.some((p) => p.key === group.key)) return null;
+      const members = matched.filter((p) => p.group === group);
+      return members.length ? groupPlaces(members)[0]! : emptyGroup(group, permits(group.ids.slice(0, 1))[0]!);
+    }
     if (!isPublic || link === 'loading') return null;
     const shown = link ?? (selected ? { id: selected, health: lastHealth(selected) } : null);
-    return shown?.health ? linkedPlace(shown.id, shown.health, undefined, isEvents) : null;
-  }, [isPublic, link, selected, onMap, isEvents, lang]);
+    return shown?.health ? linkedPlace(shown.id, shown.health, undefined, isEvents, raw) : null;
+  }, [isPublic, link, selected, group, matched, permits, onMap, isEvents, raw, lang]);
   const pins = useMemo(() => (linked && !onMap.some((p) => p.key === linked.key) ? [...onMap, linked] : onMap), [onMap, linked]);
-  const current = useMemo(() => pins.find((p) => p.key === selected) ?? null, [pins, selected]);
+  const current = useMemo(() => pins.find((p) => p.key === (group?.key ?? selected)) ?? null, [pins, group, selected]);
+  /** One permit of the open place, and those that the event view has nothing to show for */
+  const part = useMemo(() => (group && selected && !isGroupKey(selected) ? current?.members?.find((m) => m.key === selected) ?? permits([selected])[0] : undefined), [group, selected, current, permits]);
+  const rest = useMemo(() => {
+    const shown = new Set(current?.members?.map((m) => m.key));
+    return group && !everyShop ? permits(group.ids.filter((id) => !shown.has(id))) : NOTHING;
+  }, [group, current, everyShop, permits]);
   // On mobile, when detail panel is closed, remember the last restaurant tapped so users can sort the
   // list by it upon return.
   const chosenShop = current ?? pins.find((p) => p.key === carded);
@@ -219,6 +290,11 @@ export function App() {
     (recent[c.id]?.phase ?? 'loading') === 'loading' ||
     (window === null && recent[c.id]?.phase === 'error' && (latest.state[c.id]?.phase ?? 'loading') === 'loading')
   )));
+
+  /** No county gave a list: zero places would be wrong, so say that it failed. */
+  const sources = counties.filter((c) => c.recent);
+  const broken = isPublic && sources.length > 0 && sources.every((c) => { const s = recent[c.id]; return s?.phase === 'error' && !s.outdated; });
+  const retryAll = () => sources.forEach((c) => retry(c.id));
 
   // Operations
   const linkedNow = useRef<{ id: string; health: Health | null } | null>(null);
@@ -235,11 +311,17 @@ export function App() {
   const openFound = (s: Shop) => {
     select(s.id);
     setSearched(remember(searched, s));
-    if (onMap.some((p) => p.key === s.id)) return;
+    if (onMap.some((p) => p.key === s.id) || index.has(s.id)) return;
     const shown = lastHealth(s.id);
     setLink({ id: s.id, health: shown ? withPoint(shown, s) : openingHealth(s) });
     const update = (h: Health) => h.restaurant?.name && setLink((l) => (l && l !== 'loading' && l.id === s.id ? { id: s.id, health: withPoint(h, s) } : l));
     getHealth(s.id, true).then(update, () => {}); // Failures shown in details
+  };
+  /** Filters may leave it out of the list. */
+  const openInside = (key: string) => {
+    const shop = inOffice?.shops.find((s) => s.id === key);
+    if (shop) openFound(shop);
+    else select(key);
   };
   const tapPin = useCallback((key: string | null) => {
     select(null);
@@ -264,18 +346,19 @@ export function App() {
   useUrl(isPublic, county, selected, select);
   const close = useCallback((byKey: boolean) => {
     const key = selected;
+    const row = current?.key ?? key;
     const box = detailBox.current;
     const done = () => {
       // In the narrow window, revert the list first to capture keyboard focus.
       flushSync(() => { setSelected((now) => (now === key ? null : now)); setLink((l) => (l && l !== 'loading' && l.id === key ? null : l)); });
-      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-place="${CSS.escape(key ?? '')}"]`)?.focus({ preventScroll: true, focusVisible: byKey } as FocusOptions));
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-place="${CSS.escape(row ?? '')}"]`)?.focus({ preventScroll: true, focusVisible: byKey } as FocusOptions));
     };
     if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const fade = box.animate([{}, { opacity: 0, transform: 'translateX(12px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
       // When fading out, if another restaurant is clicked, the panel stays open; need to reset the styles.
       fade.onfinish = () => { done(); requestAnimationFrame(() => fade.cancel()); };
     } else done();
-  }, [selected]);
+  }, [selected, current]);
   const switchView = (v: View) => {
     setView(v);
     select(null);
@@ -373,30 +456,39 @@ export function App() {
   /** Restaurants with recent yellow/red placards */
   const lookedUp = isPublic ? [] : (mine.imported?.places ?? []).flatMap((p) => { const h = mine.results.get(p.key); return h?.status === 'ok' ? [h] : []; });
   const hadIssue = lookedUp.filter((h) => h.problems).length;
-  const when = [phone && isPublic && countyName, isPublic && (days === 'all' ? t('不限时间', 'all time') : t(`近 ${days} 天`, `last ${days} days`)), isPublic && closureOnly && t('曾关停', 'past closures'), isPublic && later !== 'all' && (later === 'passed' ? t('后续已通过', 'passed later') : t('未见后续通过', 'no later pass')), isPublic && isEvents && eventTypes.length > 0 && eventNames(eventTypes), lookedUp.length > 0 && !hadIssue && !mine.progress && t('近几次没有黄/红牌', 'none recently yellow or red')].filter(Boolean);
+  const when = [phone && isPublic && countyName, byShopType && shopTypes.length > 0 && shopTypes.map(shopTypeName).join(t('、', ', ')), isPublic && !everyShop && (days === 'all' ? region.rated ? t('近一年', 'last year') : t('不限时间', 'all time') : t(`近 ${days} 天`, `last ${days} days`)), isPublic && !everyShop && closureOnly && t('曾关停', 'past closures'), isPublic && everyShop && signs.length > 0 && signs.map(signName).join(t('、', ', ')), isPublic && everyShop && alerts && t('有警示', 'with a warning'), isPublic && !everyShop && later !== 'all' && (later === 'passed' ? t('后续已通过', 'passed later') : t('未见后续通过', 'no later pass')), isPublic && isEvents && eventTypes.length > 0 && eventNames(eventTypes), lookedUp.length > 0 && !hadIssue && !mine.progress && (region.rated ? t('近几次没有查到严重问题', 'no serious problems recently') : t('近几次没有黄/红牌', 'none recently yellow or red'))].filter(Boolean);
   // When the search bar is open, address and search term are already populated—no need to duplicate.
   const place = [picked.length > 0 && !barOn && zipText(picked), around && (barOn ? '' : `${nearName(around).split(',')[0]} `) + t(`${around.miles} 英里内`, `within ${around.miles} mi`), inMap && !barOn && t('地图范围内', 'map area'), !barOn && filterText && `“${filterText}”`].filter(Boolean);
 
   // Sort
   const me: Origin | null = located && !around?.me ? { id: 'me', ...located, label: t('我的位置', 'my location') } : null;
-  const origins = [aroundOrigin, me, sort !== 'default' ? sort : null, lastShop].filter((o, i, list): o is Origin => !!o && list.findIndex((x) => x?.id === o.id) === i);
+  const origins = [aroundOrigin, me, anchor, lastShop].filter((o, i, list): o is Origin => !!o && list.findIndex((x) => x?.id === o.id) === i);
   const originName = (o: Origin) => (o.id === 'me' || o.id === 'around' && around?.me ? t('我的位置', 'my location') : o.label);
-  const sorting = origins.length > 0 && (
+  // Only rated regions set scores to sort by.
+  const scoreOptions = region.rated && !isEvents && (scored > 0 || scoreOrder) ? [
+    { id: 'high', text: raw ? t('按扣分，从少到多', 'Penalty points, low to high') : t('按分数，从高到低', 'Score, high to low') },
+    { id: 'low', text: raw ? t('按扣分，从多到少', 'Penalty points, high to low') : t('按分数，从低到高', 'Score, low to high') },
+  ] : [];
+  const sorting = (origins.length > 0 || scoreOptions.length > 0) && (
     <SortMenu
       phone={phone}
-      value={origin?.id ?? 'default'}
-      options={[{ id: 'default', text: view === 'mine' ? mine.saved ? t('按店名', 'By name') : t('按去过的次数', 'Most visited') : t('按检查时间，最近的在前', 'Latest inspection') }, ...origins.map((o) => ({ id: o.id, text: t(`按距离，从${originName(o)}算起`, `Distance from ${originName(o)}`) }))]}
+      value={scoreOrder ?? origin?.id ?? 'default'}
+      options={[{ id: 'default', text: view === 'mine' ? mine.saved ? t('按店名', 'By name') : t('按去过的次数', 'Most visited') : t('按检查时间，最近的在前', 'Latest inspection') }, ...scoreOptions, ...origins.map((o) => ({ id: o.id, text: t(`按距离，从${originName(o)}算起`, `Distance from ${originName(o)}`) }))]}
       onChange={(id) => {
-        setSort(id === 'default' ? id : id === 'around' ? null : origins.find((o) => o.id === id) ?? null);
+        setSort(id === 'default' || id === 'high' || id === 'low' ? id : id === 'around' ? null : origins.find((o) => o.id === id) ?? null);
         setSnap((s) => (s === 'peek' ? 'half' : s)); // When drawer is pulled down, only a few rows are visible, making order unclear.
       }}
     />
   );
-  if (origin && origin !== aroundOrigin) place.push(t(`由近到远，从${originName(origin)}算起`, `nearest to ${originName(origin)} first`));
+  if (scoreOrder) place.push((scoreOrder === 'high'
+    ? raw ? t('扣分从少到多', 'fewest penalty points first') : t('分数从高到低', 'highest score first')
+    : raw ? t('扣分从多到少', 'most penalty points first') : t('分数从低到高', 'lowest score first'))
+    + (scored < listed.length ? t(`，没有分数的 ${listed.length - scored} 家在最后`, `, ${listed.length - scored} without a score last`) : ''));
+  else if (origin && origin !== aroundOrigin) place.push(t(`由近到远，从${originName(origin)}算起`, `nearest to ${originName(origin)} first`));
   else if (around) place.push(origin ? t('由近到远', 'nearest first') : view === 'mine' ? mine.saved ? t('按店名排', 'by name') : t('去得多的在前', 'most visited first') : t('最近检查的在前', 'latest first'));
 
   // Conditions changed, map zooms to remaining stores
-  const filters = JSON.stringify([view, isPublic ? [days, closureOnly, later, county, eventTypes] : problemsOnly, picked, around, filterText]);
+  const filters = JSON.stringify([view, isPublic ? [days, closureOnly, later, county, eventTypes, signs, alerts, shopTypes] : problemsOnly, picked, around, filterText]);
   const fitted = useRef<string | null>(null);
   const linkedUnder = useRef<string | null>(null);
   useEffect(() => {
@@ -440,17 +532,28 @@ export function App() {
     setClosureOnly(false);
     setLater('all');
     setEventTypes([]);
+    setSigns([]);
+    setAlerts(false);
+    setShopTypes([]);
     setCounty(null);
   };
   const stopped = activeCounty ? countyStatus(recent[activeCounty], window) : null;
   const empty = loading ? t('正在查询各县官方数据…', 'Loading official county data…')
+    : broken ? (
+      <div role="alert">
+        <p>{t('没有读到官方数据，不代表没有检查记录。请稍后再试。', 'The official data could not be loaded. This does not mean there are no inspections. Please try again later.')}</p>
+        <Button className="mt-3" onClick={retryAll}><IconRefresh size={16} aria-hidden />{t('重试', 'Retry')}</Button>
+      </div>
+    )
     : <>
         <p>{view === 'mine' ? t('已导入的餐厅中没有匹配的店。', 'No matches in your imported places.')
-          : stopped?.more || t('当前黄红牌名单没有匹配的店。未列出不代表没有检查记录。', 'No matches in this list of yellow and red inspections. Other inspection records may exist.')}</p>
+          : stopped?.more || (region.rated ? everyShop ? t('没有匹配的店。', 'No matching places.') : t('这段时间没有匹配的店。未列出不代表没有检查过。', 'No matches in this period. A place that is not listed may still have been inspected.') : t('当前黄红牌名单没有匹配的店。未列出不代表没有检查记录。', 'No matches in this list of yellow and red inspections. Other inspection records may exist.'))}</p>
         <div className="mt-3 flex flex-wrap justify-center gap-x-4 text-ink">
           {hasRange && <button type="button" className="min-h-10 underline underline-offset-4" onClick={clearRange}>{t('清除地点限制', 'Clear location filters')}</button>}
-          {view === 'recent' && days !== 'all' && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setDays('all')}>{t('查全部历史', 'Search all time')}</button>}
+          {view === 'recent' && days !== 'all' && !everyShop && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setDays('all')}>{region.rated ? t('看近一年', 'Show the last year') : t('查全部历史', 'Search all time')}</button>}
+          {isPublic && everyShop && (signs.length > 0 || alerts) && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => { setSigns([]); setAlerts(false); }}>{t('看所有评级', 'All ratings')}</button>}
           {isPublic && isEvents && eventTypes.length > 0 && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setEventTypes([])}>{t('看所有类型', 'All problem types')}</button>}
+          {byShopType && shopTypes.length > 0 && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setShopTypes([])}>{t('看所有店铺类型', 'All types of place')}</button>}
           {canFind && filterText && <button type="button" className="min-h-10 underline underline-offset-4" onClick={showBar}>{t('查官方登记的所有店', 'Search all registered places')}</button>}
           {filterText && <button type="button" className="min-h-10 underline underline-offset-4" onClick={() => setQuery('')}>{t('清除关键词', 'Clear search')}</button>}
         </div>
@@ -458,14 +561,24 @@ export function App() {
 
   const oldServer = !HOSTED && !!meta && (meta.version ?? 1) < API_VERSION;
   const outdated = isPublic && Object.values(recent).some((s) => s.phase === 'error' && s.outdated);
-  const views = <Segmented small={phone} label={t('视图', 'View')} value={view} onChange={switchView} options={[['recent', days === 'all' ? t('历史问题', 'Past issues') : t('近期问题', phone ? 'Issues' : 'Recent issues')], ['mine', t('我去过的', 'My visits')]]} />;
-  const chips = <CountyChips counties={counties} states={recent} counts={counts} days={window} value={county} onChange={setCounty} onRetry={retry} />;
-  const changed = [days !== DEFAULT_DAYS, closureOnly, later !== 'all', !!county, isEvents && eventTypes.length > 0].filter(Boolean).length;
+  const views = <Segmented small={phone} label={t('视图', 'View')} value={view} onChange={switchView} options={[['recent', everyShop ? t('全部店铺', 'All places') : days === 'all' && !region.rated ? t('历史问题', 'Past issues') : t('近期问题', phone ? 'Issues' : 'Recent issues')], ['mine', t('我去过的', 'My visits')]]} />;
+  // With one county there is nothing to choose, only a failed load to retry.
+  const chips = (!region.rated || !broken && counties.some((c) => latest.state[c.id]?.phase === 'error')) && <CountyChips counties={counties} states={recent} counts={counts} days={window} value={county} onChange={setCounty} onRetry={retry} />;
+  const changed = (everyShop ? [shopTypes.length > 0, signs.length > 0, alerts] : [byShopType && shopTypes.length > 0, days !== DEFAULT_DAYS, closureOnly, later !== 'all', !!county, isEvents && eventTypes.length > 0]).filter(Boolean).length;
   const reset = changed > 0 && <button type="button" className="min-h-9 text-sm font-semibold underline underline-offset-4" onClick={resetFilters}>{t('恢复默认筛选', 'Reset filters')}</button>;
-  const conditions = isPublic && (
+  const shopTypeFilter = byShopType && <TypeFilter counts={shopTypeCount} value={shopTypes} onChange={setShopTypes} />;
+  const conditions = isPublic && (everyShop ? (
     <>
-      <Segmented small label={t('时间范围', 'Time range')} value={days} onChange={setDays} options={[['7', t('7 天', '7 days')], ['30', t('30 天', '30 days')], ['90', t('90 天', '90 days')], ['all', t('不限', 'All')]]} />
-      {days === 'all' && <AllTimeNote counties={counties} states={history.state} />}
+      {shopTypeFilter}
+      <SignFilter counts={signCount} value={signs} onChange={setSigns} />
+      <Switch checked={alerts} onChange={setAlerts}>{t('只看有警示的：最近不合格或关停', 'Only with a warning: failed recently or closed')}</Switch>
+      {reset}
+    </>
+  ) : (
+    <>
+      <Segmented small label={t('时间范围', 'Time range')} value={days} onChange={setDays} options={[['7', t('7 天', '7 days')], ['30', t('30 天', '30 days')], ['90', t('90 天', '90 days')], ['all', region.rated ? t('1 年', '1 year') : t('不限', 'All')]]} />
+      {shopTypeFilter}
+      {needsHistory && <AllTimeNote counties={counties} states={history.state} />}
       <div className="space-y-1">
         <p className="text-[13px] text-muted">{t('后续检查', 'Later inspection')}</p>
         <Segmented small label={t('后续检查', 'Later inspection')} value={later} onChange={setLater} options={[['all', t('全部', 'All')], ['passed', t('已通过', 'Passed')], ['open', t('未见通过', 'No pass yet')]]} />
@@ -474,12 +587,12 @@ export function App() {
       <Switch checked={closureOnly} onChange={setClosureOnly}>{t('只看期间曾关停的', 'Closed at least once in this period')}</Switch>
       {reset}
     </>
-  );
-  const coverage = isPublic && <Coverage counties={counties} states={recent} value={county} days={window} />;
-  const notes = <DataNotes counties={counties} states={recent} days={window} latest={latest.state} events={isEvents} suggest={!!meta?.suggest} />;
+  ));
+  const coverage = isPublic && !broken && <Coverage counties={counties} states={recent} value={county} days={window} />;
+  const notes = <DataNotes counties={counties} states={recent} days={window} latest={latest.state} events={isEvents} raw={raw} suggest={!!meta?.suggest} />;
   const status = (
     <p className="text-[13px] text-muted" role="status">
-      <span className="block">{near && listed.length > 0 && t('拼写相近的有 ', 'Similar matches: ')}<b className="font-semibold text-ink"><Count value={listed.length} still={!!query} /> {t('家', listed.length === 1 ? 'place' : 'places')}</b>{when.map((x) => ' · ' + x)}{loading && t(' · 查询中…', ' · Loading…')}</span>
+      <span className="block">{near && listed.length > 0 && t('拼写相近的有 ', 'Similar matches: ')}<b className="font-semibold text-ink">{broken ? t('数据加载失败', 'Could not load the data') : <><Count value={listed.length} still={!!query || (phone && !!current)} /> {t('家', listed.length === 1 ? 'place' : 'places')}</>}</b>{when.map((x) => ' · ' + x)}{loading && t(' · 查询中…', ' · Loading…')}</span>
       {place.length > 0 && <span className="block truncate">{place.join(' · ')}</span>}
       {isPublic && later === 'all' && passed > 0 && <span className="block">{t(`其中 ${passed} 家后续已通过`, `${passed} passed a later inspection`)}</span>}
       {oldServer && !outdated && <b className="block font-semibold whitespace-normal text-alarm">{t('server.py 还是旧版，有些内容会缺。请在电脑上重启它，再刷新。', 'server.py is an old version, so some details are missing. Restart it on the computer, then reload.')}</b>}
@@ -505,6 +618,8 @@ export function App() {
       shops={filterText ? listed : NOTHING}
       suggest={!!meta?.suggest}
       onShop={select}
+      inside={inside}
+      onInside={openInside}
       near={around}
       onNear={(n) => choosePlace({ around: n })}
       miles={miles}
@@ -528,21 +643,21 @@ export function App() {
     match.open(which);
   } };
   const own = !isPublic && meta && <Mine meta={meta} mine={mine} match={asking} loaded={directory.state} onReload={() => setListTry((n) => n + 1)} phone={phone} page={minePage} onPage={setMinePage} onGrow={() => setSnap('full')} onImported={() => setFitKey((k) => k + 1)} />;
-  const onlyBad = !isPublic && (hadIssue > 0 || problemsOnly) && <Switch checked={problemsOnly} onChange={setProblemsOnly} end>{t(`只看有过黄/红牌的 ${hadIssue} 家`, `Yellow or red only (${hadIssue})`)}</Switch>;
-  const rows = <PlaceList places={listed} query={filterText} near={near} selected={selected ?? carded} lift={!!carded} order={origin ? `${origin.id} ${origin.lat} ${origin.lng}` : ''} empty={empty} onSelect={select} onHover={setHovered} />;
+  const onlyBad = !isPublic && (hadIssue > 0 || problemsOnly) && <Switch checked={problemsOnly} onChange={setProblemsOnly} end>{region.rated ? t(`只看查到过问题的 ${hadIssue} 家`, `With problems only (${hadIssue})`) : t(`只看有过黄/红牌的 ${hadIssue} 家`, `Yellow or red only (${hadIssue})`)}</Switch>;
+  const rows = <PlaceList places={listed} query={filterText} near={near} selected={current?.key ?? selected ?? carded} lift={!!carded} order={scoreOrder ?? (origin ? `${origin.id} ${origin.lat} ${origin.lng}` : '')} empty={empty} onSelect={select} onHover={setHovered} />;
 
   // Drawer on mobile shows only half-screen: one row for toggle and buttons, one for instructions, rest
   // for the list.
   const matcher = matching && <Matcher match={match} phone={phone} onHover={setHovered} onGrow={() => setSnap('full')} />;
   const pocket = matcher || (
     <>
-      <h1 className="sr-only">{t('湾区餐厅卫生检查', 'Bay Area inspections')}</h1>
+      <h1 className="sr-only">{region.heading()}</h1>
       <div className="space-y-2 px-4 pb-2">
         <div className="flex items-center gap-2">
           {views}
           <span className="flex-1" />
           {listing && sorting}
-          {isPublic && <FilterSheet open={folded} onOpen={setFolded} changed={changed} title={t('筛选', 'Filters')} done={t(`看 ${listed.length} 家`, `Show ${count(listed.length, 'place')}`)}>
+          {isPublic && <FilterSheet open={folded} onOpen={setFolded} changed={changed} title={t('筛选', 'Filters')} done={broken ? t('完成', 'Done') : t(`看 ${listed.length} 家`, `Show ${count(listed.length, 'place')}`)}>
             {chips}
             <div className="space-y-3">{conditions}</div>
           </FilterSheet>}
@@ -557,7 +672,7 @@ export function App() {
     <>
       <div className="space-y-3 px-4 pt-4 pb-3">
         <header className="flex items-center">
-          <h1 className="flex-1 truncate text-base font-bold">{t('湾区餐厅卫生检查', 'Bay Area inspections')}</h1>
+          <h1 className="flex-1 truncate text-base font-bold">{region.heading()}</h1>
           <span className="-mr-2 flex">
             <IconButton id="list-shut" label={t('收起列表', 'Collapse list')} onClick={(e) => foldList(true, e.detail === 0)}><IconLayoutSidebarLeftCollapse size={20} /></IconButton>
           </span>
@@ -585,10 +700,14 @@ export function App() {
   /** Switch view without changing filters. Open restaurants might have no selected issues; keep the
    * detail panel open when navigating from links. */
   const turnTo = (to: Angle) => {
-    if (to === 'event' && eventTypes.length && current) setLink((l) => l ?? { id: current.key, health: lastHealth(current.key) });
+    if (to === 'event' && (eventTypes.length || region.rated) && current && !group) setLink((l) => l ?? { id: current.key, health: lastHealth(current.key) });
     startTransition(() => setAngle(to));
   };
-  const detail = current && <Detail key={current.key} place={current} county={counties.find((c) => c.id === current.county)} estimates={estimates} sheet={phone} events={isEvents} onFlip={(events) => turnTo(events ? 'event' : 'score')} onClose={close} onChoose={(id) => mine.choose(current.key, id)} asking={mine.asking.has(current.key)} onAsk={() => mine.lookupOne(current.key)} />;
+  const currentState = current && region.rated ? latest.state[current.county] : undefined;
+  const shown = part ?? current;
+  const currentType = shown?.id && currentState?.phase === 'ready' ? typeIn(currentState.data.shops ?? [], shown.id) : undefined;
+  const detail = current && group && !part ? <GroupDetail key={current.key} place={current} rest={rest} sheet={phone} onPick={setSelected} onClose={close} />
+    : current && shown && <Detail key={shown.key} place={shown} onBack={part && group && (() => setSelected(group.key))} county={counties.find((c) => c.id === current.county)} estimates={estimates} raw={raw} type={currentType} sheet={phone} events={isEvents} onFlip={(events) => turnTo(events ? 'event' : 'score')} onClose={close} onChoose={(id) => mine.choose(current.key, id)} asking={mine.asking.has(current.key)} onAsk={() => mine.lookupOne(current.key)} />;
 
   // Show list later. On mobile, when drawer is fully open, there's no space next to the magnifier until
   // drawer is closed.
@@ -599,7 +718,7 @@ export function App() {
     <main className="relative h-full overflow-hidden" style={{ '--map-right': phone ? '0px' : `${rightRoom}px`, '--map-bottom': phone ? `${Math.min(snapHeight(snap), snapHeight('half'))}px` : '0px' } as React.CSSProperties}>
       <MapBoundary>
         <Suspense>
-          <MapCanvas places={matching ? match.pins : pins} selected={selected} hovered={hovered} carded={carded} phone={phone} theme={theme} look={look} language={lang} padding={padding} zips={zips} picked={matching ? NO_ZIPS : picked} picking={picking} near={matching ? match.ring : around} placing={placing ? Number(miles) : null} fitKey={matching ? -match.turn : fitKey} onMoved={() => { refit.current = false; }} onZip={toggleZip} onDropped={dropPin} onOpen={select} onSelect={matching ? (key) => { if (key) match.tapPin(key); } : phone ? tapPin : select} onBounds={setBounds} onBaseMapFailed={() => toast(t('底图没有加载出来，店的位置仍然准确。', 'The base map did not load. Place locations are still accurate.'))} onLocated={setLocated} onLocateFailed={() => toast(t('拿不到你的位置，请在浏览器里允许这个页面使用位置。', 'Your location is not available. Allow this page to use it in your browser.'))} />
+          <MapCanvas places={matching ? match.pins : pins} selected={current?.key ?? selected} hovered={hovered} carded={carded} phone={phone} theme={theme} look={look} language={lang} padding={padding} zips={zips} picked={matching ? NO_ZIPS : picked} picking={picking} near={matching ? match.ring : around} placing={placing ? Number(miles) : null} fitKey={matching ? -match.turn : fitKey} onMoved={() => { refit.current = false; }} onZip={toggleZip} onDropped={dropPin} onOpen={select} onSelect={matching ? (key) => { if (key) match.tapPin(key); } : phone ? tapPin : select} onBounds={setBounds} onBaseMapFailed={() => toast(t('底图没有加载出来，店的位置仍然准确。', 'The base map did not load. Place locations are still accurate.'))} onLocated={setLocated} onLocateFailed={() => toast(t('拿不到你的位置，请在浏览器里允许这个页面使用位置。', 'Your location is not available. Allow this page to use it in your browser.'))} />
         </Suspense>
       </MapBoundary>
       {phone ? (
@@ -613,8 +732,8 @@ export function App() {
           <Panel side="left" label={t('列表', 'List')} limit={LIST} size={listSize} onSize={setListSize} className={clsx('list-panel', listShut && 'shut', single && 'invisible')}>{panel}</Panel>
           {listShut && !single && (
             <div className="fade absolute top-3 left-3 z-10"><div className="glass rounded-xl">
-              <button id="list-open" type="button" aria-label={listing ? t(`展开列表，${listed.length} 家`, `Show list, ${count(listed.length, 'place')}`) : t('展开列表', 'Show list')} title={t('展开列表', 'Show list')} className="float-button flex h-10 items-center gap-2 px-3 font-semibold" onClick={(e) => foldList(false, e.detail === 0)}>
-                <IconLayoutSidebarLeftExpand size={20} />{listing ? t(`${listed.length} 家`, count(listed.length, 'place')) : t('列表', 'List')}
+              <button id="list-open" type="button" aria-label={listing && !broken ? t(`展开列表，${listed.length} 家`, `Show list, ${count(listed.length, 'place')}`) : t('展开列表', 'Show list')} title={t('展开列表', 'Show list')} className="float-button flex h-10 items-center gap-2 px-3 font-semibold" onClick={(e) => foldList(false, e.detail === 0)}>
+                <IconLayoutSidebarLeftExpand size={20} />{listing && !broken ? t(`${listed.length} 家`, count(listed.length, 'place')) : t('列表', 'List')}
               </button>
             </div></div>
           )}
@@ -632,11 +751,11 @@ export function App() {
         <div className={clsx('float-spot', showSearch && 'under-bar', showSearch && phone && snap === 'full' && 'hidden')}>
           <div className={clsx('glass divide-ink/15 rounded-xl', phone && snap === 'full' ? 'flex divide-x' : 'divide-y')}>
             {listing && !barOn && !matching && <button type="button" aria-label={t('显示搜索栏', 'Show search bar')} title={t('搜索（/）', 'Search (/)')} className="float-button flex size-10 items-center justify-center" onClick={showBar}><IconSearch size={20} /></button>}
-            <Settings angle={angle} onAngle={turnTo} language={chosenLang} onLanguage={chooseLang} miles={miles} onMiles={changeMiles} theme={chosen} onTheme={setChosen} look={look} onLook={setLook} barFirst={barFirst} onBarFirst={setBarFirst} estimates={estimates} onEstimates={setEstimates} />
+            <Settings angle={angle} onAngle={turnTo} language={chosenLang} onLanguage={chooseLang} miles={miles} onMiles={changeMiles} theme={chosen} onTheme={setChosen} look={look} onLook={setLook} barFirst={barFirst} onBarFirst={setBarFirst} estimates={estimates} onEstimates={setEstimates} raw={raw} onRaw={setRaw} />
           </div>
           {showTip && (
             <div className="floating fade absolute top-0 right-full mr-2 flex w-max max-w-[calc(100vw-76px)] items-center rounded-xl pl-3">
-              <button type="button" className="min-h-10 text-left text-[13px] font-semibold" onClick={showBar}>{t('能查任意一家店，不只黄红牌', 'Look up any place, not only yellow or red')}</button>
+              <button type="button" className="min-h-10 text-left text-[13px] font-semibold" onClick={showBar}>{region.rated ? t('按店名、地址或邮编找店', 'Find a place by name, address or ZIP') : t('能查任意一家店，不只黄红牌', 'Look up any place, not only yellow or red')}</button>
               <IconButton label={t('知道了', 'Dismiss')} onClick={() => setTipOpen(false)}><IconX size={16} /></IconButton>
             </div>
           )}

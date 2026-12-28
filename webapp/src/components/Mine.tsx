@@ -1,3 +1,4 @@
+import * as region from '#region';
 import { IconListCheck, IconPlayerStop, IconSearch, IconUpload, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -108,7 +109,7 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
         return read.stays.length > 0;
       }
       const inside = read.lists.filter((l) => l.places.length);
-      if (!inside.length) throw new Error(t('这些收藏都不在湾区。', 'none of these saved places are in the Bay Area.'));
+      if (!inside.length) throw new Error(t(`这些收藏都不在${region.name()}。`, `none of these saved places are in ${region.name()}.`));
       if (inside.length === 1) return takeLists(read.lists);
       setOff(new Set());
       setLists(inside);
@@ -178,7 +179,7 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
               <label key={i} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-line last:border-b-0">
                 <input type="checkbox" className="size-4 shrink-0 accent-ink" checked={!off.has(i)} onChange={() => flip(i)} />
                 <span className="min-w-0 flex-1 truncate">{l.name}</span>
-                <span className="shrink-0 text-[13px] text-muted">{t(`湾区 ${l.places.length} 个`, `${l.places.length} in the Bay Area`)}</span>
+                <span className="shrink-0 text-[13px] text-muted">{t(`${region.name()} ${l.places.length} 个`, `${l.places.length} in ${region.name()}`)}</span>
               </label>
             ))}
           </div>
@@ -282,7 +283,7 @@ export function Mine({ meta, mine, match, loaded, onReload, phone, page, onPage,
     ready && none.length > 0 && jump('none', saved ? t(`没找到 ${none.length} 家`, `${none.length} not found`) : t(`附近没有店的 ${none.length} 个`, `${none.length} with nothing nearby`)),
     unclear > 0 && t(`要选 ${unclear} 家`, `${unclear} to pick`),
     saved && ask.length > unclear && t(`没对上 ${ask.length - unclear} 家`, `${ask.length - unclear} unmatched`),
-    mine.away > 0 && t(`${mine.away} 个不在湾区`, `${mine.away} outside the Bay Area`),
+    mine.away > 0 && t(`${mine.away} 个不在${region.name()}`, `${mine.away} outside ${region.name()}`),
   ].filter(Boolean);
   const menu = [
     { text: t('重新导入', 'Import again'), onClick: () => onPage('import') },

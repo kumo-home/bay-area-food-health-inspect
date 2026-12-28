@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/data/places.json: restaurant names and addresses for search autocomplete in the map.
+"""Generate src/data/places.json (Bay Area) or seattle-places.json: restaurant names and addresses for search autocomplete in the map.
 
 Names on file often don’t match signs (e.g., 'Xiao Liu Qing Zhu' listed as 'MEI GARDEN') and lack Chinese names. Use Overture Maps' public location data (no API key needed) to add sign names and Chinese names. Verify via county records after clicking. Inspection records remain from county official site.
 
@@ -8,7 +8,7 @@ Names on file often don’t match signs (e.g., 'Xiao Liu Qing Zhu' listed as 'ME
 - aliases: learned "Chinese → English" mappings (e.g., 'Kuai Keli' → 'QUICKLY'), only for Bay Area.
 
 pip install pyarrow opencc-python-reimplemented pypinyin
-python3 webapp/tools/build_places.py 2026-12-16.0     # version at https://docs.overturemaps.org/release/latest/
+python3 webapp/tools/build_places.py 2026-12-16.0 [seattle]     # version at https://docs.overturemaps.org/release/latest/
 """
 
 import json
@@ -26,11 +26,14 @@ import pyarrow.fs as fs
 import pypinyin
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "skills/restaurant-health-inspection/scripts"), str(ROOT / "webapp/server")]
+sys.path[:0] = [str(ROOT / "skills/restaurant-health-inspection/scripts"), str(ROOT / "webapp/server"), str(ROOT / "tools/timeline-restaurants")]
 import finder  # noqa: E402
 import matching  # noqa: E402
+import regions  # noqa: E402
 
-WEST, SOUTH, EAST, NORTH = -123.1, 36.85, -121.2, 38.35
+REGION = regions.REGIONS[sys.argv[2] if len(sys.argv) > 2 else "bay_area"]
+WEST, SOUTH, EAST, NORTH = (-123.1, 36.85, -121.2, 38.35) if REGION is regions.BAY else REGION.suggest_area
+FILE = "places.json" if REGION is regions.BAY else f"{REGION.id}-places.json"
 # 2026-12-24 Sampled 14 restaurants in San Mateo. For same address with identical names: 11 had scores
 # above 0.95, 7 had scores 0.8–0.95, 2 had scores 0.6–0.8.
 MIN_CONFIDENCE = 0.8
@@ -66,7 +69,7 @@ def latin(name: str) -> list[str]:
     """Remove the city from the end of the English part of the restaurant name."""
     words = matching.words(re.sub(f"[{CJK}]+", " ", name))
     text = " ".join(words)
-    for city in finder.CITY_NAMES:
+    for city in REGION.city_names:
         if text.endswith(" " + city):
             return text[: -len(city)].split()
     return words
@@ -76,7 +79,7 @@ def main(release: str) -> None:
     data = ds.dataset(f"overturemaps-us-west-2/release/{release}/theme=places/type=place/", filesystem=s3(), format="parquet")
     x, y = pc.field("bbox", "xmin"), pc.field("bbox", "ymin")
     with ThreadPoolExecutor(8) as pool:
-        lists = dict(zip(finder.DIRECTORY, pool.map(finder.directory, finder.DIRECTORY)))
+        lists = dict(zip(REGION.directory, pool.map(finder.directory, REGION.directory)))
     down = [c for c, d in lists.items() if d["status"] != "ok"]
     if down:
         sys.exit(f"没有取到 {down} 的名单，请稍后再试")
@@ -88,7 +91,7 @@ def main(release: str) -> None:
     listed = defaultdict(list)
     for county, d in lists.items():
         for _, name, address, *_ in d["rows"]:
-            if s := finder.street(address):
+            if s := finder.street(address, REGION.quadrants):
                 listed[county, s.number].append((s, name))
 
     # Multiple entries with the same street number and phone number belong to the same restaurant, listed
@@ -97,13 +100,13 @@ def main(release: str) -> None:
     for i, r in enumerate(local):
         address = (r["addresses"] or [{}])[0]
         r["street"], r["city"] = " ".join((address.get("freeform") or "").split()), (address.get("locality") or "").strip()
-        r["zip"], r["name"], r["county"] = (address.get("postcode") or "")[:5], primary(r), finder.CITY_COUNTY.get(r["city"].upper())
+        r["zip"], r["name"], r["county"] = (address.get("postcode") or "")[:5], primary(r), next(iter(REGION.cities.get(r["city"].upper(), [])), None)
         if r["county"] and r["name"] and r["street"][:1].isdigit() and is_food(r) and r["operating_status"] != "permanently_closed":
-            s = finder.street(r["street"])
+            s = finder.street(r["street"], REGION.quadrants)
             phone = (r["phones"] or [""])[0]
             places[(r["county"], s.number, s.core, phone) if s and phone else i].append(r)
 
-    out: dict[str, list] = {c: [] for c in ("san_mateo", "contra_costa", *finder.DIRECTORY)}
+    out: dict[str, list] = {c: [] for c in (*(c for c in REGION.counties if c not in REGION.directory), *REGION.directory)}
     pairs: Counter = Counter()  # Chinese and English names.
     simple = opencc.OpenCC("t2s").convert
     han = lambda name: simple("".join(HAN.findall(name)))  # noqa: E731
@@ -123,7 +126,7 @@ def main(release: str) -> None:
             continue
         county, flag = best["county"], NO_LIST
         if county in lists:
-            s = finder.street(best["street"])
+            s = finder.street(best["street"], REGION.quadrants)
             here = [name for t, name in listed[county, s.number] if finder.same_street(s, t)] if s else []
             if any(matching.name_score(r["name"], name, r["city"]) >= 0.6 for r in group for name in here):
                 if not cjk:
@@ -184,7 +187,7 @@ def main(release: str) -> None:
             sounds[pypinyin.lazy_pinyin(char, v_to_u=False)[0].upper().replace("Ü", "V")] += char
     for rows in out.values():
         rows.sort(key=lambda row: [str(v) for v in row])
-    path = ROOT / "webapp/src/data/places.json"
+    path = ROOT / "webapp/src/data" / FILE
     path.write_text(json.dumps({"release": release, "trad": trad, "pinyin": sounds, "aliases": sorted([w, *sorted(n)] for w, n in aliases.items()), **out},
                                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print({c: Counter(row[6] if len(row) > 6 else 0 for row in rows) for c, rows in out.items()}, len(aliases), len(trad) // 2, f"{path.stat().st_size // 1024} KB")

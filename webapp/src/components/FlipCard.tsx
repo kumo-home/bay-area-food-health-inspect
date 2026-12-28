@@ -12,6 +12,8 @@ const TILT = 4;
 
 interface Props {
   kind: Kind;
+  /** Another color than the result's. ink: dark text on a light card */
+  paint?: { card: string; ink?: string };
   back: boolean;
   front: ReactNode;
   reverse: ReactNode;
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** Flipable glass card. Tap to flip or drag left/right. All text is real. Buttons on top. */
-export function FlipCard({ kind, back, front, reverse, label, small, onFlip }: Props) {
+export function FlipCard({ kind, paint, back, front, reverse, label, small, onFlip }: Props) {
   const [turn, setTurn] = useState(back ? -180 : 0);
   const [held, setHeld] = useState(false);
   const card = useRef<HTMLElement>(null);
@@ -91,7 +93,7 @@ export function FlipCard({ kind, back, front, reverse, label, small, onFlip }: P
     </div>
   );
   return (
-    <section ref={card} className={clsx('flip', small && 'small', held && 'held', kind === 'conditional_pass' && 'bright')} style={{ '--card': `var(--color-${COLOR_NAME[kind]}-card)` } as CSSProperties}>
+    <section ref={card} className={clsx('flip', small && 'small', held && 'held', (paint ? paint.ink : kind === 'conditional_pass') && 'bright')} style={{ '--card': paint?.card ?? `var(--color-${COLOR_NAME[kind]}-card)`, ...(paint?.ink && { '--dark': paint.ink }) } as CSSProperties}>
       <div className="flip-tilt">
         <div ref={body} className="flip-body" style={{ '--turn': `${turn}deg` } as CSSProperties}>
           {side(false, front)}

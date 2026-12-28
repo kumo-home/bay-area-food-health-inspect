@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "esbuild": "0.25.5",
+    "motion": "12.43.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "private": true,
+  "scripts": {
+    "build": "esbuild control.jsx --bundle --format=iife --minify --jsx=automatic --outfile=../public/assets/progress.js"
+  }
+}

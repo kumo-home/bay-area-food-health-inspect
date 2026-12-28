@@ -1,0 +1,73 @@
+<svg id="night" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 218 154" width="218" height="154"><title>Mountain View · an inspector checks the milk cooler</title><defs>
+<filter id="water" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency="0.075" numOctaves="3" seed="23" result="paper"/>
+ <feDisplacementMap in="SourceGraphic" in2="paper" xChannelSelector="R" yChannelSelector="G" scale="1.0" result="wet"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="2" seed="12" result="grain"/>
+ <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .12 0 0 0 .92" result="fiber"/>
+ <feComposite in="wet" in2="fiber" operator="in"/>
+</filter>
+<filter id="nib" x="-5%" y="-5%" width="110%" height="110%">
+ <feTurbulence type="fractalNoise" baseFrequency=".1" numOctaves="2" seed="8" result="tooth"/>
+ <feDisplacementMap in="SourceGraphic" in2="tooth" xChannelSelector="R" yChannelSelector="G" scale=".55"/>
+</filter>
+<filter id="dusk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".062" numOctaves="2" seed="23" result="paper"/><feDisplacementMap in="SourceGraphic" in2="paper" xChannelSelector="R" yChannelSelector="G" scale=".8"/></filter>
+<style>.paint{filter:url(#water)}.ink{fill:none;stroke:#455c5d;stroke-width:1.95;filter:url(#nib)}.thin{stroke-width:1.15}.fine{stroke-width:0.8}
+.lights{display:none}#night:target .lights{display:inline}#night:target .paint{filter:url(#dusk)}
+#night:target .ink{stroke:#334649} #night:target #gull{stroke:#9cb9c5} #night:target .ink[stroke="#844a3e"]{stroke:#f19777!important}
+#night:target [fill="#495955"]{fill:#283936}
+#night:target [fill="#564538"]{fill:#372d28}
+#night:target [fill="#729883"]{fill:#6ba18a}
+#night:target [fill="#455c5d"]{fill:#283e43}
+#night:target [fill="#574b41"]{fill:#433931}
+#night:target [fill="#fffbeb"]{fill:#fff2d6}
+#night:target [fill="#fff3d6"]{fill:#efd8b3}
+#night:target [fill="#fff6dd"]{fill:#ffeed1}
+#night:target [fill="#99ae90"]{fill:#88b6a4}
+#night:target [fill="#dfab68"]{fill:#efb768}
+#night:target [fill="#afcac0"]{fill:#8ab2ae}
+</style>
+</defs><g stroke-linejoin="round" stroke-linecap="round"><defs>
+<g id="tea">
+<path fill="#fffbeb" d="M5 24q23-7 62-2l-7 80q-23 8-45 1Z"/>
+<path fill="#dfab68" d="M9 35q33-3 56 0l-6 64q-18 7-44 3Z"/>
+<path fill="#e4bd8c" d="M11 38q16-4 42 4L19 90Z"/>
+<path fill="#b48257" opacity=".67" d="M44 34l18 1-5 62-32 2q34-13 19-65Z"/>
+<path fill="#729883" d="M32 21 21-9l9-4 12 34z"/>
+<path fill="#99ae90" d="M1 21q32-8 70-2l-1 7-67 3z"/>
+<path fill="#fff6dd" opacity=".8" d="M20 36l11 4-4 10-11-4zm25 7 13-5 1 10-10 4zm-14 9 9-6 8 10-14 8zM16 54l4 2 4 24-3-1Z"/>
+<g fill="#564538"><circle cx="22" cy="91" r="4.5"/><circle cx="31" cy="97" r="4"/><circle cx="47" cy="95" r="4"/><circle cx="53" cy="86" r="4.5"/><circle cx="34" cy="85" r="4"/><circle cx="41" cy="77" r="4"/><circle cx="24" cy="80" r="4.5"/><circle cx="53" cy="74" r="4"/><circle cx="46" cy="84" r="4"/><circle cx="39" cy="93" r="4.5"/></g>
+<g fill="#fff3d6"><circle cx="21" cy="89" r="1.2"/><circle cx="33" cy="84" r="1"/><circle cx="46" cy="94" r="1"/><circle cx="53" cy="85" r="1.2"/></g>
+<path d="M5 29l9 72q24 7 45 0l7-74M2 29l-1-7q36-7 69-3l1 7-67 3m27-9L21-9l9-3 12 30M10 37q16-5 26-1t26-1m-2 18-3 14" stroke="#574b41" stroke-width="2.35" fill="none"/>
+</g>
+<g id="fly" stroke="#495955" stroke-width="1.6" fill="none"><path d="M5 6C-6-1 6-3 5 6c5-11 11 0 0 0m-1 1-2 3m4-3 1 4"/><ellipse cx="5" cy="7" rx="1.4" ry="2.4" fill="#646b5f"/></g>
+</defs>
+<g class="paint"><path fill="#e9c69d" opacity=".37" d="M3 131l8-65-5-11 11-9-6-25 43-5 26 1 28-6 38 6 35-5 28 7-1 37 4 12-4 53-11 6 3 13-65-2-36 7-39-3-42 3z"/>
+<path fill="#afcac0" d="M19 28l15-7 63 4 13-5 36 3 49-3 6 77-39-2-24 3-96-3-17-1z" opacity=".6"/>
+<path fill="#dca178" opacity=".6" d="M7 110l52-6 58 2 23-2 65 5 4 25-97 6-30-4-74 6Z"/>
+<path fill="#916b4b" opacity=".28" d="M21 127l51-5 42 4 75-3 10 6-100 4-38-3-41 1z"/></g>
+<path class="ink thin" opacity=".68" d="M12 108l75-2 30 1 38-1 51 2M6 133l99-2 100 3M28 139h36m111-1h16"/>
+<g class="paint">
+<path fill="#85aaa9" d="M103 18l87-4 10 85-100 1z"/>
+<path fill="#e4efe9" d="M112 27l72-4 4 72-79 3z"/>
+<path fill="#efd4ab" d="M119 35h14v20l-15 1zm16 3 14-1v16h-13zm23-8h17l2 23h-18z"/>
+<path fill="#f4f1e3" d="M138 74l11-13 27-2 10 12-2 51-40 3z"/>
+<path fill="#669ba2" d="M139 77l42-1v11l-39 1zm5 35 39-5 1 14-40 3z"/>
+<path fill="#4d625e" d="M21 64q-29-12-6-34 7-6 16-3C47-10 108 9 99 42l-17 7-21 29Z"/>
+<path fill="#eeb18a" d="M42 77l8-22-2-22 49-5-1 23 5 8-9 3q2 18-22 13l-2 15-34-8Z"/>
+<path fill="#495752" d="M29 67l-5-30Q42 5 68 15l27 7-9 9-13 2-8 22-10-6-8 3 3 9-8 12Z"/>
+<path fill="#608c81" d="M8 130Q7 79 45 70l24 9 27 32 11-11 14 8-10 20z"/>
+<path fill="#ffefd5" d="M38 73l25 23 8-16 7 12-7 35-14 1Z"/>
+<path fill="#dfab66" d="M78 77l30 4-17 42-32-6z"/>
+<path fill="#ffefd9" d="M77 80l23 5-10 31-22-4z"/>
+<path fill="#edb589" d="M54 110l5-19 17 3 4 11-14 6-4 8zm47-10 6-21 8-4 19 1-1 11-13 5-3 17z"/>
+<path fill="#df7957" d="M100 65l30-9 9 14-35 10z"/>
+</g>
+<g class="ink">
+<path d="M107 40l-2-23 84-2 5 86-5 1m-77-52 1-24 69-3 1 35m-63-9-1-15 13-1 1 19m5-2-1-13h11v14m9-1 1-20h14l3 22m-59 2 65-2M144 124l-6-51 11-12 28-2 8 13-1 49zM141 75l35-3 1 50m-37-38 36-2m-32 34 31-4"/>
+<path d="M22 64Q2 58 8 40t23-13Q48 4 78 13q26 6 21 22l-16-5-20 17-2 5q-14-8-12 6l6 6-11 7 3 5m44-42 3 13 7 10-8 2q-2 20-22 16l-2 8m7-13q7 1 10-4M28 40q10 2 17-14M37 46l-1 14m-6-3L33 46"/>
+<circle cx="83" cy="51" r="10"/><path d="M72 50l-14-3m29 4v2m-7-15 7-2m-75 94Q7 81 39 72L62 96l9-16m-37-4-4 15 17 1-3 7 15 24M21 99l6 20 25-12 6 16-9 8m10-37 7-2 10-7 3 3-6 6 7 5-2 8-13 3-8 6M68 91l8-14 30 4-14 42-31-5m12-12 16 3m6-14-12-3m21 10 5-18 8-9m1 18 3-6 10-2 3-10-4-5M99 64l30-9 9 14-34 11zM136 68l22 25m-56 9 16 5-6 22"/>
+<path class="thin" d="M104 68l21-7m-19 10 19-6m27 30q4 8 9 8t4-8m-75 11-7-1m73-41-4 8m10-8-3 7"/>
+</g>
+<use xlink:href="#fly" transform="translate(195 43) rotate(-21)"/>
+<path fill="none" stroke="#566459" stroke-width="1.4" stroke-dasharray="3 4" d="M192 29q-19-17 6-19t5 27"/>
+<use xlink:href="#tea" transform="translate(178 79) scale(.46)"/></g></svg>

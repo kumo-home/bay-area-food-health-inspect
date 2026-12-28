@@ -1,5 +1,5 @@
+import * as region from '#region';
 import uFuzzy from '@leeoniya/ufuzzy';
-import url from '../data/places.json?url';
 import { getDirectory } from './api';
 import { BRANDS, RENAMED } from './brands';
 import { core, coreWords, isWord, sound, spell } from './gloss';
@@ -49,15 +49,22 @@ const split = (text: string) => (PLAIN.test(text) ? text.replace(/['`]/g, '') : 
 /** Normalize highway names such as STATE ROUTE 1 and CA-1. */
 const ROUTE = /^(\s*\d+[A-Z]?\s+)(?:CA|SR|STATE (?:ROUTE|RTE|HIGHWAY|HWY)|HIGHWAY|HWY|ROUTE|RTE)[\s-]*(\d{1,3})\b/;
 
-export function street(address: string): Street | null {
+const QUADRANTS: Record<string, string> = { NORTHEAST: 'NE', NORTHWEST: 'NW', SOUTHEAST: 'SE', SOUTHWEST: 'SW', NE: 'NE', NW: 'NW', SE: 'SE', SW: 'SW' };
+
+/** quadrants: the direction may also be NE, NW, SE or SW and follow the street, as in NE 45th St and 9th Ave N */
+export function street(address: string, quadrants = region.quadrants): Street | null {
+  const wayOf = (w: string) => WAYS[w] ?? (quadrants ? QUADRANTS[w] : undefined);
+  const isWay = (w: string | undefined) => !!w && (WAY.has(w) || (quadrants && w in QUADRANTS));
   const text = address.toUpperCase().replace(/(#|\b(STE|SUITE|UNIT|SPC|SPACE|BLDG|KIOSK|RM|FL)\b).*$/, '').replace(/^(\s*\d+)\s*-\s*\d+\b/, '$1').replace(ROUTE, '$1HWY $2');
   const m = /^\s*0*(\d+)[A-Z]?\s+(.*)$/.exec(text);
-  let words = m ? split(m[2]!).map((w) => ORDINALS[w] ?? w.replace(/^0+(?=\d)/, '')).map((w) => SUFFIX[w] ?? WAYS[w] ?? w) : [];
+  let words = m ? split(m[2]!).map((w) => ORDINALS[w] ?? w.replace(/^0+(?=\d)/, '')).map((w) => SUFFIX[w] ?? wayOf(w) ?? w) : [];
   if (!m || !words.length) return null;
   let way = '';
-  if (words.length > 1 && WAY.has(words[0]!) && !SUFFIXES.has(words[1]!)) [way, words] = [words[0]!, words.slice(1)];
+  if (words.length > 1 && isWay(words[0]) && !SUFFIXES.has(words[1]!)) [way, words] = [words[0]!, words.slice(1)];
   if (words.length > 1 && words[0] === 'THE') words = words.slice(1);
   const at = words.findIndex((w, i) => i > 0 && SUFFIXES.has(w));
+  const after = quadrants && !way ? (at >= 0 ? at + 1 : words.length > 1 ? words.length - 1 : -1) : -1;
+  if (isWay(words[after])) [way] = words.splice(after, 1) as [string];
   const end = at < 0 ? words.length : at;
   return { number: m[1]!, way, core: words.slice(0, end).join(''), suffix: words[end] ?? '', rest: words.slice(end + 1).join('') };
 }
@@ -185,7 +192,7 @@ export function loadDirectory(counties: string[], local: boolean, onMore: (all: 
   }
   if (local) {
     add(part('local', async () => {
-      const r = await fetch(url);
+      const r = await fetch(region.placesUrl);
       if (!r.ok) throw new Error(String(r.status));
       const file = (await r.json()) as LocalFile;
       const { release: _, trad, aliases: list, pinyin: sounds, ...counties } = file;

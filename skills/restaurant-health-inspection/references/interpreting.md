@@ -32,7 +32,7 @@ Candidates come best first, each with `match` = `{name, name_score, address, uni
 | `also_listed_as` | King only, on `restaurant`: a second name for the same permit (stand, department) |
 | `report_url` | official inspection report (PDF), when the county publishes one; link it in the answer |
 | `violations[].form_item` | SF, San Mateo, Marin, Contra Costa (matched from the category title): `{item, title, category}` — the item on California's standard inspection form that the cited CalCode section belongs to (`scripts/bayarea_health/calcode.py`). Items 1–23 are `risk_factor` (food-borne illness risks: temperatures, hand washing, contamination, pests); 24–49 `good_retail_practice` (cleanliness, equipment, storage). A lookup aid, not the inspector's words |
-| `source_links` | facility level, added by `lookup`/`health`: `[{date, kind, url}]`, kind = `official_pdf` (one per inspection), `facility_page` (San Mateo), `portal_search` or `portal`; cite these in the answer |
+| `source_links` | facility level, added by `lookup`/`health`: `[{date, kind, url}]`, kind = `official_pdf` (one per inspection), `facility_page` (San Mateo, Snohomish, Kitsap), `facility_map` (King, the county's map at the shop), `records_table` (King, Marin: the shop's rows as a table), `portal_search` or `portal`; cite these in the answer |
 
 `health` and `coverage` also return `capabilities`, the county's data limits:
 

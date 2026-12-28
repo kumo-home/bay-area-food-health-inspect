@@ -2,12 +2,12 @@
  * saved. Each list is a CSV with one row per restaurant: name, note, and link. No address or
  * coordinates. Notes and tags are ignored. */
 import { t } from './lang';
-import { inBay, type Stay } from './timeline';
+import { inRegion, type Stay } from './timeline';
 
 type Row = Record<string, any>;
 
 export interface SavedPlace { id: string; name: string; address: string; lat: number | null; lng: number | null }
-/** List. away is the number of locations outside the Bay Area, not listed. */
+/** List. away is the number of locations outside the region, not listed. */
 export interface SavedList { name: string; places: SavedPlace[]; away: number }
 
 /** What's the largest file size after unzip? Prevent bad ZIP files from crashing the page. */
@@ -133,11 +133,11 @@ const listName = (path: string) => {
   return KNOWN[name.toLowerCase()]?.() ?? name;
 };
 
-/** Outside the Bay Area: only count. No location? Keep and look up by restaurant name. */
+/** Outside the region: only count. No location? Keep and look up by restaurant name. */
 function toList(name: string, all: SavedPlace[]): SavedList | null {
   if (!all.length) return null;
   const unique = [...new Map(all.map((p) => [p.id, p])).values()];
-  const places = unique.filter((p) => p.lat === null || p.lng === null || inBay(p.lat, p.lng, 0.08));
+  const places = unique.filter((p) => p.lat === null || p.lng === null || inRegion(p.lat, p.lng, 0.08));
   return { name, places, away: unique.length - places.length };
 }
 

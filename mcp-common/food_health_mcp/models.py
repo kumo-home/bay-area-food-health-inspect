@@ -76,7 +76,18 @@ class Inspection(Open):
 
 class SourceLink(BaseModel):
     date: str | None = None
-    kind: Literal["official_pdf", "facility_page", "portal_search", "portal"]
+    kind: Literal[
+        "official_pdf",
+        "facility_page",
+        "facility_map",
+        "records_table",
+        "portal_search",
+        "portal",
+    ] = Field(
+        description="facility_map: the county's map at this business; HISTORY beside its name "
+        "opens the visits, and an inactive permit is not on it. records_table: every published "
+        "row of this business as a table."
+    )
     url: str
 
 

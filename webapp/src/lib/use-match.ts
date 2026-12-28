@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type Entry, suggest } from './directory';
 import type { useMine } from './hooks';
 import { lang, t } from './lang';
-import { boxOf, type Boxed, calendarOf, type Chosen, groupStays, isLikely, lastIn, metersFrom, monthsOf, type Nearby, nearby, type Option, REACH, shopKey, toggled, toGrid, WIDE } from './match';
+import { boxOf, type Boxed, calendarOf, type Chosen, groupStays, isLikely, lastIn, metersFrom, monthsOf, type Nearby, nearby, nextOpen, type Option, REACH, shopKey, toggled, toGrid, WIDE } from './match';
 import type { Near } from './near';
 import { readable } from './places';
 import type { Stay } from './timeline';
@@ -113,6 +113,13 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
   };
   const stay = (round && focus.id && stays.find((s) => s.id === focus.id)) || null;
 
+  /** An answer is in: the highlight and the map go on to the next stop still waiting for one. */
+  const goOn = (id: string) => {
+    const next = nextOpen(showRest ? [...queue.likely, ...queue.rest] : queue.likely, id, mine.choices);
+    // A new turn even when it was already the highlighted one, so that it scrolls back into view.
+    setFocus((old) => ({ id: next, turn: old.turn + 1 }));
+  };
+
   const toggle = (id: string, shop: Chosen) => {
     const next = toggled(mine.choices[id], shop);
     setAdded(next && next.length > (mine.choices[id]?.length ?? 0) ? readable(shop.name) : '');
@@ -122,7 +129,8 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
       setEditing(null);
       setOpened(null);
     }
-    look(id);
+    if (next && id !== editing) goOn(id);
+    else look(id);
   };
   const expand = (id: string) => {
     setText('');
@@ -134,10 +142,12 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
     setEditing(id);
     setOpened(null);
     if (id) look(id);
+    else if (editing) goOn(editing);
   };
   const ignore = (id: string) => {
     if (opened === id) setOpened(null);
     mine.decide(id, []);
+    goOn(id);
   };
   /** Pull out: remove any location that has been selected */
   const remove = ({ shop, from }: Boxed) => {
@@ -168,7 +178,10 @@ export function useMatch(mine: ReturnType<typeof useMine>, entries: Entry[], rea
     more: (s: Stay) => { const all = near.get(s.id) ?? NO_OPTIONS; return all.length - first(all).length; },
     /** Most recent visit time within the period */
     when: (s: Stay) => (round === 'todo' && lastIn(calendar, s.id, months.slice(...range))) || s.last,
-    open, close, pickSpan, toggle, expand, edit, ignore, remove, setText, look, undo: (id: string) => mine.decide(id, null), openRest: () => setShowRest(true),
+    open, close, pickSpan, toggle, expand, edit, ignore, remove, setText, look, undo: (id: string) => mine.decide(id, null), openRest: () => {
+      setShowRest(true);
+      if (!stay) look(queue.rest.find((s) => !mine.choices[s.id])?.id ?? null);
+    },
     /** Clicked an icon on the map */
     tapPin: (key: string) => {
       const shop = stay && optionsOf(stay).find((o) => shopKey(o.shop) === key)?.shop;

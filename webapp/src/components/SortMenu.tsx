@@ -10,7 +10,8 @@ interface Props {
   phone: boolean;
 }
 
-/** How to sort the list. Shows only when a location (coordinate, address, or selected restaurant) is known. */
+/** How to sort the list. Shows when there is something besides the default order: scores in the list, or a known
+ * location (coordinate, address, or selected restaurant). */
 export function SortMenu({ options, value, onChange, phone }: Props) {
   const name = t('排序', 'Sort');
   const now = options.find((o) => o.id === value)?.text;

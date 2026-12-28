@@ -18,7 +18,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
@@ -269,6 +269,14 @@ def response(status: str, **fields) -> dict:
     out.setdefault("sources", [])
     out.setdefault("warnings", [])
     return out
+
+
+def socrata_table(dataset: str, columns: tuple[str, ...], business_id: str) -> str:
+    """A business's rows as a table on the open-data site, for a person to read. The API address
+    (/resource/<id>.json) only shows raw JSON. `dataset` is the page as https://host/category/name/id."""
+    fields = ",".join(f"`{c}`" for c in columns)
+    query = f'SELECT {fields} WHERE `business_id` = "{business_id}" ORDER BY `inspection_date` DESC'
+    return f"{dataset}/explore/query/{quote(query, safe='')}/page/filter"
 
 
 def warn_same_day(inspections: list[dict], warnings: list, advice: str = "check the county portal",

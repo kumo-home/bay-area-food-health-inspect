@@ -1,15 +1,17 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
+import * as region from '#region';
 import type { FeatureCollection, Point } from 'geojson';
-import { AttributionControl, type GeoJSONSource, GeolocateControl, LngLatBounds, type MapLayerMouseEvent, Map as MapLibre, NavigationControl, type Offset, Popup, Point as MapPoint, setWorkerUrl } from 'maplibre-gl';
+import { AttributionControl, type GeoJSONSource, type ExpressionSpecification, GeolocateControl, LngLatBounds, type MapLayerMouseEvent, Map as MapLibre, NavigationControl, type Offset, Popup, Point as MapPoint, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { FAN } from '../lib/events';
 import { spread } from '../lib/places';
-import type { Kind, Place } from '../lib/types';
+import type { Kind, Place, Sign } from '../lib/types';
 import { type Near, ring } from '../lib/near';
 import type { Zips } from '../lib/zips';
 import { Fans } from './fans';
 import { Glow, type Shape } from './glow';
-import { drawImage, FRAMES, onCards, pinId } from './pins';
+import { clusterId, drawImage, FRAMES, onCards, pinId, RING, ringTone } from './pins';
+import { stacks } from './stacks';
 import { type LngLat, Spot } from './spot';
 import { blankStyle, fetchStyle, type Look, type Theme } from './style';
 import { t } from '../lib/lang';
@@ -20,6 +22,8 @@ export type Bounds = [west: number, south: number, east: number, north: number];
 export interface Padding { top: number; bottom: number; left: number; right: number }
 export interface Handlers {
   select(key: string | null): void;
+  /** Clicked a marker that stands for several shops at one address; null: clicked elsewhere */
+  stack(key: string | null): void;
   bounds(b: Bounds): void;
   baseMapFailed(): void;
   locateFailed(): void;
@@ -34,8 +38,15 @@ export interface Handlers {
   hover(key: string | null): void;
 }
 
-const BAY: [[number, number], [number, number]] = [[-122.62, 37.2], [-121.75, 38.02]];
-const ORDER: Record<Kind, number> = { unknown: 0, pass: 1, conditional_pass: 2, closure: 3 };
+const ORDER: Record<Kind, number> = { unknown: 0, pass: 1, noted: 1.5, conditional_pass: 2, unsatisfactory: 2, closure: 3 };
+const SIGN_ORDER: Record<Sign, number> = { none: 0, excellent: 0.2, good: 0.4, okay: 0.6, improve: 0.8 };
+/** Which icon lies on top where they overlap */
+const orderOf = (p: Place) => (p.sign ? SIGN_ORDER[p.sign] + (p.alert ? 1 : 0) : ORDER[p.kind] - (p.passedOn || p.old ? 4 : 0));
+/** Rated maps show every shop, so groups stay together until the streets are close enough to tell them apart. */
+const GROUP_UNTIL = region.rated ? 14 : 12;
+/** Shops closer than this, in pixels, form one group. A phone shows a whole rated county on a small map, where
+ * more and smaller groups would cover the city names and each other. */
+const groupRadius = (phone: boolean) => (region.rated && phone ? 52 : 34);
 const mapText = () => ({
   'NavigationControl.ZoomIn': t('放大', 'Zoom in'),
   'NavigationControl.ZoomOut': t('缩小', 'Zoom out'),
@@ -65,13 +76,23 @@ const CREDIT_SEEN = 'creditSeen';
 const creditSeen = () => {
   try { return localStorage.getItem(CREDIT_SEEN) !== null; } catch { return false; }
 };
-const sum = (kind: Kind) => ['+', ['case', ['==', ['get', 'kind'], kind], 1, 0]];
+/** How many places of each ring color a feature stands for: c0, c1, … in the order of RING */
+const countsOf = (places: Place[]) => RING.map((tone) => places.filter((p) => ringTone(p) === tone).length);
+const total = (name: string) => ['+', ['coalesce', ['get', name], 0]];
+const COUNTS = RING.map((_, i) => `c${i}`);
+/** Same as clusterId() in pins.ts. Seen from afar nearly every group holds a warning, so the dot says something
+ * only once groups are small. */
+const DOTS_FROM = 12;
+const CLUSTER = ['cluster|', ...COUNTS.flatMap((c) => [['get', c], '|']), ['get', 'n']];
+const CLUSTER_ICON = ['step', ['zoom'], ['concat', ...CLUSTER], DOTS_FROM, ['concat', ...CLUSTER, ['case', ['>', ['get', 'warn'], 0], '|!', '']]] as unknown as ExpressionSpecification;
 
 export class MapEngine {
   private map: MapLibre;
   private data = EMPTY;
   private places: Place[] = [];
   private spots = new Map<string, { place: Place; lng: number; lat: number }>();
+  /** Rated maps: markers that stand for several shops at one address */
+  private stacked = new Map<string, { lng: number; lat: number }>();
   private selected: string | null = null;
   private hovered: string | null = null;
   /** When the mouse hovers over a restaurant on the map, the event view should also expand. */
@@ -109,6 +130,7 @@ export class MapEngine {
   private look: Look;
   private on: Handlers;
   private padding: Padding;
+  private phone = false;
   private motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(container: HTMLElement, theme: Theme, look: Look, padding: Padding, on: Handlers) {
@@ -117,7 +139,7 @@ export class MapEngine {
     this.on = on;
     this.padding = padding;
     const map = new MapLibre({
-      container, style: blankStyle(theme), bounds: BAY, fitBoundsOptions: { padding },
+      container, style: blankStyle(theme), bounds: region.view, fitBoundsOptions: { padding },
       minZoom: 7, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 120, locale: mapText(),
     });
     this.map = map;
@@ -169,16 +191,17 @@ export class MapEngine {
         if (zip) this.on.zip(zip.properties.zip as string);
         return;
       }
-      const { key, cluster } = this.at(e.point);
-      if (cluster) return;
+      const { key, cluster, stack } = this.at(e.point);
+      this.on.stack(stack ?? null);
+      if (cluster || stack) return;
       // Collapse the mini-cards, keep the icons visible, mouse stays on the icon
       if (key) this.on.hover(null);
       this.on.select(key);
     });
     // Icons stack on top of each other, so we only recognize the one on top each time.
     map.on('mousemove', (e) => {
-      const { key, cluster } = this.at(e.point);
-      this.hover(key, cluster);
+      const { key, cluster, stack } = this.at(e.point);
+      this.hover(key, cluster || !!stack);
     });
     map.on('mouseout', () => this.hover(null));
     map.on('click', 'clusters', (e) => { if (this.at(e.point).cluster) void this.expand(e); });
@@ -190,6 +213,12 @@ export class MapEngine {
     this.theme = theme;
     this.look = look;
     void this.applyStyle(theme, look);
+  }
+
+  setPhone(phone: boolean) {
+    if (phone === this.phone) return;
+    this.phone = phone;
+    if (region.rated) this.source('places')?.setClusterOptions({ cluster: true, clusterMaxZoom: GROUP_UNTIL, clusterRadius: groupRadius(phone) });
   }
 
   /** Clicking a restaurant icon on the map doesn't open the restaurant details. */
@@ -242,16 +271,32 @@ export class MapEngine {
     if (this.places.length === places.length && places.every((p, i) => p === this.places[i])) return;
     this.places = places;
     this.unsettle();
-    const points = spread(places);
+    const { single, groups } = region.rated ? stacks(places) : { single: spread(places), groups: [] };
+    const points = [...single, ...groups.flatMap(({ places, lng, lat }) => places.map((place) => ({ place, lng, lat })))];
+    this.stacked = new Map(groups.map((g) => [g.key, g]));
     this.spots = new Map(points.map((p) => [p.place.key, p]));
     this.data = {
       type: 'FeatureCollection',
-      features: points.map(({ place, lng, lat }) => ({
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: [lng, lat] },
-        // Green circles count as pass in aggregates, but individual stores keep their original color and score.
-        properties: { key: place.key, live: !!place.event?.live, kind: place.passedOn ? 'pass' : place.kind, icon: pinId(place), order: ORDER[place.kind] - (place.passedOn ? 4 : 0), ...(place.event && { name: place.name }) },
-      })),
+      features: [
+        ...single.map(({ place, lng, lat }) => {
+          const ring = RING.indexOf(ringTone(place));
+          return {
+            type: 'Feature' as const,
+            geometry: { type: 'Point' as const, coordinates: [lng, lat] },
+            // Green circles count as pass in aggregates, but individual stores keep their original color and score.
+            properties: { key: place.key, live: !!place.event?.live, n: 1, ...(ring >= 0 && { [COUNTS[ring]!]: 1 }), ...(place.alert && { warn: 1 }), icon: pinId(place), order: orderOf(place), ...(place.event && { name: place.name }) },
+          };
+        }),
+        ...groups.map(({ key, places, lng, lat }) => {
+          const counts = countsOf(places);
+          const warn = places.some((p) => p.alert);
+          return {
+            type: 'Feature' as const,
+            geometry: { type: 'Point' as const, coordinates: [lng, lat] },
+            properties: { key, live: false, n: places.length, ...Object.fromEntries(counts.map((n, i) => [COUNTS[i], n])), warn: warn ? 1 : 0, icon: clusterId(counts, places.length, warn), order: 4 },
+          };
+        }),
+      ],
     };
     this.source('places')?.setData(this.data);
     this.keepClear();
@@ -381,8 +426,8 @@ export class MapEngine {
     const map = this.map;
     if (map.getSource('places')) return;
     map.addSource('places', {
-      type: 'geojson', data: this.data, promoteId: 'key', cluster: true, clusterRadius: 34, clusterMaxZoom: 12,
-      clusterProperties: { red: sum('closure'), yellow: sum('conditional_pass'), green: sum('pass') },
+      type: 'geojson', data: this.data, promoteId: 'key', cluster: true, clusterRadius: groupRadius(this.phone), clusterMaxZoom: GROUP_UNTIL,
+      clusterProperties: { n: total('n'), warn: ['max', ['coalesce', ['get', 'warn'], 0]], ...Object.fromEntries(COUNTS.map((c) => [c, total(c)])) },
     });
     this.unsettle();
     this.glow.setColor(GLOW[this.theme]);
@@ -403,7 +448,7 @@ export class MapEngine {
     map.addLayer({
       id: 'clusters', type: 'symbol', source: 'places', filter: ['has', 'point_count'],
       layout: {
-        'icon-image': ['concat', 'cluster|', ['get', 'red'], '|', ['get', 'yellow'], '|', ['get', 'green'], '|', ['get', 'point_count']],
+        'icon-image': CLUSTER_ICON,
         'icon-allow-overlap': true, 'icon-ignore-placement': true,
       },
     });
@@ -512,10 +557,10 @@ export class MapEngine {
     // No need to look for other icons if no restaurant has red light violations.
     const any = this.motion && !this.picking && !!this.map.getLayer('glow') && this.map.queryRenderedFeatures({ layers: ['glow'] }).length > 0;
     this.still = !any ? [] : this.map.queryRenderedFeatures({ layers }).map((f) => {
-      const { key, icon, red, yellow, green, point_count: n } = f.properties as Record<string, string>;
+      const { key, icon, ...of } = f.properties as Record<string, string>;
       const spot = key ? this.spots.get(key) : undefined;
       const { x, y } = this.map.project(spot ?? ((f.geometry as Point).coordinates as [number, number]));
-      return { key, x, y, size: 1, icon: icon ?? ['cluster', red, yellow, green, n].join('|') };
+      return { key, x, y, size: 1, icon: icon ?? clusterId(COUNTS.map((c) => Number(of[c])), Number(of.n), Number(of.warn) > 0 && this.map.getZoom() >= DOTS_FROM) };
     });
     this.drawGlow();
   }
@@ -536,11 +581,12 @@ export class MapEngine {
   }
 
   /** Which restaurant is at the top, or the regional circle? */
-  private at(point: MapPoint): { key: string | null; cluster: boolean } {
+  private at(point: MapPoint): { key: string | null; cluster: boolean; stack?: string } {
     const layers = ['focus', 'pins', 'clusters'].filter((l) => this.map.getLayer(l));
     for (const f of this.busy ? [] : this.map.queryRenderedFeatures(point, { layers })) {
       if (f.layer.id === 'clusters') return { key: null, cluster: true };
       const key = f.properties.key as string;
+      if (this.stacked.has(key)) return { key: null, cluster: false, stack: key };
       const spot = this.spots.get(key);
       if (!spot) continue;
       if (!spot.place.event) return { key, cluster: false };
@@ -568,18 +614,21 @@ export class MapEngine {
 
   /** After reading content, card height increases; need to reposition. */
   private placeCard() {
-    const p = this.carded ? this.spots.get(this.carded) : undefined;
+    const shop = this.carded ? this.spots.get(this.carded) : undefined;
+    const p = shop ?? (this.carded ? this.stacked.get(this.carded) : undefined);
     if (!p) return void this.popup.remove();
     this.popup.setLngLat([p.lng, p.lat]);
-    this.popup.setOffset(p.place.event ? CLEAR : 24);
+    this.popup.setOffset(!shop ? 30 : shop.place.event ? CLEAR : 24);
     if (!this.popup.isOpen()) this.popup.addTo(this.map);
     if (!this.pinned) return;
     // When the card is obscured by the search bar, drawer, or right-side button, pan the map slightly.
     const outer = this.map.getContainer().getBoundingClientRect();
     const c = this.card.getBoundingClientRect();
     if (!c.height) return;
-    const { top, bottom } = this.padding;
-    const x = Math.min(0, c.left - outer.left - 12) || Math.max(0, c.right - outer.right + 60);
+    const { top, bottom, left, right } = this.padding;
+    // A list of shops also opens on wide screens, where the panels cover the sides.
+    const [west, east] = shop ? [12, 60] : [Math.max(12, left - 20), Math.max(60, right)];
+    const x = Math.min(0, c.left - outer.left - west) || Math.max(0, c.right - outer.right + east);
     const y = Math.min(0, c.top - outer.top - top + 20) || Math.max(0, c.bottom - outer.bottom + bottom);
     if (x || y) this.map.panBy([x, y], { duration: this.motion ? 300 : 0 });
   }
@@ -588,7 +637,10 @@ export class MapEngine {
     const f = e.features?.[0];
     if (!f || this.busy) return;
     const zoom = await this.source('places')!.getClusterExpansionZoom(f.properties.cluster_id as number);
-    this.map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: Math.max(zoom, this.map.getZoom() + 1), duration: this.motion ? 450 : 0 });
+    // Keep the group in the part the panels leave free. Bay still centres on the whole screen, where a phone's sheet hides it.
+    const { top, bottom, left, right } = this.padding;
+    const offset: [number, number] = region.rated ? [(left - right) / 2, (top - bottom) / 2] : [0, 0];
+    this.map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: Math.max(zoom, this.map.getZoom() + 1), offset, duration: this.motion ? 450 : 0 });
   }
 
   private reportBounds() {

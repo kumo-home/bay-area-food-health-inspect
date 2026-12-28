@@ -139,7 +139,7 @@ async function select(r, fly) {
       link(i.report_url, '官方报告 PDF')));
   }
   const other = (d.source_links || []).filter(s => s.kind !== 'official_pdf');
-  for (const s of other) parts.push(el('p', {}, link(s.url, { facility_page: '官方门店页（全部检查）', portal_search: '到官方门户查这家店' }[s.kind] || '官方查询页') || ''));
+  for (const s of other) parts.push(el('p', {}, link(s.url, { facility_page: '官方门店页（全部检查）', records_table: '官方检查明细表', portal_search: '到官方门户查这家店' }[s.kind] || '官方查询页') || ''));
   parts.push(el('p', { class: 'hint' }, '检查记录只反映当时的情况，不代表现在的状况。'));
   box.replaceChildren(...parts);
 }

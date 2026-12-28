@@ -10,6 +10,7 @@ const EXACT: Record<string, string> = {
   '没有官方分数；≈ 是按严重违规标记算的估算分。常缺现场描述。': 'No official score; ≈ is an estimate based on the major-violation flags. Inspector findings are often missing.',
   '没有分数，信息太少也不估算。只收录有违规的检查，所以查不到不代表没检查过。不含 Berkeley。': 'No score, and too little detail to estimate one. Only inspections with violations are published, so no record does not mean no inspection. Berkeley is not included.',
   '没有分数。县网站不允许批量查询，所以不列名单，只能在搜索栏或店的明细里一家一家查。': 'No score. The county site does not allow bulk lookups, so there is no list here. Look places up one at a time in their details or in the search bar.',
+  '只收录 King County（西雅图、Bellevue、Redmond 等），不含 Everett、Tacoma 和 Bremerton 所在的县。颜色是门口贴的评级，由县里按最近几次例行检查评定；超市、学校等没有评级。县里只公开扣了多少分，不公开检查员写的内容。公开数据还会漏掉一些关门，原因要到县里的关门名单看。': 'Covers King County only (Seattle, Bellevue, Redmond and others), not the counties of Everett, Tacoma and Bremerton. The color is the rating posted at the door, which the county bases on the last few routine inspections. Grocery stores and schools are not rated. The county publishes penalty points but not what the inspector wrote. The data also leaves out some closures; the county’s list of closures gives the reasons.',
   // Reason for not scoring
   '红牌/关停不估分': 'red placards and closures are not estimated',
   '没有牌色结果': 'no placard result',

@@ -1,14 +1,18 @@
-import { IconArrowLeft, IconBuildingStore, IconChevronRight, IconChevronUp, IconCurrentLocation, IconHistory, IconLoader2, IconMap2, IconMapPin, IconMapPinPlus, IconMapSearch, IconSearch, IconX } from '@tabler/icons-react';
+import * as region from '#region';
+import { IconArrowLeft, IconBuilding, IconBuildingStore, IconChevronRight, IconChevronUp, IconCurrentLocation, IconHistory, IconLoader2, IconMap2, IconMapPin, IconMapPinPlus, IconMapSearch, IconSearch, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from 'react';
 import { findAddress, findPlaces, HOSTED, suggestAddress } from '../lib/api';
 import { type Entry, hasCjk, type Loaded, otherUnit, type Point, signs, suggest as suggestShops, type Tip } from '../lib/directory';
 import { byMonth, foundShops, type Live, newLive, SETTLE } from '../lib/find';
+import { groupLine } from '../lib/groups';
 import { guess, halfTyped, type Near, nearName, wantsSuggest } from '../lib/near';
+import { findOffices, mealsFirst, nearOffice, officeLeads, type Office, officeLabel, shopsIn } from '../lib/offices';
 import { readable } from '../lib/places';
+import { shopTypeName } from '../lib/shop-types';
 import type { AddressHit, AddressStatus, County, Place, Shop, Suggestion } from '../lib/types';
 import { loadZips, noZip, takeZips, zipText } from '../lib/zips';
-import { IconButton, Mark, Miles, Out } from './ui';
+import { IconButton, Mark, PlaceMark, Miles, Out } from './ui';
 import { t } from '../lib/lang';
 
 interface Props {
@@ -23,6 +27,9 @@ interface Props {
   /** Server can show address while processing */
   suggest: boolean;
   onShop(key: string): void;
+  /** Places registered in the one office building that the text means; null until the list is there */
+  inside: Place[] | null;
+  onInside(key: string): void;
   near: Near | null;
   onNear(n: Near | null): void;
   miles: string;
@@ -48,6 +55,11 @@ export interface Official {
   onClearHistory(): void;
   onOpen(shop: Shop): void;
 }
+
+/** Building codes stay in capitals: APPLE-TA09 */
+const officeName = (name: string) => readable(name).replace(/\b(?:[a-z]{2,4}\d+[a-z]?|mk)\b/gi, (w) => w.toUpperCase());
+/** Rows for the registrations in an office building. A few hold over fifty coffee corners. */
+const MOST = 6;
 
 function Row({ icon, title, note, more, onClick }: { icon: ReactNode; title: ReactNode; note?: ReactNode; /** Click for more details */ more?: boolean; onClick(): void }) {
   return (
@@ -76,7 +88,7 @@ const failed = (status: Exclude<AddressStatus, 'ok'>) => ({
 
 /** Can't find it? Check Google Maps for name and address. Open only when clicked. */
 const OnGoogle = ({ name, note }: { name: string; note: string }) => (
-  <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} Bay Area`)}`} target="_blank" rel="noreferrer" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 -outline-offset-2 hover:bg-sunken">
+  <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${region.hint}`)}`} target="_blank" rel="noreferrer" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 -outline-offset-2 hover:bg-sunken">
     <span className="flex w-5 shrink-0 justify-center text-muted"><IconMapSearch size={20} /></span>
     <span className="min-w-0 flex-1"><span className="block truncate">{t('在 Google 地图找：', 'Find on Google Maps: ')}<b className="font-semibold">{name}</b></span><span className="block text-[13px] text-muted">{note}</span></span>
   </a>
@@ -114,7 +126,7 @@ function Found({ live, signs, onOpen, onSign, onRetry, onByName }: { live: Live;
       <div role="status" className={clsx((!done || live.down.length > 0) && STUCK)}>
         {!done && <Loading>{live.got.length + live.down.length ? t(`还在查 ${names(live.waiting)}…`, `Still searching ${names(live.waiting)}…`) : t(`正在查 ${names(live.waiting)}…`, `Searching ${names(live.waiting)}…`)}</Loading>}
         {done && english && <p className={text}>{t('官方只登记英文名，请改搜英文店名或地址。', 'Counties register names in English letters. Search by English name or by address.')}</p>}
-        {done && !english && !same.length && !near.length && !signs.length && live.down.length < live.got.length + live.down.length && <p className={text}>{live.pick ? t('县里在这个地址没有登记。店名来自地图数据，可能登记在别的地址，或者还没有出现在公开数据里。', 'The county has no registration at this address. The name came from map data, so it may be registered at another address or not be in the public data yet.') + (live.pick.county === 'alameda' ? t('Alameda 只公开查出过违规的店。', ' Alameda only publishes places with violations.') : '') : t('没有找到登记。可能登记的是公司名，可以改搜地址；新开的店也可能还没有公开记录，Alameda 只公开查出过违规的店。Berkeley 和六个县以外的店这里查不到。', 'No registration found. It may be under a company name, so try the address. New places may not be published yet, and Alameda only publishes places with violations. Berkeley and places outside the six counties are not covered.')}</p>}
+        {done && !english && !same.length && !near.length && !signs.length && live.down.length < live.got.length + live.down.length && <p className={text}>{live.pick ? t('县里在这个地址没有登记。店名来自地图数据，可能登记在别的地址，或者还没有出现在公开数据里。', 'The county has no registration at this address. The name came from map data, so it may be registered at another address or not be in the public data yet.') + (live.pick.county === 'alameda' ? t('Alameda 只公开查出过违规的店。', ' Alameda only publishes places with violations.') : '') : region.nothingFound()}</p>}
         {done && (more || same.length > 60) && <p className={text}>{t('结果太多，只列了一部分。请加上城市或写完整一点。', 'Too many results to list. Add a city or type more of the name.')}</p>}
         {live.down.length > 0 && <p className={text}>{live.error || t('官方网站没有回应', 'The official site did not respond')}{t('：', ': ')}{names(live.down)} <button type="button" onClick={onRetry} className="min-h-9 px-1 text-ink underline underline-offset-4">{t('重试', 'Retry')}</button></p>}
       </div>
@@ -123,7 +135,7 @@ function Found({ live, signs, onOpen, onSign, onRetry, onByName }: { live: Live;
 }
 
 /** Search bar at top: a location (address, nearby, ZIP, or map area) plus restaurant name */
-export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, onShop, near, onNear, miles, onMiles, picked, onPicked, onPickOnMap, onDropPin, inMap, onInMap, onHide, official }: Props) {
+export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, onShop, inside, onInside, near, onNear, miles, onMiles, picked, onPicked, onPickOnMap, onDropPin, inMap, onInMap, onHide, official }: Props) {
   const [open, setOpen] = useState(false);
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [note, setNote] = useState('');
@@ -134,17 +146,30 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
   const [asked, setAsked] = useState<{ text: string; status: AddressStatus; items: Suggestion[] } | null>(null);
   /** A group opened: multiple stores or stores with the same name at the same address */
   const [group, setGroup] = useState<Extract<Tip, { kind: 'group' }> | null>(null);
-  /** Current results show six counties returning data. */
+  /** Current results fill in as counties return data. */
   const [live, setLive] = useState<Live | null>(null);
   const searching = useRef<AbortController | null>(null);
   const entries = official?.entries;
+  /** SEA42, Building 16: matched in the browser */
+  const offices = useMemo(() => findOffices(region.offices, text), [text]);
+  const here = useMemo(() => new Set(inside?.flatMap((p) => [p.key, ...(p.group?.ids ?? [])])), [inside]);
+  const office = inside && offices.list.length === 1 ? offices.list[0]! : null;
+  /** What the counties, or map data where a county has no list, have at the building */
+  const atOffice = useMemo(() => (office && entries ? mealsFirst(shopsIn(office, entries.filter((e) => !e.shop.sign).map((e) => e.shop))) : []), [office, entries]);
+  /** Those the map's list leaves out: without a recent problem in the Bay Area, not inspected for over a year in Seattle */
+  const older = useMemo(() => atOffice.filter((s) => !here.has(s.id)), [atOffice, here]);
   // Type only in browser for comparison; no requests sent
   const guesses = useMemo(() => {
     if (!official || !open || kind === 'empty' || kind === 'zip') return [];
     const listed = new Set(shops.slice(0, 5).map((s) => s.key));
-    return suggestShops(official.entries, text, official.center()).filter((x) => x.kind === 'group' || !listed.has(x.shop.id));
+    const known = new Set([...here, ...older.map((s) => s.id).filter(Boolean)]);
+    return suggestShops(official.entries, text, official.center()).filter((x) => (x.kind === 'group' ? !x.shops.every((s) => known.has(s.id)) : !listed.has(x.shop.id) && !known.has(x.shop.id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries, text, open, kind, shops]);
+  }, [entries, text, open, kind, shops, here, older]);
+  const officeSpot = useMemo(() => officeLeads(offices, text, [...shops.filter((s) => !here.has(s.key)).map((s) => s.name), ...(offices.loose ? guesses.map((x) => (x.kind === 'shop' ? x.shop.name : x.title)) : [])]), [offices, text, shops, here, guesses]);
+  const officeFirst = officeSpot === 'first';
+  /** Behind the shops, a building whose name is only similar takes little room. */
+  const brief = !!offices.loose && !officeFirst;
   // Recognized store names like '7 Leaves' don't need to be queried as addresses with Esri.
   const isName = guesses.some((x) => (x.kind === 'shop' ? !x.shop.address.startsWith(text.trim().split(' ')[0]!) : x.by === 'name'));
   const asking = open && suggest && !note && !hits.length && !live && !group && !isName && wantsSuggest(text, shops);
@@ -170,7 +195,7 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
     [live?.text, live?.pick, entries]);
   const half = kind === 'address' && halfTyped(text);
   /** Tips while typing. No findings until officially inspected. */
-  const hint = official && chinese ? (guesses.length || live || group || official.loaded === 'loading' || text.trim().length < 2 ? '' : t('没有找到这个中文名。县里只登记英文名，可以先在地图上找到英文名或地址，再回来搜。', 'No match for this name. Counties register names in English letters. Find the English name or address on the map, then search for that.')) : kind !== 'address' || note || hits.length || tips.length || guesses.length || live || (half && shops.length) ? ''
+  const hint = official && chinese ? (guesses.length || offices.list.length || live || group || official.loaded === 'loading' || text.trim().length < 2 ? '' : t('没有找到这个中文名。县里只登记英文名，可以先在地图上找到英文名或地址，再回来搜。', 'No match for this name. Counties register names in English letters. Find the English name or address on the map, then search for that.')) : kind !== 'address' || note || hits.length || tips.length || guesses.length || live || (half && shops.length) ? ''
     : asked?.text === text && asked.status !== 'ok' ? (HOSTED ? '' : failed(asked.status))
       : half ? (suggest ? t('继续输入街名，会出现匹配的地址。', 'Keep typing the street to see matching addresses.') : t('请写全门牌号、街名和城市。', 'Enter the street number, street and city.')) : '';
 
@@ -202,6 +227,8 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
     finish();
   };
   const goTo = ({ label, lat, lng }: AddressHit) => go({ label, lat, lng, miles: Number(miles), me: false });
+
+  const goOffice = (o: Office) => go(nearOffice(o, Number(miles)));
 
   const addZips = async () => {
     const id = ++run.current;
@@ -264,6 +291,8 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
   const choose = (s: Shop) => (s.id ? openShop(s) : search(`${s.address}, ${s.city}`, s));
   const enter = () => {
     if (kind === 'zip') void addZips();
+    // A building whose name only looks like the text is for the user to pick.
+    else if (offices.list.length === 1 && officeFirst && !offices.loose) goOffice(offices.list[0]!);
     else if (official && chinese) return; // Tip is below; can't look up Chinese in counties
     else if (official && kind !== 'empty' && !shops.length) { if (!half) search(text.trim()); }
     // Enter filters matching restaurant names. Select the address row to geocode instead.
@@ -284,6 +313,22 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
     const all = [...box.current!.querySelectorAll<HTMLElement>('input, [data-menu] > button')];
     all[(all.indexOf(document.activeElement as HTMLElement) + step + all.length) % all.length]?.focus();
   };
+
+  const officeRows = !group && !live && officeSpot !== 'hidden' && offices.list.slice(0, brief ? 3 : undefined).map((o) => <Row key={`${o.company} ${o.title}`} icon={<IconBuilding size={20} />} title={<b className="font-semibold">{o.title}</b>} note={[t(`${o.company} 办公楼`, `${o.company} office`), [o.address, o.city].filter(Boolean).join(', '), t('找附近的店', 'find places nearby')].join(' · ')} onClick={() => goOffice(o)} />);
+  /** San Mateo County has no list to download, so its cities have no registrations here. */
+  const unlisted = !!office && !!entries && !entries.some((e) => e.shop.id && e.shop.city.toLowerCase() === office.city.toLowerCase());
+  const insideCount = (inside?.length ?? 0) + older.length;
+  const insideRows = !group && !live && !brief && inside && (insideCount ? (
+    <div data-menu role="group" aria-label={t('登记在这栋楼里的', 'Registered in this building')} className="mb-1 border-b border-line pb-1">
+      <p className="px-3 pt-1 text-[13px] text-muted">{unlisted ? t(`地图数据里在这个地址的 ${insideCount} 家，县里没有公开名单`, `At this address in map data: ${insideCount}. The county publishes no list.`) : office?.shared ? t(`登记在这个地址的 ${insideCount} 家，几栋楼共用`, `Registered at this address, shared by several buildings: ${insideCount}`) : t(`登记在这栋楼里的 ${insideCount} 家`, `Registered in this building: ${insideCount}`)}</p>
+      {inside.map((p) => <Row key={p.key} icon={<PlaceMark place={p} small />} title={p.name} note={[p.type && shopTypeName(p.type), p.group ? groupLine(p) : p.summary].filter(Boolean).join(' · ')} onClick={() => { reset(); onInside(p.key); shut(); }} />)}
+      {older.slice(0, older.length > MOST ? MOST - 1 : MOST).map((s, i) => <Row key={s.id || i} icon={store} title={officeName(s.name)} note={[readable(s.address), s.last && t(`最近检查 ${byMonth(s.last)}`, `Last inspected ${byMonth(s.last)}`)].filter(Boolean).join(' · ')} onClick={() => choose(s)} />)}
+      {older.length > MOST && <Row icon={<IconBuilding size={20} />} title={t(`全部 ${atOffice.length} 家`, `All ${atOffice.length}`)} more onClick={() => setGroup({ kind: 'group', by: 'address', key: 'office', title: officeLabel(office!), city: office!.city, shops: atOffice })} />}
+    </div>
+  ) : official?.loaded === 'ready' && <p className="px-3 pb-2 text-[13px] text-muted">{unlisted ? t('这个县没有公开登记名单，地图数据里也没有这栋楼里的店。', 'This county publishes no list, and map data shows nothing in this building.') : office?.city === 'Fremont' ? t('Alameda 只公开查出过违规的店，这栋楼里没有。', 'Alameda only publishes places with violations. None is in this building.') : t('没有查到登记在这栋楼里的食堂或店。', 'No cafeteria or shop is registered in this building.')}</p>);
+  /** "Building 16" also fits names and addresses with a 16 in them. */
+  const found = offices.code && insideCount > 0;
+  const others = found ? [] : inside?.length ? shops.filter((s) => !inside.some((p) => p.key === s.key)) : shops;
 
   const place = near ? nearName(near) : picked.length ? zipText(picked) : inMap ? t('地图范围内', 'Map area') : null;
   const drop = () => {
@@ -331,7 +376,7 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
                 </div>
               )}
               <p className="px-3 py-2 text-[13px] text-muted">
-                {official ? t('能搜六个县官方登记的店，不限黄红牌。提示在浏览器里匹配，按回车或选了店才会查县网站。', 'Search any registered place in six counties, not only yellow and red ones. Suggestions are matched in your browser. County sites are asked only after you press Enter or pick a place.') : issues ? t('按店名筛选当前黄红牌名单。', 'Names filter the current yellow and red results.') : t('按店名筛选已导入的餐厅。', 'Names filter your imported places.')}
+                {official ? t(`能搜${region.covered()}官方登记的店${region.rated ? '' : '，不限黄红牌'}。提示在浏览器里匹配，按回车或选了店才会查县网站。`, `Search any registered place in ${region.covered()}${region.rated ? '' : ', not only yellow and red ones'}. Suggestions are matched in your browser. County sites are asked only after you press Enter or pick a place.`) : issues ? t('按店名筛选当前黄红牌名单。', 'Names filter the current yellow and red results.') : t('按店名筛选已导入的餐厅。', 'Names filter your imported places.')}
                 {suggest && t('输入街道地址时会向 Esri 请求地址建议。', ' Street addresses are sent to Esri for suggestions as you type.')}
               </p>
               {near && (
@@ -359,15 +404,17 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
           {group && (
             <>
               <Row icon={<IconArrowLeft size={20} />} title={<b className="font-semibold">{readable(group.title)}</b>} note={group.by === 'address' ? t(`${readable(group.city)} · 这个地址有 ${group.shops.length} 家`, `${readable(group.city)} · ${group.shops.length} places here`) : t(`${group.shops.length} 个地址，离地图中心近的在前`, `${group.shops.length} addresses, nearest to the map center first`)} onClick={() => setGroup(null)} />
-              {group.shops.slice(0, 200).map((s, i) => <Row key={s.id || i} icon={store} title={readable(s.name)} note={about(s)} onClick={() => choose(s)} />)}
+              {group.shops.slice(0, 200).map((s, i) => <Row key={s.id || i} icon={store} title={group.key === 'office' ? officeName(s.name) : readable(s.name)} note={about(s)} onClick={() => choose(s)} />)}
             </>
           )}
           {live && <Found live={live} signs={alsoCalled} onOpen={openShop} onSign={choose} onRetry={() => search(live.text, live.pick)} onByName={(s) => search(`${s.name}, ${s.city}`)} />}
-          {!group && !live && shops.slice(0, guesses.length ? 3 : 5).map((s) => <Row key={s.key} icon={<Mark small kind={s.kind} done={!!s.passedOn} />} title={s.name} note={[s.where, s.passedOn && t('后续已通过', 'Passed later')].filter(Boolean).join(' · ')} onClick={() => { reset(); onShop(s.key); shut(); }} />)}
-          {!group && !live && guesses.map((x, i) => (x.kind === 'shop'
+          {officeFirst && officeRows}{officeFirst && insideRows}
+          {!group && !live && others.slice(0, guesses.length ? 3 : 5).map((s) => <Row key={s.key} icon={s.members ? <PlaceMark place={s} small /> : <Mark small kind={s.sign ?? s.kind} badge={region.rated ? s.badge : ''} done={!!s.passedOn || s.old} />} title={s.name} note={[s.where, s.passedOn && t('后续已通过', 'Passed later')].filter(Boolean).join(' · ')} onClick={() => { reset(); onShop(s.key); shut(); }} />)}
+          {!group && !live && !found && guesses.map((x, i) => (x.kind === 'shop'
             ? <Row key={x.shop.id || i} icon={store} title={readable(x.shop.name)} note={about(x.shop)} onClick={() => choose(x.shop)} />
             : <Row key={x.key} icon={x.by === 'address' ? <IconMapPin size={20} /> : store} title={x.by === 'address' ? readable(x.title) : t(`全部 ${readable(x.title)}`, `All ${readable(x.title)}`)} note={x.by === 'address' ? t(`${readable(x.city)} · 这个地址有 ${x.shops.length} 家`, `${readable(x.city)} · ${x.shops.length} places here`) : t(`${x.shops.length} 个地址`, `${x.shops.length} addresses`)} more onClick={() => setGroup(x)} />))}
-          {official && !group && !live && !half && !chinese && (kind === 'name' || kind === 'address') && <Row icon={<IconSearch size={20} />} title={<>{t('查官方登记：', 'Search official records: ')}<b className="font-semibold">{text.trim()}</b></>} note={t('现在就问六个县的官方网站', 'Asks the six county sites now')} onClick={() => search(text.trim())} />}
+          {!officeFirst && officeRows}{!officeFirst && insideRows}
+          {official && !group && !live && !half && !chinese && (kind === 'name' || kind === 'address') && <Row icon={<IconSearch size={20} />} title={<>{t('查官方登记：', 'Search official records: ')}<b className="font-semibold">{text.trim()}</b></>} note={t(`现在就问${region.sites()}`, `Asks ${region.sites()} now`)} onClick={() => search(text.trim())} />}
           {!group && !hits.length && tips.map((t) => {
             const [street, ...rest] = t.text.replace(/, USA$/, '').split(', ');
             return <Row key={t.key} icon={<IconMapPin size={20} />} title={street} note={rest.join(', ')} onClick={() => void find(t)} />;
@@ -379,7 +426,7 @@ export function SearchBar({ ref, text, onText, shops, issues, loading, suggest, 
               ? t('当前黄红牌名单没有匹配的店。未列出不代表没有检查记录。', 'No matches in this list of yellow and red results. Other inspection records may exist.')
               : t('已导入的餐厅中没有匹配的店。', 'No matches in your imported places.')}
           </p>}
-          {official && chinese && !group && !live && text.trim().length > 1 && (
+          {official && chinese && !group && !live && !offices.list.length && text.trim().length > 1 && (
             <OnGoogle name={text.trim()} note={t('看到英文名或地址后，回来再搜', 'Then search here by its English name or address')} />
           )}
           {hint && !group && <p role="status" className="px-3 py-2 text-[13px] text-muted">{hint}</p>}

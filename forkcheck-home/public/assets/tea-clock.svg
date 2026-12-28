@@ -1,0 +1,66 @@
+<svg id="night" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 218 154" width="218" height="154"><title>Great Mall · timed ingredients and washed utensils</title><defs>
+<filter id="water" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency="0.075" numOctaves="3" seed="23" result="paper"/>
+ <feDisplacementMap in="SourceGraphic" in2="paper" xChannelSelector="R" yChannelSelector="G" scale="1.0" result="wet"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="2" seed="12" result="grain"/>
+ <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .12 0 0 0 .92" result="fiber"/>
+ <feComposite in="wet" in2="fiber" operator="in"/>
+</filter>
+<filter id="nib" x="-5%" y="-5%" width="110%" height="110%">
+ <feTurbulence type="fractalNoise" baseFrequency=".1" numOctaves="2" seed="8" result="tooth"/>
+ <feDisplacementMap in="SourceGraphic" in2="tooth" xChannelSelector="R" yChannelSelector="G" scale=".55"/>
+</filter>
+<filter id="dusk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".062" numOctaves="2" seed="23" result="paper"/><feDisplacementMap in="SourceGraphic" in2="paper" xChannelSelector="R" yChannelSelector="G" scale=".8"/></filter>
+<style>.paint{filter:url(#water)}.ink{fill:none;stroke:#455c5d;stroke-width:1.95;filter:url(#nib)}.thin{stroke-width:1.15}.fine{stroke-width:0.8}
+.lights{display:none}#night:target .lights{display:inline}#night:target .paint{filter:url(#dusk)}
+#night:target .ink{stroke:#334649} #night:target #gull{stroke:#9cb9c5} #night:target .ink[stroke="#844a3e"]{stroke:#f19777!important}
+#night:target [fill="#495955"]{fill:#283936}
+#night:target [fill="#564538"]{fill:#372d28}
+#night:target [fill="#729883"]{fill:#6ba18a}
+#night:target [fill="#455c5d"]{fill:#283e43}
+#night:target [fill="#574b41"]{fill:#433931}
+#night:target [fill="#fffbeb"]{fill:#fff2d6}
+#night:target [fill="#fff3d6"]{fill:#efd8b3}
+#night:target [fill="#fff6dd"]{fill:#ffeed1}
+#night:target [fill="#99ae90"]{fill:#88b6a4}
+#night:target [fill="#dfab68"]{fill:#efb768}
+#night:target [fill="#afcac0"]{fill:#8ab2ae}
+</style>
+</defs><g stroke-linejoin="round" stroke-linecap="round"><defs>
+<g id="tea">
+<path fill="#fffbeb" d="M5 24q23-7 62-2l-7 80q-23 8-45 1Z"/>
+<path fill="#dfab68" d="M9 35q33-3 56 0l-6 64q-18 7-44 3Z"/>
+<path fill="#e4bd8c" d="M11 38q16-4 42 4L19 90Z"/>
+<path fill="#b48257" opacity=".67" d="M44 34l18 1-5 62-32 2q34-13 19-65Z"/>
+<path fill="#729883" d="M32 21 21-9l9-4 12 34z"/>
+<path fill="#99ae90" d="M1 21q32-8 70-2l-1 7-67 3z"/>
+<path fill="#fff6dd" opacity=".8" d="M20 36l11 4-4 10-11-4zm25 7 13-5 1 10-10 4zm-14 9 9-6 8 10-14 8zM16 54l4 2 4 24-3-1Z"/>
+<g fill="#564538"><circle cx="22" cy="91" r="4.5"/><circle cx="31" cy="97" r="4"/><circle cx="47" cy="95" r="4"/><circle cx="53" cy="86" r="4.5"/><circle cx="34" cy="85" r="4"/><circle cx="41" cy="77" r="4"/><circle cx="24" cy="80" r="4.5"/><circle cx="53" cy="74" r="4"/><circle cx="46" cy="84" r="4"/><circle cx="39" cy="93" r="4.5"/></g>
+<g fill="#fff3d6"><circle cx="21" cy="89" r="1.2"/><circle cx="33" cy="84" r="1"/><circle cx="46" cy="94" r="1"/><circle cx="53" cy="85" r="1.2"/></g>
+<path d="M5 29l9 72q24 7 45 0l7-74M2 29l-1-7q36-7 69-3l1 7-67 3m27-9L21-9l9-3 12 30M10 37q16-5 26-1t26-1m-2 18-3 14" stroke="#574b41" stroke-width="2.35" fill="none"/>
+</g>
+<g id="fly" stroke="#495955" stroke-width="1.6" fill="none"><path d="M5 6C-6-1 6-3 5 6c5-11 11 0 0 0m-1 1-2 3m4-3 1 4"/><ellipse cx="5" cy="7" rx="1.4" ry="2.4" fill="#646b5f"/></g>
+</defs>
+<g class="paint"><path fill="#e9c69d" opacity=".37" d="M3 131l8-65-5-11 11-9-6-25 43-5 26 1 28-6 38 6 35-5 28 7-1 37 4 12-4 53-11 6 3 13-65-2-36 7-39-3-42 3z"/>
+<path fill="#afcac0" d="M19 28l15-7 63 4 13-5 36 3 49-3 6 77-39-2-24 3-96-3-17-1z" opacity=".6"/>
+<path fill="#dca178" opacity=".6" d="M7 110l52-6 58 2 23-2 65 5 4 25-97 6-30-4-74 6Z"/>
+<path fill="#916b4b" opacity=".28" d="M21 127l51-5 42 4 75-3 10 6-100 4-38-3-41 1z"/></g>
+<path class="ink thin" opacity=".68" d="M12 108l75-2 30 1 38-1 51 2M6 133l99-2 100 3M28 139h36m111-1h16"/>
+<g class="paint">
+<path fill="#64897b" d="M12 30l188-4 2 9-184 4zm3 43 91-1v5l-90 1z"/>
+<path fill="#fff2dc" d="M18 28V16l26 1-2 12zm41 1-5-10 24-1-1 11zm23 42 4-26 18-1 3 25z"/>
+<path fill="#d29b67" d="M83 68l3-13 16-3 3 15z"/>
+<path fill="#fef8e3" d="M110 99l5-22 20 1-1 21Z"/>
+<circle cx="169" cy="50" r="30" fill="#d47b5b"/><circle cx="169" cy="50" r="25" fill="#fff7e2"/>
+<path fill="#739896" d="M119 98q22-34 70-4l-1 11-71-3z"/>
+<path fill="#edf1dd" d="M96 100l100-3-12 30-74 1z"/>
+<path fill="#87b4a7" d="M100 104l91-5-6 20-34 4-45-3Z"/>
+<path fill="#dd965c" d="M129 105l22-1 1 15-21 1Z"/>
+</g>
+<g class="ink"><path d="M12 30l111-2m-105 8 103-2m-100-6L19 17l24-1-1 12m14-2-3-9h23l-2 10M17 72h92m-89 4 90 1M82 69l3-24 19-1 2 24zM81 45v-4h26l-1 4"/>
+<path d="M169 20c43-1 39 59 1 60-37 2-40-58-1-60zm0 11v3m19 16h-3m-35 1h4m16 18v-3m-1-30v15l14 7m9-40 8-6m-2 14 10-4"/>
+<path d="M98 100l98-3-12 29-73 1-13-27q38-4 72-2m-63 3 7 18m20-13h13m-12 6h10m-34-16 6-23 26 21m-15 0q18-15 38-4l26-12 4 3-15 15"/>
+<path class="thin" d="M87 50l11-1m77-13 3-4m6 8 3-2m-34 4 3 2m-1-5 2-2m-35 70 4 11m37-11-2 6m8 6 4-14m12 28-26-1"/></g>
+<g transform="translate(12 44) rotate(-5 45 45) scale(.78)" opacity=".83"><use xlink:href="#tea"/></g>
+<g transform="translate(49 33) rotate(6 43 47) scale(.9)"><use xlink:href="#tea"/></g>
+<path class="ink" d="M7 84l9 1m-7-15 8 6m112-25 5 4m-6-16 4 5"/></g></svg>

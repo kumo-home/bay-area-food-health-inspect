@@ -56,7 +56,7 @@ class FakeGeocoder:
     def __init__(self):
         self.asked = []
 
-    def locate(self, address, city):
+    def locate(self, address, city, region):
         self.asked.append((address, city))
         return 37.4, -122.0
 
@@ -140,6 +140,20 @@ class RecentTests(unittest.TestCase):
             server.lookup({"name": "X", "city": "San Jose", "street": "", "id": "cc:abc"})
         out = server.lookup({"name": "X", "city": "Walnut Creek", "street": "1 Main St"})
         self.assertEqual((out["status"], out["county"]), ("skipped", "contra_costa"))
+
+
+class PostalCodeTests(unittest.TestCase):
+    def test_san_francisco_codes_come_from_the_city_list(self):
+        sf = {"county": "san_francisco", "address": "670   BROADWAY ST #2", "postal_code": None}
+        self.assertEqual(server.postal_code(sf), "94133")
+        self.assertIsNone(server.postal_code({**sf, "address": "PIER 47"}))  # Not in the list, so none is shown
+        self.assertIsNone(server.postal_code({**sf, "county": "marin"}))
+        self.assertEqual(server.postal_code({**sf, "postal_code": "94111"}), "94111")
+        self.assertNotEqual(server.sf_zips.key("400 18TH ST"), server.sf_zips.key("400 18TH AVE"))
+
+    def test_the_list_shows_them(self):
+        rows = server.group_recent([item("sf:1", "2026-12-01", "closure", county="san_francisco", address="670 BROADWAY ST")])
+        self.assertEqual(rows[0]["postal_code"], "94133")
 
 
 class AddressTests(unittest.TestCase):
@@ -283,8 +297,13 @@ class StoreTests(unittest.TestCase):
         self.assertEqual((new["items"], new["stale"]), ([1], False))
         self.assertFalse(self.store.get("marin")["stale"])
 
+    def test_full_list_saved_by_an_older_version_is_not_read(self):
+        path = self.store.folder / "recent_king.json"
+        path.write_text(json.dumps({"version": server.API_VERSION - 1, "saved_at": self.now, "data": {"county": "king", "status": "ok", "items": [], "shops": [["short row"]]}}))
+        self.assertEqual((self.store.get("king")["items"], self.calls), ([1], 1))
+
     def test_page_and_server_agree_on_the_version(self):
-        source = Path(server.__file__).parents[1] / "src" / "lib" / "api.ts"
+        source = Path(server.__file__).parents[1] / "src" / "lib" / "version.ts"
         self.assertIn(f"API_VERSION = {server.API_VERSION};", source.read_text(encoding="utf-8"))
 
     def test_contra_costa_has_no_list(self):
@@ -295,7 +314,7 @@ class StoreTests(unittest.TestCase):
 class LookupTests(unittest.TestCase):
     def test_bay_map_rejects_seattle_search_and_ids(self):
         with self.assertRaises(server.BadRequest):
-            server.health("king:PFE-PR-1")
+            server.health("kitsap:1")  # No map covers it.
         with self.assertRaises(server.BadRequest):
             server.lookup({"name": "Example", "city": "San Jose", "id": "king:PFE-PR-1"})
         result = server.matching.find("Example", "Seattle", "123 Pine St")

@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections import OrderedDict
 from datetime import date
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from .. import match
 from ..common import (
@@ -23,6 +23,7 @@ from ..common import (
     number,
     recent_item,
     response,
+    socrata_table,
     today_local,
     warn_same_day,
 )
@@ -43,6 +44,15 @@ DATASET = "r878-4sxa"
 BASE_URL = f"https://data.kingcounty.gov/resource/{DATASET}.json"
 DATASET_PAGE = f"https://data.kingcounty.gov/d/{DATASET}"
 PORTAL_URL = "https://kingcounty.gov/en/dept/dph/health-safety/food-safety/search-restaurant-safety-ratings"
+# The county's inspection map at one shop, in the form its own "Sharable Link" button gives. The shop
+# is then in the list beside the map, and HISTORY next to it opens its visits. Do not link to that
+# window directly (dlg=Inspections-View): opened that way it lists other shops' visits. A permit that
+# is not active (about 2 in 100 shops) is not on the map, which then shows the whole county.
+MAP_URL = ("https://experience.arcgis.com/experience/d7adc44a99e8406fbf86bdaf0a856136/page/Home-Page"
+           "#data_s=where%3AdataSource_4-19cdd730adc-layer-18%3ABusiness_Record_ID%3D%27{id}%27&zoom_to_selection=true")
+TABLE_PAGE = f"https://data.kingcounty.gov/Health-Wellness/Food-Establishment-Inspection-Data/{DATASET}"
+TABLE_COLUMNS = ("inspection_date", "inspection_result", "inspection_score", "violation_type",
+                 "violation_description", "violation_points", "inspection_type", "name")
 ROW_LIMIT = 1000
 SEARCH_LIMIT = 500
 # `recent` lists closures and visits with at least this many RED points. The county publishes no
@@ -284,8 +294,9 @@ class Adapter:
             has_more_history=len(keys) > history or truncated,
             capabilities=CAPABILITIES,
             portal_url=PORTAL_URL,
-            # every row the county published for this business (no public report page exists)
-            facility_url=f"{BASE_URL}?business_id={official_id}",
+            # the county has no page or report per business, so link its map and the published rows
+            map_url=MAP_URL.format(id=quote(official_id, safe="")),
+            records_url=socrata_table(TABLE_PAGE, TABLE_COLUMNS, official_id),
             sources=sources,
             warnings=warnings,
         )

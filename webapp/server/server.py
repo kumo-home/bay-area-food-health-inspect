@@ -47,44 +47,29 @@ import estimate  # noqa: E402
 import events  # noqa: E402
 import finder  # noqa: E402
 import matching  # noqa: E402
+import points  # noqa: E402
+import ratings  # noqa: E402
+import regions  # noqa: E402
+import sf_zips  # noqa: E402
 import report  # noqa: E402
 import timeline_restaurants as timeline  # noqa: E402
 from bayarea_health import service  # noqa: E402
-from bayarea_health.adapters import alameda, marin, san_francisco, san_mateo, santa_clara  # noqa: E402
+from bayarea_health.adapters import alameda, santa_clara  # noqa: E402
 from bayarea_health.common import CachedFetcher, Settings, SourceError, date_value, http_get_json, number  # noqa: E402
+from regions import Region  # noqa: E402
 
 STATIC = HERE.parent / "dist"
-BASE = "/sf-bay-area/"  # Keep the map base path in sync with vite.config.ts. The root serves the landing page.
 DATA = REPO / "data"
 MAX_BODY = 2 * 1024 * 1024
 HISTORY = 5
 DEPTH = service.HISTORY_MAX  # Count recurring issues across a longer history than the detail view displays.
 WINDOW_DAYS = 90  # Fetch 90 days once and switch between 7, 30 and 90 days in the browser.
 # Bump when response fields change so snapshots refresh and clients detect older servers.
-API_VERSION = 5
+API_VERSION = 12
 SNAPSHOT_TTL = 3600
 ARCHIVE_TTL = 24 * 3600  # Refresh the full archive daily and overlay the current 90-day results in the browser.
-SEVERITY = {"closure": 3, "conditional_pass": 2, "pass": 1}
-
-# County notes for the map. Keep estimates from estimate.py distinct from official scores.
-COUNTY_NOTES = {
-    "santa_clara": "唯一有百分制分数的县。牌色只看严重违规，和分数是两回事。只保留最近两年。",
-    "san_francisco": "没有官方分数，只有通过 / 有条件通过 / 关停；≈ 是估算分。2025 年 7 月后公开记录明显变少，近期名单可能不全。",
-    "san_mateo": "没有官方分数；≈ 是估算分。只能列出“最新结果仍是黄/红牌”的店，已复查通过的不会出现。",
-    "marin": "没有官方分数；≈ 是按严重违规标记算的估算分。常缺现场描述。",
-    "alameda": "没有分数，信息太少也不估算。只收录有违规的检查，所以查不到不代表没检查过。不含 Berkeley。",
-    "contra_costa": "没有分数。县网站不允许批量查询，所以不列名单，只能在搜索栏或店的明细里一家一家查。",
-}
 COUNTY_BY_PREFIX = {"sf": "san_francisco", "smc": "san_mateo", "marin": "marin"}
-# Official county links in the legend.
-PORTALS = {
-    "santa_clara": santa_clara.PORTAL_URL,
-    "san_francisco": san_francisco.PORTAL_URL,
-    "san_mateo": san_mateo.PORTAL_URL,
-    "marin": marin.PORTAL_URL,
-    "alameda": alameda.PORTAL_URL,
-    "contra_costa": report.CONTRA_COSTA_PORTAL,
-}
+SEVERITY = {"closure": 3, "conditional_pass": 2, "unsatisfactory": 2, "pass": 1}
 
 # Allow OpenFreeMap basemaps and avoid inline scripts in the production build.
 CSP = ("default-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org; "
@@ -96,15 +81,19 @@ class BadRequest(Exception):
     pass
 
 
+def region_of(asked) -> Region:
+    """The region a request names. Pages from before regions existed send none."""
+    given = asked.get("region") if isinstance(asked, dict) else None
+    if given is None:
+        return regions.DEFAULT
+    if not isinstance(given, str) or given not in regions.REGIONS:
+        raise BadRequest("参数不对。")
+    return regions.REGIONS[given]
+
+
 # ---------- coordinates ----------
 
-BBOX = timeline.REGIONS["bay"]
 GEOCODER = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
-
-
-def in_bay(lat, lng) -> bool:
-    a, b, c, d = BBOX
-    return lat is not None and lng is not None and a <= lat <= b and c <= lng <= d
 
 
 class Geocoder:
@@ -119,17 +108,17 @@ class Geocoder:
             fetcher = CachedFetcher(settings)
         self.fetcher = fetcher
 
-    def locate(self, address: str, city: str) -> tuple[float, float] | None:
+    def locate(self, address: str, city: str, region: Region) -> tuple[float, float] | None:
         if not address or not city:
             return None
-        query = urlencode({"address": f"{address}, {city}, CA", "benchmark": "Public_AR_Current", "format": "json"})
+        query = urlencode({"address": f"{address}, {city}, {region.state}", "benchmark": "Public_AR_Current", "format": "json"})
         try:
             payload, _, _ = self.fetcher.get(f"{GEOCODER}?{query}", "census.geocoder")
             point = payload["result"]["addressMatches"][0]["coordinates"]
             lat, lng = float(point["y"]), float(point["x"])
         except (SourceError, KeyError, IndexError, TypeError, ValueError):
             return None
-        return (lat, lng) if in_bay(lat, lng) else None
+        return (lat, lng) if region.contains(lat, lng) else None
 
 
 def typed_address(text) -> tuple[str, str]:
@@ -142,8 +131,11 @@ def typed_address(text) -> tuple[str, str]:
 
 
 ARCGIS = "https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer"
-# Use identical bounds and categories for Esri suggestions and coordinate lookups.
-ARCGIS_AREA = {"searchExtent": f"{BBOX[2]},{BBOX[0]},{BBOX[3]},38.35", "category": "Address", "countryCode": "USA", "f": "json"}
+
+
+def arcgis_area(region: Region) -> dict:
+    """Use identical bounds and categories for Esri suggestions and coordinate lookups."""
+    return {"searchExtent": ",".join(map(str, region.suggest_area)), "category": "Address", "countryCode": "USA", "f": "json"}
 
 
 def arcgis_key() -> str | None:
@@ -162,7 +154,7 @@ class ArcgisError(Exception):
 
 def arcgis_get(path: str, params: dict, key: str) -> dict:
     """Pass the key in a header. Check the JSON body for errors even on HTTP 200."""
-    request = Request(f"{ARCGIS}/{path}?{urlencode({**ARCGIS_AREA, **params})}",
+    request = Request(f"{ARCGIS}/{path}?{urlencode(params)}",
                       headers={"Accept": "application/json", "X-Esri-Authorization": f"Bearer {key}"})
     try:
         with urlopen(request, timeout=8) as r:
@@ -179,13 +171,13 @@ def arcgis_get(path: str, params: dict, key: str) -> dict:
     return data
 
 
-def suggest_address(text, key: str | None, fetch=arcgis_get) -> dict:
+def suggest_address(text, key: str | None, fetch=arcgis_get, region: Region = regions.DEFAULT) -> dict:
     """Fetch suggestions as the user types. Do not cache or share Esri responses between users."""
     text, house = typed_address(text)
     if not key:
         return {"status": "unavailable", "items": []}
     try:
-        found = fetch("suggest", {"text": text, "maxSuggestions": 6}, key).get("suggestions") or []
+        found = fetch("suggest", {**arcgis_area(region), "text": text, "maxSuggestions": 6}, key).get("suggestions") or []
         items = [{"text": s["text"], "key": s["magicKey"]} for s in found
                  if not s.get("isCollection") and re.match(rf"{house}\b", s["text"])]
     except ArcgisError as exc:
@@ -195,10 +187,10 @@ def suggest_address(text, key: str | None, fetch=arcgis_get) -> dict:
     return {"status": "ok", "items": items[:5]}
 
 
-def arcgis_address(text, key: str, magic: str = "", fetch=arcgis_get) -> dict:
+def arcgis_address(text, key: str, magic: str = "", fetch=arcgis_get, region: Region = regions.DEFAULT) -> dict:
     """Resolve one address per quota unit. The magic key identifies a selected suggestion."""
     text, house = typed_address(text)
-    params = {"SingleLine": text, "outFields": "ShortLabel,City,Postal,AddNum", "maxLocations": 1}
+    params = {**arcgis_area(region), "SingleLine": text, "outFields": "ShortLabel,City,Postal,AddNum", "maxLocations": 1}
     if magic:
         params["magicKey"] = magic
     try:
@@ -212,27 +204,27 @@ def arcgis_address(text, key: str, magic: str = "", fetch=arcgis_get) -> dict:
         try:
             a, lat, lng = c["attributes"], float(c["location"]["y"]), float(c["location"]["x"])
             label = ", ".join(x for x in (a["ShortLabel"], a.get("City")) if x)
-            if in_bay(lat, lng) and str(a.get("AddNum")) == house and (magic or c["score"] >= 90):
+            if region.contains(lat, lng) and str(a.get("AddNum")) == house and (magic or c["score"] >= 90):
                 hits.append({"label": label, "zip": a.get("Postal") or "", "lat": lat, "lng": lng})
         except (KeyError, TypeError, ValueError):
             continue
     return {"status": "ok", "hits": hits}
 
 
-def geocode(body, key: str | None, census=None, fetch=arcgis_get) -> dict:
+def geocode(body, key: str | None, census=None, fetch=arcgis_get, region: Region = regions.DEFAULT) -> dict:
     """Resolve selected suggestions with Esri. For typed addresses try Census first, then Esri."""
     body = body if isinstance(body, dict) else {}
     magic = body.get("key")
     if key and isinstance(magic, str) and 0 < len(magic) <= 2000:
-        return arcgis_address(body.get("address"), key, magic, fetch)
-    out = (census or find_address)(body.get("address"))
+        return arcgis_address(body.get("address"), key, magic, fetch, region)
+    out = census(body.get("address")) if census else find_address(body.get("address"), region=region)
     if out["hits"] or not key:
         return out
     # Report Esri failures separately from missing addresses.
-    return arcgis_address(body.get("address"), key, fetch=fetch)
+    return arcgis_address(body.get("address"), key, fetch=fetch, region=region)
 
 
-def find_address(text, fetch=None) -> dict:
+def find_address(text, fetch=None, region: Region = regions.DEFAULT) -> dict:
     """Resolve typed addresses without caching or logging them because they may be private homes."""
     text, house = typed_address(text)
     query = urlencode({"address": text, "benchmark": "Public_AR_Current", "format": "json"})
@@ -249,12 +241,17 @@ def find_address(text, fetch=None) -> dict:
         except (KeyError, TypeError, ValueError):
             continue
         # Check for a different house number or a street with the same name in another city.
-        if in_bay(lat, lng) and street.split()[0] == house:
+        if region.contains(lat, lng) and street.split()[0] == house:
             hits.append({"label": f"{street}, {city}", "zip": code, "lat": lat, "lng": lng})
     return {"status": "ok", "hits": hits[:5]}
 
 
 # ---------- view 1: recent problems ----------
+
+
+def postal_code(place: dict) -> str | None:
+    """San Francisco publishes no postal codes with its permits. They come from the city's address list."""
+    return place.get("postal_code") or (sf_zips.known(place.get("address")) if place.get("county") == "san_francisco" else None)
 
 
 def group_recent(items: list[dict]) -> list[dict]:
@@ -267,10 +264,10 @@ def group_recent(items: list[dict]) -> list[dict]:
         group.sort(key=lambda i: (i.get("date") or "", SEVERITY.get(i.get("result"), 0)), reverse=True)
         top = group[0]
         lat, lng = top.get("latitude"), top.get("longitude")
-        ok = in_bay(lat, lng)
+        ok = regions.of_county(top["county"]).contains(lat, lng)
         out.append({
             "id": rid, "county": top["county"], "name": top.get("name"), "address": top.get("address"),
-            "city": top.get("city"), "postal_code": top.get("postal_code"), "date": top.get("date"), "result": top.get("result"),
+            "city": top.get("city"), "postal_code": postal_code(top), "date": top.get("date"), "result": top.get("result"),
             "worst": max((i.get("result") for i in group), key=lambda r: SEVERITY.get(r, 0)),
             "score": top.get("score"), "count": len(group),
             # Omit event types when the lookup in events.py failed.
@@ -332,7 +329,7 @@ def later_visits(county: str, ids: list[str], since: str, instances: dict | None
             place = r.get("businessaddress")
             if isinstance(place, dict):
                 lat, lng = number(place.get("latitude")), number(place.get("longitude"))
-                if in_bay(lat, lng):
+                if regions.of_county(county).contains(lat, lng):
                     slot["point"] = (lat, lng)
     return out
 
@@ -367,8 +364,11 @@ def all_time(county: str, instances: dict | None = None) -> dict:
 
 def recent(county: str, days: int | None, geocoder: Geocoder, instances: dict | None = None) -> dict:
     """None selects the full history."""
-    if county not in service.RECENT_COUNTIES:
+    if county not in regions.RECENT:
         raise BadRequest("这个县不能按日期列出名单。")
+    region = regions.of_county(county)
+    if region.rated:
+        return ratings.snapshot(county, service.make(county, instances), geocoder, region)
     out = (all_time(county, instances) if days is None
            else service.recent_window(county=county, days=days, instances=instances))
     if out["status"] == "invalid_argument":
@@ -392,7 +392,7 @@ def recent(county: str, days: int | None, geocoder: Geocoder, instances: dict | 
     missing = [r for r in rows if r["lat"] is None]
     if missing:
         with ThreadPoolExecutor(4) as pool:
-            points = pool.map(lambda r: geocoder.locate(r["address"], r["city"]), missing)
+            points = pool.map(lambda r: geocoder.locate(r["address"], r["city"], region), missing)
             for r, point in zip(missing, points):
                 if point:
                     r["lat"], r["lng"], r["approx"] = point[0], point[1], True
@@ -415,8 +415,9 @@ class RecentStore:
     """Cache public county snapshots under ~/.cache to speed up initial display."""
 
     def __init__(self, folder: Path, load, clock=time.time, name: str = "recent", ttl: float = SNAPSHOT_TTL,
-                 max_age: float = float("inf")) -> None:
+                 max_age: float = float("inf"), counties: list[str] | None = None) -> None:
         """Ignore snapshots older than max_age."""
+        self.counties = counties or self.counties
         self.folder, self.load, self.clock, self.name, self.ttl = folder, load, clock, name, ttl
         self.max_age = max_age
         self.locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
@@ -424,11 +425,13 @@ class RecentStore:
     def _path(self, county: str) -> Path:
         return self.folder / f"{self.name}_{county}.json"
 
-    counties = service.RECENT_COUNTIES
+    counties = regions.RECENT
 
     def _usable(self, snap) -> dict | None:
         try:
             ok = isinstance(snap["saved_at"], (int, float)) and isinstance(snap["data"], dict)
+            # The rows of a full list have fixed columns, so one saved by an older version cannot be read.
+            ok = ok and ("shops" not in snap["data"] or snap.get("version") == API_VERSION)
             return snap if ok and self.clock() - snap["saved_at"] <= self.max_age else None
         except (KeyError, TypeError):
             return None
@@ -489,14 +492,25 @@ class RecentStore:
 
 class DirectoryStore(RecentStore):
     """County names and addresses for autocomplete."""
-    counties = finder.DIRECTORY
+    counties = regions.DIRECTORY
 
 
-def etag(directory: dict) -> str:
-    """Let the browser validate its saved directory before downloading an unchanged list."""
-    if directory.get("status") != "ok":
+def part(out: dict, q: dict) -> dict:
+    """/api/recent of a county that lists every shop comes in two parts, see ratings.split()."""
+    if "part" not in q:
+        return out
+    if q["part"] not in ("list", "time") or "shops" not in out:
+        raise BadRequest("参数不对。")
+    return ratings.split(out, q["part"]) if out["status"] == "ok" else out
+
+
+def etag(path: str, out: dict) -> str:
+    """Let the browser validate a saved list before downloading it again unchanged."""
+    if path == "/api/recent" and "columns" in out:
+        return f'W/"{out["tag"]}"'
+    if path != "/api/directory" or out.get("status") != "ok":
         return ""
-    rows = json.dumps(directory["rows"], ensure_ascii=False).encode()
+    rows = json.dumps(out["rows"], ensure_ascii=False).encode()
     return f'W/"{hashlib.sha256(rows).hexdigest()[:20]}"'
 
 
@@ -504,12 +518,12 @@ def etag(directory: dict) -> str:
 
 
 def find_place(body, instances: dict | None = None) -> dict:
-    """Query the six counties concurrently and show each response as it arrives."""
+    """The page asks each county of its region in turn and shows each response as it arrives."""
     body = body if isinstance(body, dict) else {}
     text, county, name = body.get("text"), body.get("county"), body.get("name") or ""
     if not isinstance(text, str) or not isinstance(name, str) or not text.strip() or len(text) > 150 or len(name) > 150:
         raise BadRequest("请写店名，或者门牌号和街名。")
-    if county not in service.ADAPTERS:
+    if county not in regions.ADAPTERS:
         raise BadRequest("参数不对。")
     return {"county": county, **finder.find(text, county, name, instances)}
 
@@ -536,7 +550,7 @@ PORTAL_TTL = 3600  # Reuse Contra Costa responses for an hour to limit portal tr
 
 def detail_adapters() -> dict:
     out = {}
-    for county, adapter in service.ADAPTERS.items():
+    for county, adapter in regions.ADAPTERS.items():
         settings = Settings()
         settings.cache_ttl = PORTAL_TTL if county == "contra_costa" else DETAIL_TTL
         out[county] = adapter(CachedFetcher(settings))
@@ -583,7 +597,9 @@ def health(rid: str, instances: dict | None = None, geocoder: Geocoder | None = 
         if re.fullmatch(r"scc:PR\d+", rid):
             adapter = instances["santa_clara"]
             adapter.fetcher = Ahead(adapter.fetcher, rid, DEPTH)
-    out = service.health(rid, DEPTH, instances, region="bay_area")
+    known = regions.county_of_id(rid)
+    region = regions.of_county(known) if known else regions.DEFAULT  # An unknown prefix is refused below.
+    out = service.health(rid, DEPTH, instances, region=region.id)
     if out["status"] == "invalid_argument":
         raise BadRequest(out.get("message", ""))
     found = real_dates(out.get("inspections") or [])
@@ -593,8 +609,12 @@ def health(rid: str, instances: dict | None = None, geocoder: Geocoder | None = 
     estimate.annotate(county, inspections, more)
     events.mark(county, found)
     place, approx = out.get("restaurant"), False
-    if geocoder and place and not in_bay(place.get("latitude"), place.get("longitude")):
-        point = geocoder.locate(place.get("address") or "", place.get("city") or "")
+    if place:
+        place = {**place, "postal_code": postal_code({**place, "county": county})}
+    if county == "king" and place and (point := points.known(place.get("address") or "", place.get("postal_code") or "")):
+        place = {**place, "latitude": point[0], "longitude": point[1]}
+    if geocoder and place and not region.contains(place.get("latitude"), place.get("longitude")):
+        point = geocoder.locate(place.get("address") or "", place.get("city") or "", region)
         if point:
             place, approx = {**place, "latitude": point[0], "longitude": point[1]}, True
     sources = out.get("sources") or []
@@ -604,7 +624,7 @@ def health(rid: str, instances: dict | None = None, geocoder: Geocoder | None = 
         # Timestamp of the official response. Stale data comes from a previous successful fetch.
         "fetched_at": min((s["retrieved_at"] for s in sources if s.get("retrieved_at")), default=None),
         "stale": any(s.get("cache_status") == "stale" for s in sources),
-        "inspections": [redact({k: i.get(k) for k in keep} | {k: i[k] for k in ("types",) if k in i}) for i in inspections],
+        "inspections": [redact({k: i.get(k) for k in keep} | {k: i[k] for k in ("types", "penalty_points") if k in i}) for i in inspections],
         # Count issue types across all available yellow and red inspections.
         "events": [{k: i.get(k) for k in ("date", "result", "types")} for i in found if i.get("types") is not None],
         "source_links": out.get("source_links") or [],
@@ -713,7 +733,11 @@ def asks_portal(row: dict) -> bool:
                                        report.is_contra_costa({"city": str(row.get("city") or "")}))
 
 
-def lookup(row: dict, instances: dict | None = None) -> dict:
+def region_city(city: str) -> str:
+    return " ".join(city.upper().split())
+
+
+def lookup(row: dict, instances: dict | None = None, region: Region = regions.DEFAULT) -> dict:
     """Return the latest inspection for a visit. A selected ID bypasses matching. Require an individual
     request for Contra Costa.
     """
@@ -728,13 +752,15 @@ def lookup(row: dict, instances: dict | None = None) -> dict:
                 "link": skipped["link"]}
     if row["id"].startswith("cc:") and not alone:
         raise BadRequest("Contra Costa 只能到官方网站查。")
+    if not row["id"] and region_city(row["city"]) in region.elsewhere:
+        return {"status": "unsupported_county", "county": "", "note": "", "link": "", "candidates": []}
     found = {"status": "ok", "restaurant_id": row["id"], "note": "这是你选的登记门店"} if row["id"] else \
-        matching.find(row["name"], row["city"], row["street"], instances)
+        matching.find(row["name"], row["city"], row["street"], instances, region.id, "king" if region.rated else None)
     base = {"status": found["status"], "county": found.get("county") or "", "link": "",
             "note": found.get("note") or found.get("where_to_look") or found.get("message") or ""}
     if found["status"] != "ok":
         return {**base, "candidates": found.get("candidates") or []}
-    facility = service.health(found["restaurant_id"], HISTORY, instances=instances, region="bay_area")
+    facility = service.health(found["restaurant_id"], HISTORY, instances=instances, region=region.id)
     if facility["status"] == "invalid_argument":
         raise BadRequest("门店编号不对。")
     if facility["status"] == "source_unavailable":
@@ -752,8 +778,16 @@ def lookup(row: dict, instances: dict | None = None) -> dict:
     scored = next((i for i in inspections if i.get("score") is not None), None)
     estimate.annotate(base["county"], inspections, bool(facility.get("has_more_history")))
     guessed = next((i for i in inspections if (i.get("estimate") or {}).get("score") is not None), None)
-    problems = [i for i in inspections if i.get("result") in ("conditional_pass", "closure")]
-    events.mark(base["county"], problems)
+    if region.rated:
+        events.mark(base["county"], inspections)
+        problems = [i for i in inspections if "types" in i and not events.is_clean(i)]
+        routine = next((i for i in inspections if (i.get("type") or "").startswith("Routine") and i.get("penalty_points") is not None
+                        and not ratings.unstated(i.get("result"), i["penalty_points"])), None)
+        base.update(rating=rest.get("rating"), points=routine and routine["penalty_points"], points_date=routine and routine["date"],
+                    unstated=ratings.unstated(judged.get("result"), judged.get("penalty_points")))
+    else:
+        problems = [i for i in inspections if i.get("result") in ("conditional_pass", "closure")]
+        events.mark(base["county"], problems)
     return {**base, "status": "ok", "date": judged.get("date"), "result": judged.get("result"),
             "score": scored["score"] if scored else None, "score_date": scored["date"] if scored else None,
             "estimate": guessed["estimate"] if guessed else None, "estimate_date": guessed["date"] if guessed else None,
@@ -776,7 +810,7 @@ class App:
             lambda county: recent(county, WINDOW_DAYS, self.geocoder, self.instances))
         self.archive = archive or RecentStore(
             Settings().cache_path.parent / "webapp",
-            lambda county: recent(county, None, self.geocoder, self.instances), name="history", ttl=ARCHIVE_TTL)
+            lambda county: recent(county, None, self.geocoder, self.instances), name="history", ttl=ARCHIVE_TTL, counties=regions.ARCHIVE)
         self.names = names or DirectoryStore(
             Settings().cache_path.parent / "webapp",
             lambda county: finder.directory(county, self.instances), name="directory", ttl=ARCHIVE_TTL)
@@ -785,29 +819,29 @@ class App:
         """Refresh recent lists at startup. Load the slower archive only when previously requested."""
         def one(county: str) -> None:
             self.store.warm_one(county)
-            self.archive.warm_one(county, only_saved=True)
-        for county in service.RECENT_COUNTIES:
+            if county in self.archive.counties:
+                self.archive.warm_one(county, only_saved=True)
+        for county in self.store.counties:
             threading.Thread(target=one, args=(county,), daemon=True).start()
         for county in self.names.counties:
             threading.Thread(target=self.names.warm_one, args=(county, True), daemon=True).start()
 
-    def meta(self) -> dict:
-        counties = [{"id": c, "name": a.display_name, "has_score": a.capabilities["has_score"],
-                     "recent": c in service.RECENT_COUNTIES, "note": COUNTY_NOTES.get(c, ""),
-                     "portal": PORTALS.get(c, "")} for c, a in service.ADAPTERS.items()]
-        counties.sort(key=lambda c: list(COUNTY_NOTES).index(c["id"]) if c["id"] in COUNTY_NOTES else 99)
+    def meta(self, region: Region = regions.DEFAULT) -> dict:
+        counties = [{"id": c, "name": regions.ADAPTERS[c].display_name.split(",")[0], "has_score": regions.ADAPTERS[c].capabilities["has_score"],
+                     "recent": c in region.recent, "note": note, "portal": region.portals.get(c, "")}
+                    for c, note in region.notes.items()]
         return {"version": API_VERSION, "demo": self.demo, "counties": counties,
                 "has_key": not self.demo and bool(api_key()),
-                "find": True, "directory": finder.DIRECTORY,
+                "find": True, "directory": list(region.directory),
                 "suggest": not self.demo and bool(arcgis_key()),
                 "local_csv": not self.demo and (DATA / "timeline_restaurants.csv").exists()}
 
     def get(self, path: str, q: dict) -> dict:
         if path == "/api/meta":
-            return self.meta()
+            return self.meta(region_of(q))
         if path == "/api/recent":
             county = q.get("county", "")
-            everything = q.get("all") == "1"
+            everything = q.get("all") == "1" and county in self.archive.counties
             if self.demo:
                 out = demo.recent(county, 3650 if everything else WINDOW_DAYS)
             else:
@@ -830,7 +864,7 @@ class App:
         if path == "/api/lookup":
             if not isinstance(body, dict):
                 raise BadRequest("格式不对。")
-            return demo.lookup(body) if self.demo else lookup(body, self.instances)
+            return demo.lookup(body) if self.demo else lookup(body, self.instances, region_of(body))
         if path == "/api/find":
             return demo.find(body) if self.demo else find_place(body, self.instances)
         if path == "/api/places":
@@ -840,9 +874,10 @@ class App:
         if path == "/api/geocode":
             if self.demo:
                 raise BadRequest("演示模式不联网查地址。")
-            return geocode(body, arcgis_key())
+            return geocode(body, arcgis_key(), region=region_of(body))
         if path == "/api/suggest":
-            return suggest_address(body.get("text") if isinstance(body, dict) else None, None if self.demo else arcgis_key())
+            return suggest_address(body.get("text") if isinstance(body, dict) else None, None if self.demo else arcgis_key(),
+                                   region=region_of(body))
         raise KeyError(path)
 
 
@@ -952,7 +987,7 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
                 if self._has_code(parse_qs(url.query).get("k", [""])[-1]):
                     # Exchange the access code for a cookie and remove it from the URL. Lax supports links from other apps.
                     self.send_response(303)
-                    self.send_header("Location", BASE)
+                    self.send_header("Location", regions.DEFAULT.path)
                     self.send_header("Set-Cookie", f"{COOKIE}={code}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax")
                     self.send_header("Cache-Control", "no-store")
                     self.send_header("Referrer-Policy", "no-referrer")
@@ -994,14 +1029,14 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
             url = urlparse(self.path)
             if url.path.startswith("/api/"):
                 q = {k: v[-1] for k, v in parse_qs(url.query).items()}
-                self._run(lambda: app.get(url.path, q), etag if url.path == "/api/directory" else lambda _: "")
+                self._run(lambda: part(app.get(url.path, q), q), lambda out: etag(url.path, out))
                 return
             root = STATIC.resolve()  # Resolve both paths because the macOS temporary directory is a symlink.
             target = (root / url.path.lstrip("/")).resolve()
             if target.is_dir():
                 target /= "index.html"
             if root not in target.parents or not target.is_file():
-                missing = not (STATIC / BASE.strip("/") / "index.html").is_file()
+                missing = not (STATIC / regions.DEFAULT.path.strip("/") / "index.html").is_file()
                 self._json(404, {"error": "网页还没有构建：在 webapp/ 里运行 npm install && npm run build。" if missing
                                  else "没有这个文件。"})
                 return
@@ -1009,7 +1044,7 @@ def make_handler(app: App, dev_port: int | None = None, code: str | None = None)
             if ctype.startswith("text/") or ctype.endswith("javascript"):
                 ctype += "; charset=utf-8"
             # Hashed build filenames allow long-lived caching.
-            hashed = target.parent.name == "assets"
+            hashed = target.parent.name == "assets" and target.parent.parent != root  # The homepage's are not hashed.
             self._send(200, target.read_bytes(), ctype,
                        "public, max-age=31536000, immutable" if hashed else "no-cache")
 
@@ -1056,12 +1091,12 @@ def main(argv: list[str] | None = None) -> int:
     code = access_code(Settings().cache_path.parent / "webapp" / "access_code") if args.lan else None
     server = ThreadingHTTPServer(("0.0.0.0" if args.lan else "127.0.0.1", args.port),
                                  make_handler(app, args.dev_port, code))
-    url = f"http://127.0.0.1:{server.server_address[1]}{BASE}"
+    url = f"http://127.0.0.1:{server.server_address[1]}{regions.DEFAULT.path}"
     print(f"{'演示模式：' if args.demo else ''}{url}  （Ctrl+C 停止）")
     if code:
         print("手机和 iPad 连同一个 Wi-Fi，打开下面任意一个地址（带访问码，不要发给别人）：")
         for host in lan_hosts():
-            print(f"  http://{host}:{server.server_address[1]}{BASE}?k={code}")
+            print(f"  http://{host}:{server.server_address[1]}{regions.DEFAULT.path}?k={code}")
     if not args.no_open:
         webbrowser.open(url)
     try:

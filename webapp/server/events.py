@@ -93,8 +93,47 @@ def types(county: str, result: str | None, violations: list[dict], comment: str 
     return [k for k in ORDER if k in out]
 
 
+# King County's own item codes. Its RED items, 0100 to 2700, are the risk factors. The order follows the points
+# an item costs, with sewage and pests first. 3200 is BLUE and also covers unguarded entrances.
+KING = {"sewage": ("4500",), "pest": ("3200",), "water": ("0800",), "sick": ("0300",), "hands": ("0400",), "bare": ("0500",),
+        "cooling": ("1600",), "hot": ("1710", "1720"), "room": ("1900",), "cook": ("1800", "2000"), "cross": ("1300", "1400", "1500"),
+        "cold": ("2110", "2120"), "spoiled": ("1000", "1100"), "source": ("0700", "1200", "2400"), "chemical": ("2500",),
+        "produce": ("0900",), "sink": ("0600",), "advisory": ("2300",), "thermo": ("2200",),
+        "plumbing": ("4400",), "exposed": ("3300",), "dishes": ("4100", "4200"), "waste": ("4600", "4700"),
+        "permit": ("0100", "0200", "2600")}  # Certificates, food worker cards and permits
+KING_TYPES = {code: kind for kind, codes in KING.items() for code in codes}
+KING_ORDER = (*KING, "unstated", "other")
+# BLUE items and paperwork. The map hides them until they are picked, and a visit that found nothing else still counts as a pass.
+LIGHT = {"plumbing", "exposed", "dishes", "waste", "permit"}
+
+
+def king_types(result: str | None, violations: list[dict] | None) -> list[str] | None:
+    """Types of a visit in order of severity. None for a visit that found nothing the map has a type for."""
+    failed, listed = result in ("closure", "unsatisfactory"), violations or []
+    out = {KING_TYPES.get(v.get("code") or "", "other" if v.get("critical") else "") for v in listed} - {""}
+    if failed and not listed:
+        return ["unstated"]
+    if failed and not any(v.get("critical") for v in listed) and out <= LIGHT:
+        out.add("other")  # The listed items do not explain the result.
+    if out - LIGHT - {"other"}:
+        out -= {"permit", "other"}
+    if not out or (result != "pass" and not failed and out <= LIGHT):
+        return None
+    return [k for k in KING_ORDER if k in out]
+
+
+def is_clean(visit: dict) -> bool:
+    """A pass, possibly with light findings."""
+    return visit.get("result") == "pass" and set(visit.get("types") or ()) <= LIGHT
+
+
 def mark(county: str, inspections: list[dict]) -> None:
     """Add types to yellow and red inspections when violation details are available."""
+    if county == "king":
+        for i in inspections:
+            if (found := king_types(i.get("result"), i.get("violations"))) is not None:
+                i["types"] = found
+        return
     for i in inspections:
         if i.get("result") in ("closure", "conditional_pass") and i.get("violations") is not None:
             i["types"] = types(county, i["result"], i["violations"], i.get("comment"))

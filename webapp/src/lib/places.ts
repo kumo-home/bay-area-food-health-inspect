@@ -1,52 +1,41 @@
-import type { Estimate, EventType, Health, Inspection, Kind, Lookup, Place, RecentEvent, RecentItem, RecentResponse, Shop, Violation, VisitedPlace } from './types';
-import { eventNames, eventOf } from './events';
-import { count, lang, t } from './lang';
+import * as region from '#region';
+import type { Estimate, EventType, Health, Inspection, Kind, Lookup, Place, RatedRow, RecentEvent, RecentItem, RecentResponse, Shop, Violation, VisitedPlace } from './types';
+import { EVENT_TYPES, eventNames, eventOf, isLight } from './events';
+import { bayToday, formatDate, isLive, windowStart } from './dates';
+import { count, t } from './lang';
+import { type RatedFacts, ratedLook, unstated } from './ratings';
 import { serverText } from './server-text';
 
+export { bayToday, formatDate, windowStart };
+
+// Placard words where counties post colors, inspection results where they post ratings
 export const label = (kind: Kind) => ({
-  closure: t('红牌，关停', 'Red, closed'),
+  closure: region.rated ? t('关停', 'Closed') : t('红牌，关停', 'Red, closed'),
   conditional_pass: t('黄牌，有条件通过', 'Yellow, conditional pass'),
-  pass: t('绿牌，通过', 'Green, pass'),
-  unknown: t('没有牌色结果', 'No placard result'),
+  unsatisfactory: t('不合格', 'Unsatisfactory'),
+  noted: t('合格，但查到问题', 'Satisfactory, with a finding'),
+  pass: region.rated ? t('合格', 'Satisfactory') : t('绿牌，通过', 'Green, pass'),
+  unknown: region.rated ? t('没有结果', 'No result') : t('没有牌色结果', 'No placard result'),
 })[kind];
-export const short = (kind: Kind) => ({ closure: t('红牌', 'Red'), conditional_pass: t('黄牌', 'Yellow'), pass: t('绿牌', 'Green'), unknown: t('无结果', 'None') })[kind];
+export const short = (kind: Kind) => ({
+  closure: region.rated ? t('关停', 'Closed') : t('红牌', 'Red'),
+  conditional_pass: t('黄牌', 'Yellow'),
+  unsatisfactory: t('不合格', 'Failed'),
+  noted: t('合格', 'Passed'),
+  pass: region.rated ? t('合格', 'Passed') : t('绿牌', 'Green'),
+  unknown: t('无结果', 'None'),
+})[kind];
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const pacific = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** A passed visit that found something serious is not a clean pass. Light findings leave it a pass. */
+export const kindOf = (i: { result: Kind; types?: EventType[] }): Kind => (i.result === 'pass' && i.types?.some((x) => !isLight(x)) ? 'noted' : i.result);
 
-/** Use Bay Area calendar dates so browser time zones cannot shift an inspection by one day. */
-export function bayToday(now = new Date()): Date {
-  const parts = Object.fromEntries(pacific.formatToParts(now).map(({ type, value }) => [type, value]));
-  return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day), 12);
-}
-
-// Building the formatter is much slower; with thousands of dates in history, build it once.
-const english = {
-  short: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }),
-  full: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-};
-
-/** null days means no time limit */
-export function windowStart(days: number | null, today = bayToday()): string {
-  return days === null ? '' : iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() - days + 1));
-}
-
-export function formatDate(date: string | null | undefined, today = bayToday()): string {
-  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date ?? '');
-  if (!m) return t('日期不明', 'Date unknown');
-  const thisYear = Number(m[1]) === today.getFullYear();
-  if (lang() === 'en') return english[thisYear ? 'short' : 'full'].format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  const day = `${Number(m[2])}月${Number(m[3])}日`;
-  return thisYear ? day : `${m[1]}年${day}`;
-}
-
+const STATED = new RegExp(`\\b(${region.state}|USA)\\b`);
 /** Complete address with ZIP, used in mini-cards and details. List shows only one line, can't fit all. */
 export function fullAddress(p: Pick<Place, 'where' | 'zip'>, health?: Health | null): string {
   // If not in the list, use the official ZIP from the single-restaurant query. Google addresses end with
   // state and country, so they already have a ZIP.
-  const zip = p.zip || (/\b(CA|USA)\b/.test(p.where) ? '' : zip5(health?.restaurant?.postal_code));
-  return zip ? `${p.where}, CA\u00a0${zip}` : p.where; // No newline spaces; zip codes won't fall to next line
+  const zip = p.zip || (STATED.test(p.where) ? '' : zip5(health?.restaurant?.postal_code));
+  return zip ? `${p.where}, ${region.state}\u00a0${zip}` : p.where; // No newline spaces; zip codes won't fall to next line
 }
 const zip5 = (code: string | null | undefined) => /^\d{5}/.exec(code ?? '')?.[0] ?? '';
 
@@ -60,14 +49,14 @@ export function estimateText(e: Estimate): string {
 /** Violation in small card: the inspection from the icon; if no date, the most recent inspection of the
  * same result. Severe violations first. Null if no details. */
 export function mainViolations(inspections: Inspection[], kind: Kind, date?: string | null): { total: number; critical: number; top: Violation[] } | null {
-  const same = inspections.filter((i) => i.result === kind);
+  const same = inspections.filter((i) => kindOf(i) === kind || i.result === kind);
   const list = (same.find((i) => i.date === date) ?? same[0])?.violations;
   if (!list) return null;
   const top = [...list].sort((a, b) => Number(!!b.critical) - Number(!!a.critical)).filter((v) => v.description || v.code).slice(0, 2);
   return { total: list.length, critical: list.filter((v) => v.critical).length, top };
 }
 
-const KEEP = new Set(['BBQ', 'KBBQ', 'KFC', 'IHOP', 'LLC', 'USA', 'SF', 'SJ', 'II', 'III', 'IV', 'HL', 'IJ', 'JJ', 'DBA', 'LHCF', 'AMC', 'AFC', 'SJS', 'SJSU', 'DTSJ', 'DH', 'DX', 'XL', 'NE', 'NW', 'SE', 'SW']);
+const KEEP = new Set(['BBQ', 'KBBQ', 'KFC', 'QFC', 'PCC', 'IHOP', 'LLC', 'USA', 'SF', 'SJ', 'II', 'III', 'IV', 'HL', 'IJ', 'JJ', 'DBA', 'LHCF', 'AMC', 'AFC', 'SJS', 'SJSU', 'DTSJ', 'DH', 'DX', 'XL', 'NE', 'NW', 'SE', 'SW']);
 const SMALL = new Set(['of', 'the', 'and', 'at', 'in', 'de', 'la']);
 
 /** Restaurant names and addresses from counties are often all caps; convert to title case for better
@@ -110,17 +99,41 @@ export interface RecentFilter {
 
 const eventSummary = (types: EventType[], date: string | null, today?: Date) => `${eventNames(types)} · ${formatDate(date, today)}`;
 
+/** Visits with nothing but light findings or paperwork stay out until such a type is picked. */
+export const shownTypes = (picked: EventType[]) => (region.rated && !picked.length ? EVENT_TYPES.filter((x) => !isLight(x)) : picked);
+
+const address = (street: string | null, city: string | null) => [street, city].filter(Boolean).map((x) => readable(x!)).join(', ');
+
+/** Score view of a rated county: every shop. Rows leave out the start of the shop number, which is the
+ * county for all of them. */
+export function ratedPlaces(county: string, rows: RatedRow[], raw: boolean, today = bayToday()): Place[] {
+  return [...rows].sort((a, b) => (b[10] ?? '').localeCompare(a[10] ?? '')).map(([id, name, street, city, zip, lat, lng, rating, points, pointsDate, last, lastResult, found, , type]) => ({
+    ...ratedLook({ rating, points, pointsDate, last, lastResult, unstated: found[0]?.[0] === last && unstated(lastResult, found[0][2]) }, raw, today), key: `${county}:${id}`, id: `${county}:${id}`, name: readable(name), where: address(street, city), zip, county, lat, lng, approx: false, type, last,
+    guess: false, passedOn: null, past: false, warning: lat == null ? t('没有坐标，只在列表里显示', 'No coordinates, shown in the list only') : '', link: '', candidates: [],
+  }));
+}
+
+/** Event view of a rated county: shops where some inspection found something */
+export const ratedItems = (county: string, rows: RatedRow[]): RecentItem[] => rows.flatMap(([id, name, street, city, zip, lat, lng, , , , , , found, passedOn, type]) => (found.length ? [{
+  id: `${county}:${id}`, county, name, address: street, city, postal_code: zip, lat, lng, approx: false, link: '', passed_on: passedOn, type,
+  events: found.map(([date, result, , types]) => ({ date, result: kindOf({ result, types }), score: null, types })),
+}] : []));
+
 /** When a type is selected, show only restaurants with at least one inspection of that type. Display
  * the most recent inspection for that type, with the selected type shown first. Color, date, order,
- * and red-flag status follow the most recent inspection of the selected type. */
-export function filterEvents(places: Place[], picked: EventType[], today = bayToday()): Place[] {
+ * and red-flag status follow the most recent inspection of the selected type. closures: a closure counts
+ * whatever was found, for when the user asked for closures and picked no type. */
+export function filterEvents(places: Place[], picked: EventType[], today = bayToday(), closures = false): Place[] {
   if (!picked.length) return places;
   const out = places.flatMap((p) => {
-    const hit = p.event?.visits.find((v) => v.types.some((x) => picked.includes(x)));
+    const [hit] = (p.event?.visits ?? []).filter((v) => (closures && v.result === 'closure') || v.types.some((x) => picked.includes(x))).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
     if (!hit) return [];
-    const front = hit.types.find((x) => picked.includes(x))!;
-    const types = [...new Set([front, ...hit.types, ...p.event!.types])];
-    return [{ ...p, kind: hit.result, tag: short(hit.result), summary: eventSummary([front, ...hit.types.filter((x) => x !== front)], hit.date, today), event: { ...p.event!, types, date: hit.date, live: p.event!.live && hit === p.event!.visits[0] } }];
+    const known = hit.types.find((x) => picked.includes(x));
+    const front = known ?? hit.types[0]!;
+    // A closure with nothing but light findings shows them: there is nothing else to show.
+    const shown = (list: EventType[]) => [...new Set([front, ...list])].filter((x) => !isLight(x) || picked.includes(x) || (!known && hit.types.includes(x)));
+    const passedOn = region.rated && (p.passedOn ?? '') <= (hit.date ?? '') ? null : p.passedOn; // The pass can be this visit
+    return [{ ...p, kind: hit.result, tag: short(hit.result), summary: eventSummary(shown(hit.types), hit.date, today), event: { ...p.event!, types: shown([...hit.types, ...p.event!.types]), date: hit.date, live: p.event!.live && hit === p.event!.visits[0] }, passedOn, ...(p.old !== undefined && { old: !passedOn && !isLive(hit.date, today) }), ...(hit.result === 'pass' && { extra: t('检查合格，只有较轻的问题', 'Passed, minor problems only') }) }];
   });
   return out.sort((a, b) => (b.event.date ?? '').localeCompare(a.event.date ?? ''));
 }
@@ -135,7 +148,9 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
     const closure = filter.closureOnly && events.find((e) => e.result === 'closure');
     if (filter.closureOnly && !closure) continue;
     if (filter.later !== 'all' && (filter.later === 'passed') !== !!it.passed_on) continue;
-    const event = filter.events ? eventOf(events, !it.passed_on && isLive(top.date, today)) : undefined;
+    const event = filter.events ? eventOf(events, !it.passed_on && top.result !== 'pass' && isLive(top.date, today)) : undefined;
+    const problems = events.filter((e) => e.result !== 'pass').length;
+    const old = region.rated && !it.passed_on && !isLive(top.date, today);
     out.push({
       date: top.date ?? '',
       place: {
@@ -156,11 +171,14 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
         tag: short(top.result),
         summary: event ? eventSummary(event.visits[0]!.types, top.date, today) : [formatDate(top.date, today), top.score == null ? '' : points(top.score)].filter(Boolean).join(' · '),
         extra: closure && closure !== top ? t(`${formatDate(closure.date, today)} 曾关停`, `Closed on ${formatDate(closure.date, today)}`)
-          : events.length > 1 ? t(`${filter.days === null ? '' : '这段时间'}共 ${events.length} 次黄/红牌`, `${events.length} yellow/red results${filter.days === null ? '' : ' in this period'}`) : '',
+          : old ? t('已过 90 天，之后没有合格记录', 'Over 90 days ago, no pass on record since')
+          : problems > 1 ? region.rated ? t(`${filter.days === null ? '一年内' : '这段时间'}共 ${problems} 次查到问题`, `Problems in ${problems} inspections ${filter.days === null ? 'in a year' : 'in this period'}`)
+            : t(`${filter.days === null ? '' : '这段时间'}共 ${problems} 次黄/红牌`, `${problems} yellow/red results${filter.days === null ? '' : ' in this period'}`) : '',
         warning: it.lat == null ? t('没有坐标，只在列表里显示', 'No coordinates, shown in the list only') : '',
         link: it.link,
         candidates: [],
         ...(event && { event }),
+        ...(region.rated && { old, type: it.type }),
       },
     });
   }
@@ -169,7 +187,7 @@ export function recentPlaces(items: RecentItem[], filter: RecentFilter, today = 
 
 /** Stores in shared link may not be on current list (e.g., recently green placards). Use its own
  * inspection records to build store data. Return null if not found. */
-export function linkedPlace(id: string, h: Health, today = bayToday(), events = false): Place | null {
+export function linkedPlace(id: string, h: Health, today = bayToday(), events = false, raw = false): Place | null {
   const r = h.restaurant;
   if (!r?.name) return null;
   const last = h.inspections[0];
@@ -196,28 +214,47 @@ export function linkedPlace(id: string, h: Health, today = bayToday(), events = 
     warning: located || h.status === 'loading' ? '' : t('官方没有给出坐标，地图上不显示', 'No official coordinates, so it is not on the map'),
     link: h.source_links[0]?.url ?? '',
     candidates: [],
-    ...(events && last && asEvent(h.inspections.filter(isProblem), last.result, last.date, today)),
+    ...(region.rated && last && ratedLook(ratedFacts(h), raw, today)),
+    ...(events && last && asEvent(h.inspections.filter(hasEvent), h.inspections, today)),
   };
 }
 
-/** Old inspections don't count anymore: might just be missing follow-up checks in public data */
-const isLive = (date: string | null, today: Date) => (date ?? '') >= windowStart(90, today);
-const isProblem = (i: { result: Kind }) => i.result === 'closure' || i.result === 'conditional_pass';
+export const isProblem = (i: { result: Kind; types?: EventType[] }) => i.result === 'closure' || i.result === 'conditional_pass' || i.result === 'unsatisfactory' || kindOf(i) === 'noted';
+/** Visits the event view can show: problems, and passes with light findings */
+const hasEvent = (i: Inspection) => isProblem(i) || !!i.types;
+
+/** Educational visits have no points and no result. */
+const isVisit = (i: Inspection) => !/^education/i.test(i.type ?? '');
+
+/** The same facts as in the county list, taken from one shop's full history */
+export function ratedFacts(h: Health): RatedFacts {
+  const visits = h.inspections.filter(isVisit);
+  const last = visits[0] ?? h.inspections[0];
+  const routine = visits.find((i) => /^routine/i.test(i.type ?? '') && i.penalty_points != null && !unstated(i.result, i.penalty_points));
+  return { rating: h.restaurant?.rating, points: routine?.penalty_points, pointsDate: routine?.date, last: last?.date, lastResult: last?.result ?? 'unknown', unstated: !!last && unstated(last.result, last.penalty_points) };
+}
 
 /** For off-list restaurants, show the latest yellow or red findings as historical if a later inspection
  * passed. Fall back to placard color when there are no such findings. */
-function asEvent(found: RecentEvent[], result: Kind, date: string | null | undefined, today: Date): Partial<Place> {
-  const passedOn = result === 'pass' && date && date > (found[0]?.date ?? '9') ? date : null;
-  const event = eventOf(found, !passedOn && isLive(found[0]?.date ?? null, today));
+function asEvent(problems: RecentEvent[], seen: { result: Kind; date: string | null; types?: EventType[] }[], today: Date): Partial<Place> {
+  const found = problems.map((x) => ({ ...x, result: kindOf(x) }));
+  const front = found.find((x) => x.result !== 'pass') ?? found[0];
+  const since = front?.date ?? '9';
+  // Rated shops can have visits without a result after the pass.
+  const passed = region.rated ? seen.find((i) => kindOf(i) === 'pass' && (i.date ?? '') > since) : seen[0]?.result === 'pass' && (seen[0].date ?? '') > since ? seen[0] : undefined;
+  const passedOn = passed?.date ?? null;
+  const event = eventOf(found, !passedOn && front?.result !== 'pass' && isLive(front?.date ?? null, today));
   const top = event?.visits[0];
-  if (!top) return { badge: '', guess: false };
-  return { event, kind: top.result, badge: '', guess: false, past: false, tag: short(top.result), summary: eventSummary(top.types, top.date, today), passedOn };
+  // Without a finding, a rated shop keeps its result but not its rating color: this view is about problems.
+  if (!top) return { badge: '', guess: false, ...(region.rated && { ...NO_RATING, tag: short(seen[0]?.result ?? 'unknown') }) };
+  return { event, ...(region.rated && { ...NO_RATING, old: !passedOn && !isLive(top.date, today) }), kind: top.result, badge: '', guess: false, past: false, tag: short(top.result), summary: eventSummary(top.types, top.date, today), passedOn };
 }
+
+const NO_RATING = { sign: undefined, alert: undefined, extra: '' };
 
 /** Violations found in a restaurant's full inspection history */
 export function eventsIn(h: Health, today = bayToday()): Partial<Place> {
-  const last = h.inspections[0];
-  return last ? asEvent(h.inspections.filter(isProblem), last.result, last.date, today) : {};
+  return h.inspections[0] ? asEvent(h.inspections.filter(hasEvent), h.inspections, today) : {};
 }
 
 /** Use the registered location while waiting for the inspection history after a search selection. */
@@ -246,7 +283,7 @@ const noResult = (status: string): string | undefined => ({
   unknown_city: t('认不出这个城市', 'City not recognized'),
 } as Record<string, string>)[status];
 
-export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<string, Lookup>, problemsOnly: boolean, estimates = true, today = bayToday(), events = false): Place[] {
+export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<string, Lookup>, problemsOnly: boolean, estimates = true, today = bayToday(), events = false, raw = false): Place[] {
   const out: Place[] = [];
   for (const p of places) {
     const h = results.get(p.key);
@@ -291,10 +328,19 @@ export function visitedPlaces(places: VisitedPlace[], results: ReadonlyMap<strin
       summary: [formatDate(h.date, today), score].filter(Boolean).join(' · '),
       extra: problems ? t(`最近 ${h.checked} 次检查里有 ${problems} 次黄/红牌`, `${problems} of the last ${h.checked} inspections were yellow or red`) : '',
       warning: p.id ? '' : serverText(h.note ?? ''), // IDs are user-selected, no need to repeat for each restaurant
-      ...(events && asEvent(h.events ?? [], kind, h.date, today)),
+      ...(region.rated && ratedLook({ rating: h.rating, points: h.points, pointsDate: h.points_date, last: h.date, lastResult: kind, unstated: h.unstated }, raw, today)),
+      ...(events && asEvent(h.events ?? [], [{ result: kind, date: h.date ?? null }], today)),
     });
   }
   return out;
+}
+
+export type ScoreOrder = 'high' | 'low';
+
+/** Same scores keep their order. Shops without a score come last either way. */
+export function byScore(places: Place[], order: ScoreOrder): Place[] {
+  const sign = order === 'high' ? -1 : 1;
+  return [...places].sort((a, b) => (a.score == null || b.score == null ? Number(a.score == null) - Number(b.score == null) : sign * (a.score - b.score)));
 }
 
 /** Offset coincident markers so each restaurant in a mall can be selected. */

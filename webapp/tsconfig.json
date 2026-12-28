@@ -11,7 +11,8 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": { "#region": ["./src/regions/bay.ts"] }
   },
   "include": ["src", "vite.config.ts"]
 }

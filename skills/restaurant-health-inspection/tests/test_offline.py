@@ -550,7 +550,9 @@ class MarinTests(unittest.TestCase):
         self.assertTrue(second["major_violation_found"])
         self.assertEqual(second["critical_violation_count"], 1)
         self.assertEqual(second["comment"], "Minor violations were also found.")
-        self.assertTrue(out["facility_url"].endswith("?business_id=5856"))
+        self.assertIn("%60business_id%60%20%3D%20%225856%22", out["records_url"])
+        import health_lookup
+        self.assertEqual(health_lookup.source_links(out), [{"date": None, "kind": "records_table", "url": out["records_url"]}])
 
     def test_bad_id_and_coverage(self):
         a = marin(FakeMarin(), self.tmp.name)

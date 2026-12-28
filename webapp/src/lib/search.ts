@@ -34,7 +34,7 @@ export function searchPlaces(places: Place[], query: string): { places: Place[];
   let texts = indexes.get(places);
   if (!texts) {
     // Index only includes text; original indices are retained for highlighting when visible.
-    texts = places.map((p) => `${p.name} ${p.where}`.normalize('NFD').replace(/[\p{M}'’]/gu, '').toLowerCase());
+    texts = places.map((p) => `${p.name} ${p.where}${p.group ? ` ${p.group.name} ${p.unit}` : ''}`.normalize('NFD').replace(/[\p{M}'’]/gu, '').toLowerCase());
     indexes.set(places, texts);
   }
   const exact = places.filter((_, i) => words.every((w) => texts[i]!.includes(w)));

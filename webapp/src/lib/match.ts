@@ -1,6 +1,7 @@
 /** Let users choose nearby registered restaurants for each Timeline stop. Compare coordinates locally
  * without sending them to Google or the server. In a sample of 69 restaurants the first result was
  * often wrong. */
+import * as region from '#region';
 import { distinct, type Entry } from './directory';
 import { readable } from './places';
 import { dayOf, type Stay, toResult } from './timeline';
@@ -179,10 +180,17 @@ export function withChoices(stays: Stay[], names: ReadonlyMap<string, PlaceName>
       const old = picked.get(key);
       const last = Math.max(s.last, old?.last ?? 0);
       const visits = s.visits + (old?.place.visits ?? 0);
-      const address = [readable(shop.address), readable(shop.city), `CA ${shop.zip}`.trim()].filter(Boolean).join(', ');
+      const address = [readable(shop.address), readable(shop.city), `${region.state} ${shop.zip}`.trim()].filter(Boolean).join(', ');
       picked.set(key, { last, place: { key, id: shop.reg || shop.id, name: shop.name, street: shop.address, city: shop.city, address, lat: shop.lat, lng: shop.lng, visits, last_visit: last ? dayOf(last) : '' } });
     }
   }
   const all = [...picked.values()].map((x) => x.place).concat(places.filter((p) => !picked.has(p.key)));
   return { places: all.sort((a, b) => b.visits - a.visits || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)), unresolved };
+}
+
+/** The next stop after this one that has no answer yet. At the end of the list it goes back to one
+ * skipped earlier; null when nothing is left. */
+export function nextOpen(list: readonly Stay[], id: string, choices: Choices): string | null {
+  const at = list.findIndex((s) => s.id === id);
+  return [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].find((s) => !choices[s.id])?.id ?? null;
 }

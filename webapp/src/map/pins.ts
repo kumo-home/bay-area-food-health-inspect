@@ -1,14 +1,33 @@
+import * as region from '#region';
 import { cardAt, cardKinds, CARDS, EVENT_ICONS, fanAngle, fanPivot } from '../lib/events';
-import type { EventType, Kind, Place } from '../lib/types';
+import { type GroupLook, groupLook } from '../lib/groups';
+import type { EventType, Kind, Place, Tone } from '../lib/types';
 import type { Spot } from './landmarks';
 
-export const COLOR: Record<Kind, string> = { closure: '#cf3a2f', conditional_pass: '#f4bb24', pass: '#1b7d4b', unknown: '#616c77' };
-const INK: Record<Kind, string> = { closure: '#fff', conditional_pass: '#2b2100', pass: '#fff', unknown: '#fff' };
+export const COLOR: Record<Tone, string> = {
+  closure: '#cf3a2f', conditional_pass: '#f4bb24', unsatisfactory: '#dd6b20', noted: '#f4bb24', pass: '#1b7d4b', unknown: '#616c77',
+  // Ratings, further apart than the county's own greens so they can be told apart on the map
+  excellent: '#0b5233', good: '#74c69d', okay: '#f7c325', improve: '#dd6b20', none: '#616c77',
+};
+const INK: Record<Tone, string> = {
+  closure: '#fff', conditional_pass: '#2b2100', unsatisfactory: '#fff', noted: '#2b2100', pass: '#fff', unknown: '#fff',
+  excellent: '#fff', good: '#0c2b1c', okay: '#2b1f00', improve: '#241200', none: '#fff',
+};
+
+export const toneOf = (p: Place): Tone => p.sign ?? p.kind;
+/** Ring of a group circle, in this order. The rest is gray. */
+export const RING: Tone[] = region.rated ? ['closure', 'unsatisfactory', 'noted', 'improve', 'okay', 'good', 'excellent', 'pass'] : ['closure', 'conditional_pass', 'pass'];
+/** The part of the ring a place counts for: green once passed, gray when too old to tell */
+export const ringTone = (p: Place): Tone => (p.passedOn ? 'pass' : p.old ? 'unknown' : toneOf(p));
+/** warn: some place inside has a warning ring of its own */
+export const clusterId = (counts: number[], total: number, warn = false) => ['cluster', ...counts, total, ...(warn ? ['!'] : [])].join('|');
+/** A place with several permits looks like a group with its own symbol instead of a number. */
+const groupId = (p: Place) => ['place', ...RING.map((tone) => p.members!.filter((m) => ringTone(m) === tone).length), p.members!.length, p.alert ? '!' : '', groupLook(p.group!)].join('|');
 const RATIO = 2;
 const FONT = '"Instrument Sans Variable", system-ui, sans-serif';
 
 /** "frame" is the card expansion index; used only in event view */
-export const pinId = (p: Place, frame = 0) => (p.event ? ['cards', cardKinds(p.event), p.passedOn ? 1 : 0, p.event.types.slice(0, CARDS), frame] : ['pin', p.kind, p.badge, p.passedOn ? 1 : 0, p.past ? 1 : 0, p.guess ? 1 : 0]).join('|');
+export const pinId = (p: Place, frame = 0): string => (p.group && p.members?.length && !p.event ? groupId(p) : (p.event ? ['cards', cardKinds(p.event), p.passedOn || p.old ? 1 : 0, p.event.types.slice(0, CARDS), frame] : ['pin', toneOf(p), p.badge, p.passedOn ? 1 : 0, p.past ? 1 : 0, p.guess ? 1 : 0, ...(p.alert ? [1] : [])]).join('|'));
 
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
@@ -22,10 +41,10 @@ function canvas(w: number, h: number) {
 const read = (g: CanvasRenderingContext2D) => g.getImageData(0, 0, g.canvas.width, g.canvas.height);
 
 /** Beyond color, differentiate by shape and symbol: shutdown is □ ✕, yellow placard is !, pass is ✓ */
-function drawPin(kind: Kind, badge: string, done: boolean, past: boolean, guess: boolean): ImageData {
+function drawPin(kind: Tone, badge: string, done: boolean, past: boolean, guess: boolean, alert: boolean): ImageData {
   const h = 26;
   const w = badge.length > 2 ? 18 + badge.length * 6 : h;
-  const pad = 6;
+  const pad = alert ? 9 : 6;
   const g = canvas(w + pad * 2, h + pad * 2);
   const box = (grow: number, r: number) => {
     g.beginPath();
@@ -35,10 +54,15 @@ function drawPin(kind: Kind, badge: string, done: boolean, past: boolean, guess:
   g.shadowColor = 'rgb(10 16 22 / .32)';
   g.shadowBlur = 5 * RATIO;
   g.shadowOffsetY = 1.5 * RATIO;
-  box(1, r);
-  g.fillStyle = done ? COLOR.pass : past ? COLOR.conditional_pass : '#fff';
+  box(alert ? 3 : 1, r);
+  g.fillStyle = alert ? COLOR.closure : done ? COLOR.pass : past ? COLOR.conditional_pass : '#fff';
   g.fill();
   g.shadowColor = 'transparent';
+  if (alert) {
+    box(0.8, r);
+    g.fillStyle = '#fff';
+    g.fill();
+  }
   if (done || past) {
     box(-1.5, r);
     g.fillStyle = '#fff';
@@ -70,7 +94,7 @@ function drawPin(kind: Kind, badge: string, done: boolean, past: boolean, guess:
   return read(g);
 }
 
-function drawGlyph(g: CanvasRenderingContext2D, kind: Kind, cx: number, cy: number, ink: string) {
+function drawGlyph(g: CanvasRenderingContext2D, kind: Tone, cx: number, cy: number, ink: string) {
   g.strokeStyle = ink;
   g.fillStyle = ink;
   g.lineWidth = 2.3;
@@ -82,7 +106,7 @@ function drawGlyph(g: CanvasRenderingContext2D, kind: Kind, cx: number, cy: numb
     g.moveTo(cx + 4, cy - 4); g.lineTo(cx - 4, cy + 4);
   } else if (kind === 'pass') {
     g.moveTo(cx - 4.5, cy + 0.3); g.lineTo(cx - 1.3, cy + 3.6); g.lineTo(cx + 4.8, cy - 3.4);
-  } else if (kind === 'conditional_pass') {
+  } else if (kind === 'conditional_pass' || kind === 'unsatisfactory' || kind === 'noted') {
     g.moveTo(cx, cy - 5); g.lineTo(cx, cy + 1);
     g.moveTo(cx, cy + 5); g.lineTo(cx, cy + 5.01);
   } else {
@@ -174,8 +198,8 @@ function drawCards(kinds: Kind[], done: boolean, types: EventType[], open: numbe
 export const onCards = (p: Place, x: number, y: number, open: number, size: number) => cardAt(x / size / CARD, y / size / CARD, Math.min(CARDS, p.event!.types.length), open) >= 0;
 
 /** Aggregate point: outer ring segments by placard color ratio, center shows restaurant count */
-function drawCluster(counts: [Kind, number][], total: number): ImageData {
-  const size = total < 10 ? 36 : total < 40 ? 42 : 50;
+function drawCluster(counts: [Tone, number][], total: number, warn: boolean, look?: GroupLook): ImageData {
+  const size = look && total < 40 ? 36 : total < 10 ? 36 : total < 40 ? 42 : region.rated && total > 999 ? 58 : 50;
   const pad = 5;
   const g = canvas(size + pad * 2, size + pad * 2);
   const c = pad + size / 2;
@@ -202,9 +226,38 @@ function drawCluster(counts: [Kind, number][], total: number): ImageData {
   g.font = `650 ${size > 40 ? 14 : 13}px ${FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('×' + total, c, c + 0.5, size - 14);
+  if (look) {
+    g.save();
+    const scale = size > 40 ? 0.85 : 0.68;
+    g.translate(c - 12 * scale, c - 12 * scale);
+    g.scale(scale, scale);
+    g.lineWidth = 2.2;
+    g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = '#171c21';
+    g.stroke(new Path2D(LOOKS[look]));
+    g.restore();
+  } else g.fillText('×' + total, c, c + 0.5, size - 14);
+  if (warn) {
+    const at = c + (size / 2 - 2) * Math.SQRT1_2;
+    g.beginPath();
+    g.arc(at, 2 * c - at, 5.5, 0, Math.PI * 2);
+    g.fillStyle = '#fff';
+    g.fill();
+    g.beginPath();
+    g.arc(at, 2 * c - at, 4, 0, Math.PI * 2);
+    g.fillStyle = COLOR.closure;
+    g.fill();
+  }
   return read(g);
 }
+
+/** Center of a place with several permits, on a 24 x 24 grid. From Tabler, the same as LOOK in components/ui.tsx. */
+const LOOKS: Record<GroupLook, string> = {
+  market: 'M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 17h-11v-14h-2M6 5l14 1l-1 7h-13',
+  venue: 'M4 12a8 2 0 1 0 16 0a8 2 0 1 0 -16 0M4 12v7c0 .94 2.51 1.785 6 2v-3h4v3c3.435 -.225 6 -1.07 6 -2v-7M15 6h4v-3h-4v7M7 6h4v-3h-4v7',
+  office: 'M3 21l18 0M9 8l1 0M9 12l1 0M9 16l1 0M14 8l1 0M14 12l1 0M14 16l1 0M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16',
+  eat: 'M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3',
+};
 
 /** Expressway placard: follow U.S. convention, subdued colors, no red or green */
 const SHIELD = {
@@ -307,10 +360,11 @@ function drawSpot(theme: 'light' | 'dark', what: Spot | 'plane'): ImageData {
 export function drawImage(id: string): ImageData | null {
   const [type, ...a] = id.split('|');
   if (type === 'cards') return drawCards(a[0]!.split(',') as Kind[], a[1] === '1', a[2]!.split(',') as EventType[], Number(a[3]) / FRAMES);
-  if (type === 'pin') return drawPin(a[0] as Kind, a[1] ?? '', a[2] === '1', a[3] === '1', a[4] === '1');
-  if (type === 'cluster') {
-    const [red = 0, yellow = 0, green = 0, total = 0] = a.map(Number);
-    return drawCluster([['closure', red], ['conditional_pass', yellow], ['pass', green], ['unknown', total - red - yellow - green]], total);
+  if (type === 'pin') return drawPin(a[0] as Tone, a[1] ?? '', a[2] === '1', a[3] === '1', a[4] === '1', a[5] === '1');
+  if (type === 'cluster' || type === 'place') {
+    const counts = RING.map((tone, i): [Tone, number] => [tone, Number(a[i])]);
+    const total = Number(a[RING.length]);
+    return drawCluster([...counts, ['unknown', total - counts.reduce((n, [, x]) => n + x, 0)]], total, a[RING.length + 1] === '!', type === 'place' ? a[RING.length + 2] as GroupLook : undefined);
   }
   if (type === 'shield') return drawShield(a[0] === 'dark' ? 'dark' : 'light', a[1] ?? '', a[2] ?? '');
   if (type === 'spot') return drawSpot(a[0] === 'dark' ? 'dark' : 'light', a[1] as Spot);

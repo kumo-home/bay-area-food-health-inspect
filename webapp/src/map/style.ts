@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification, SymbolLayerSpecification } from 'maplibre-gl';
-import { chains, landmarkNames, landmarks, type Spot, townLibraries } from './landmarks';
+import * as region from '#region';
+import { landmarkNames, landmarks, type Spot } from './landmarks';
 
 export type Theme = 'light' | 'dark';
 /** "rich" is a custom style; "plain" is the original gray style from OpenFreeMap. Select in settings. */
@@ -62,8 +63,8 @@ const POI: Expr = ['match', ['get', 'subclass'],
 
 /** Kinds with too many small entries only count when the name is well known. */
 const KNOWN: Expr = ['match', POI,
-  'market', ['match', ['get', 'name'], chains, true, false],
-  'library', ['any', ['in', 'Public Library', ['get', 'name']], ['in', 'Branch Library', ['get', 'name']], ['match', ['get', 'name'], townLibraries, true, false]],
+  'market', ['match', ['get', 'name'], region.landmarks.chains, true, false],
+  'library', ['any', ['in', 'Public Library', ['get', 'name']], ['in', 'Branch Library', ['get', 'name']], ['match', ['get', 'name'], region.landmarks.townLibraries, true, false]],
   true] as unknown as Expr;
 /** Lower numbers get their space on the map first. */
 const FIRST: Expr = ['+', ['min', ['get', 'rank'], 19], ['match', POI, ['mall', 'college'], 0, ['market', 'hospital'], 20, [...SCHOOLS, 'park'], 40, 60]] as unknown as Expr;

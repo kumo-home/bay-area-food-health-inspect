@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="night" width="218" height="154" viewBox="0 0 218 154" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<title>Reading with milk tea in Stanford’s Main Quad, with Hoover Tower beyond the arches</title>
+<defs>
+ <filter id="wash" x="-5%" y="-6%" width="110%" height="112%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" numOctaves="2" baseFrequency=".04" seed="16" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" xChannelSelector="R" yChannelSelector="G" scale="1.1" result="paint"/>
+  <feTurbulence baseFrequency=".42" numOctaves="1" type="fractalNoise" result="paper"/>
+  <feColorMatrix in="paper" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .10 0 0 0 .93" result="texture"/>
+  <feComposite in="paint" in2="texture" operator="in"/>
+ </filter>
+ <filter id="pen" x="-6%" y="-6%" width="112%" height="112%">
+  <feTurbulence type="fractalNoise" numOctaves="2" baseFrequency=".08" seed="5" result="paper"/>
+  <feDisplacementMap in="SourceGraphic" in2="paper" xChannelSelector="R" yChannelSelector="G" scale=".55"/>
+ </filter>
+ <style>
+ :root{--sky:#c4e0df;--cloud:#fff9e9;--sun:#f6c76d;--hill:#89afa2;--leaf:#6f9781;--tree:#416f64;--bud:#b4c884;--glass:#77a4a9;--stone:#f5d299;--wall:#f3b596;--tile:#d6744e;--street:#f7dfbe;--shadow:#ac7951;--ink:#375357;--panes:#fff7dc;--sign:#285c56;--hat:#e3734c;--jacket:#478876}
+ #night:target{--sky:#345265;--cloud:#758892;--sun:#ffdf92;--hill:#597a83;--leaf:#538375;--tree:#285954;--bud:#93af78;--glass:#4f7480;--stone:#e9b67d;--wall:#d48f76;--tile:#b35843;--street:#587c7a;--shadow:#254e59;--ink:#30494e;--panes:#ffdf9b;--sign:#285252;--hat:#f28a5c;--jacket:#579c8d}
+ .day{display:inline} .night{display:none} #night:target .day{display:none} #night:target .night{display:inline}
+ .water{filter:url(#wash)}.ink{filter:url(#pen);stroke:var(--ink);stroke-width:1.4}
+ .hero{filter:url(#pen);stroke:#303f40;stroke-width:2.1}
+ .s{stroke-width:1.15}.f{stroke-width:.8}.none{stroke:none}
+ </style>
+ <clipPath id="postcard"><path d="M8 25l-3-8 27-5 29 1L98 5l34 6 35-4 39 10-1 9 7 10-3 23 5 18-5 24 3 30-8 3 2 6-41-1-37 6-23-3-47 5-27-3-21 1 2-6-7-9 3-22-6-21 6-12-4-27 6-12z"/></clipPath>
+ <g id="palm" stroke="var(--ink)" stroke-width="1.4">
+ <path fill="#c8966d" d="M-3 81Q3 27-2 2l5 1Q8 40 4 81Z"/>
+ <path stroke-width=".9" d="M1 50l4 2m-4-8 4 2M2 32l3 1M0 65l4 1"/>
+ <path fill="var(--leaf)" d="M1 1Q-14-14-27 3l8-2-1 3L-6 1q-20 5-16 18l6-7-1 5 9-8q-5 9 1 15L2 6l4 9 1-5 7 9Q16 8 6 3l13 6-2-4 11 4Q23-5 6 0q5-9 17-10Q11-17 1-5q-6-17-19-13Q-6-11 1 1Z"/>
+ <path stroke="var(--bud)" d="M0 2Q-10-5-20 1m20 1q-10 2-17 10M3 1q7-10 15-10M3 2q11-2 18 2"/>
+ </g>
+</defs>
+<g clip-path="url(#postcard)">
+<g class="water"><path fill="var(--sky)" d="M0 0h218v151H0z"/>
+<path fill="var(--cloud)" opacity=".72" d="M-5 44l15-3q2-12 18-10 6-11 21-3 8 4 8 10l19 4zM100 25l18-5q4-9 15-6 5-7 14-5l6 6 33 8zM151 49l30-6q5-8 14-7l9 5 18 5z"/>
+<circle cx="110" cy="30" r="13" fill="var(--sun)"/></g>
+<g class="night" fill="var(--sun)"><circle cx="115" cy="25" r="11" fill="var(--sky)"/>
+<path d="M88 13l1 4 4 1-4 1-1 4-1-4-4-1 4-1zm95 8 1 4 3 1-3 1-1 4-1-4-3-1 3-1z"/><circle cx="32" cy="23" r="1.4"/><circle cx="117" cy="33" r="1.5"/><circle cx="160" cy="18" r="1.25"/></g><g class="water">
+<path fill="var(--hill)" d="M0 65L21 54 40 55 70 42 109 55 128 47 150 51 184 35 215 50 224 133H0z"/>
+<path fill="var(--leaf)" d="M-5 98l32-31 36-9 24 8 36-7 17 5 36-6 43 9v47L0 110z"/>
+<path fill="var(--street)" d="M0 107l47 1 83-3 89 6v36H0z"/>
+<path fill="var(--shadow)" opacity=".43" d="M14 124l67-4 100-3 28 6-59 1-20 7-106 4zm142 13 35-7 8 4z"/>
+</g><path class="ink f" opacity=".62" d="M15 113l83-3 97 2m-112 12 95 1m21-3 13 5m-39 4 10 8m-33-6 10 9M47 120l-12 9"/>
+<g class="water">
+<path fill="var(--stone)" d="M126 90l2-58 29-1 2 61Z"/>
+<path fill="var(--wall)" d="M148 31h10l2 57-11-1Z"/>
+<path fill="var(--tile)" d="M125 33q6-4 7-13l8-7 3-3 11 11 6 11Z"/>
+<path fill="var(--sign)" d="M131 54l1-12 4-3 1 15zm10 0V40l4-2 2 16zm9 1V40l4-1 2 15Z"/>
+<path fill="var(--leaf)" d="M72 76l13-8 5-12 12-7 9 3 8-3 10 8 3 22zm77 6 21-23 18-3 7-8 19 6-2 28Z"/>
+<path fill="var(--tile)" d="M58 92L98 69l85-8 35 7v10l-160 21Z"/>
+<path fill="var(--stone)" d="M82 86l130-13 2 44-132-3Z"/>
+<path fill="var(--tree)" d="M123 115q-3-26 8-27 10-1 9 27zm24-1q-3-29 9-29t10 30zm27 3q-3-33 11-34 13 1 10 34zm29-1q-2-30 12-34l-1 36Z"/>
+<path fill="var(--leaf)" d="M73 116l141 1 8 15-60 2-30-4-48 13z"/>
+</g>
+<g class="ink">
+<path d="M127 61l1-29m30 29-1-30m-32 1 35-1-8-12-7-5-3-5v-5m0 6-3 5q-8 4-10 14m12-12-4 12m8-12 5 11m-23 8 31-1m-31 21 30 1m-27-4 1-11q3-7 6 0v11m3 0V42q3-9 6 0v10m4 2V42q2-10 5-1l1 12"/>
+<path d="M99 69l85-8 32 6M94 87l119-15M104 91l106-14m-89 35q-2-25 11-25t9 27m5 1q-4-32 10-31t11 30m6 1q-3-33 12-33t11 35m6-3q-1-28 13-33M120 117l90 2m-34-20-5 1m31-4-7 1m-25 2-4 1m-21 0-6 1m-2 10 7 1m-16-3 6-1m42 5h-9m25 1h9"/>
+<path stroke="#ffe2a7" d="M121 75l10-7m6 6 7-6m6 4 8-6m7 5 6-6m29 5 4-4m-14 60-25 1"/>
+</g>
+<use href="#palm" transform="translate(183 38) scale(.95)"/>
+<path fill="var(--tree)" d="M5 37L0 13l21-4 18 6 1 8-14-1 4 10-18-2zM155 146q5-14 20-16 8-10 15-5l12-6 15 5-1 22z"/>
+<path stroke="var(--bud)" stroke-width="2" d="M179 140l-7-4m9 2 4-9m12 6-1-8m5 7 6-4"/>
+<path class="night" stroke="var(--sun)" stroke-width="1.8" d="M134 51v-9m10 8v-9m9 9-1-8m3 67v-9m29 9v-9"/>
+<path d="M90 26q6-1 7 4 1-7 9-7m-8 14q3-1 5 2l5-4" stroke="var(--ink)" stroke-width="1.4"/><g class="hero" transform="translate(2 4)">
+<g transform="rotate(12 56 64)">
+<path fill="#344746" d="M24 49q-10 18-3 28l-9 9q4 8 16 8l-5 3q20 8 40-2l20-1q12-7 4-17l8 2-5-8q-5-28-13-29Z"/>
+<path fill="#ffce9f" d="M43 46q16-10 38 0l3 16 3 6-4 4Q80 89 63 88l-1 7-17-4 1-9q-7-2-10-9c-10 0-9-19 2-10z"/>
+<path fill="#334444" stroke="none" d="M29 59l8-16 44-5 4 19Q76 55 72 47l-2 9q-9-3-12-9-1 10-11 13l1-6q-5 3-8 15l-6-8Z"/>
+<path fill="#ea9b6b" stroke="none" d="M46 81q8 6 17 7l-1 5-13-3z"/>
+<path class="s" d="M32 66l5 3m10-10q4-4 9-2m16-1q4-3 8 0m-13 9 2 4-3 1"/>
+<path d="M45 67q6-7 12-3m15-2q5-5 9 0" stroke-width="2.1" />
+<path d="M59 74q7 6 13 0" stroke-width="1.8"/>
+<g stroke="none" fill="#ed926a"><ellipse cx="49" cy="74" rx="6" ry="3"/><ellipse cx="79" cy="70" rx="4.5" ry="2.7"/></g>
+<path class="s" stroke="#839186" d="M28 69q0 10-5 13m11-5q0 6-4 9M80 50l-2-3"/>
+<path fill="var(--hat)" d="M18 54l8-24q3-9 15-11 12-4 26 1 15 4 17 20l13 4q5 6-5 7Q50 43 18 60l-7 2q-5-2 7-8Z"/>
+<path fill="#ac5242" stroke="none" d="M20 54l7-20 3 2 1 9q24-10 51-6l4 4Q40 42 20 54Z"/>
+<path class="s" d="M19 53q34-15 65-12m-50-1 3-12m28-8 5 5 4 11" />
+<path d="M45 36q-2-8 6-10l3-2 3 2q6 3 4 9-7 4-16 1Z" fill="#fff4cf" stroke-width="1.4"/>
+<path d="M50 32h.1m7-1h.1" stroke-width="2.4"/>
+<path d="M53 33l1 .5 1-1" class="f"/>
+</g>
+<!-- The straps run over the shoulders, inside both sleeves. -->
+<path fill="var(--jacket)" d="M16 149l4-51 17-10 18 6q18-5 26 8l6 47Z"/>
+<path fill="#fcf0cd" d="M37 89q11 5 21 5l-2 23-9 3Z"/>
+<path stroke="#db804e" stroke-width="3" d="M45 103l10 1"/>
+<path fill="var(--jacket)" d="M30 91l7-3q9 13 13 25l-14-1zM58 94l6-1 8 14-12 5Z"/>
+<path fill="#e8ad57" d="M22 96l9-5q5 8 6 21l-9 2q-1-10-6-18ZM65 93l6 1q8 5 10 16l-6 2Z"/>
+<!-- Her left elbow bends under the drink. The cuff sits behind her palm. -->
+<path fill="var(--jacket)" d="M77 102q6-3 15 13l28-11c14 9 7 32-10 33-14 2-24-4-29-13"/>
+<path fill="#2e675e" stroke="none" opacity=".55" d="M88 131q22 8 34-1-12 12-34 1Z"/>
+<path class="s" d="M102 130q0-5 3-8"/>
+<path fill="#94bda3" d="M105 116q11-1 14-12 5 2 6 9-2 12-16 13Z"/>
+<!-- Her right forearm and cuff support the bottom edge of the book. -->
+<path fill="var(--jacket)" d="M28 109q-1-7-6-13C12 100 5 114 5 125q0 14 17 13l6-17"/>
+<g transform="translate(0 -2)">
+<path d="M10 126q3-6 9-6"/>
+<path fill="#94bda3" d="M20 120q-8 8-3 19 4 2 10 1l-1-18Z"/>
+<path fill="#e78654" d="M15 109q16-4 28 3 10-10 29-10l5 26-27 9-28-4Z"/>
+<path fill="#fff1ce" d="M15 104q16-4 28 5 8-9 25-11l5 25q-16 2-24 9-10-5-27-5Z"/>
+<path class="s" d="M43 109l6 23 1 5M22 110q7-1 14 2m-12 4q8 0 13 2m14-7 12-6m-10 12 12-5"/>
+<path fill="#ffcf9d" d="M21 129q5-7 14-6c4 0 6 3 3 5 5-1 6 3 4 5 0 4-6 7-12 7-5 0-9-4-9-11Z"/>
+<path stroke-width="1.45" d="M38 128l-8 1m12 4-10 1"/>
+</g>
+<g transform="translate(5 0)">
+<path fill="#4c6966" stroke-width="1.7" d="M90 86l7-23 5 1-6 23Z"/>
+<g transform="translate(92 84) scale(.91) rotate(2)"><g stroke="#443d33" stroke-width="2">
+<path fill="#fff7e3" d="M-17 2l4 41q12 4 26-1l4-40Z"/>
+<path fill="#d29c66" stroke="none" d="M-15 6l7 2L2 6l12 1-3 34q-10 4-22 0Z"/>
+<path fill="#ffefd1" stroke="none" d="M-9 7l8 2-1 6-8-2zm12 4 7-4 2 6-6 4z"/>
+<path d="M-13 8q4-1 13 1l12-2" stroke-width=".9" stroke="#805333"/>
+<path d="M9 17L7 29" stroke="#fffbda" stroke-width="2.2"/>
+<g fill="#463432" stroke="none"><circle cx="-9" cy="37" r="3"/><circle cx="-3" cy="39" r="2.8"/><circle cx="4" cy="38" r="3"/><circle cx="9" cy="34" r="2.6"/><circle cx="-5" cy="32" r="2.6"/><circle cx="1" cy="32" r="2.4"/><circle cx="5" cy="27" r="2.3"/></g>
+<path fill="#fcf7df" d="M-19-2q18-3 38 0l-.5 6q-19 2-38 0z"/>
+</g></g>
+<!-- Fingers curl in from the outside edge. The thumb is behind the cup. -->
+<path fill="#ffcf9d" d="M115 107q-3-12-13-12c-5 0-8 4-5 7q-4 2-1 5-2 4 2 5 0 4 6 4l3 2q9-1 8-11Z"/>
+<path stroke-width="1.45" d="M97 102q4-2 9 0m-10 5q4-1 9 1m-7 4 7 1"/>
+</g>
+</g>
+</g>
+</svg>

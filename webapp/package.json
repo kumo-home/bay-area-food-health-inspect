@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && REGION=seattle vite build",
     "test": "vitest run"
   },
   "dependencies": {
@@ -24,6 +24,7 @@
     "sonner": "^2.0.8"
   },
   "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "^27.7.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/geojson": "^7946.0.16",
     "@types/react": "^19.3.4",

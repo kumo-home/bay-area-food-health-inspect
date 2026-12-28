@@ -33,7 +33,8 @@ Everything must come from the returned data; never add details that aren't in it
 - `source_links` (every facility, from `lookup`/`health`) — the most direct official link per
   inspection: `official_pdf` (Santa Clara, one per inspection), `facility_page` (San Mateo, every
   visit with violations and readings), `portal_search` (SF, a prefilled
-  search on the city portal, where the original PDF is one click away), or `portal` (Alameda;
+  search on the city portal, where the original PDF is one click away), `facility_map` (King, the county's map at the shop; HISTORY beside its name opens
+  the visits), `records_table` (King and Marin, the shop's rows as a table), or `portal` (Alameda;
   its online results are paused). Always cite these; never build or guess other URLs.
 
 ## Structure

@@ -131,5 +131,8 @@ class ListTests(unittest.TestCase):
 
     def test_page_lists_the_same_types_in_the_same_order(self):
         source = (Path(server.__file__).parents[1] / "src/lib/events.ts").read_text(encoding="utf-8")
-        line = re.search(r"EVENT_TYPES: EventType\[\] = \[(.*?)\]", source)[1]
-        self.assertEqual(tuple(re.findall(r"'(\w+)'", line)), (*events.ORDER, "other"))
+        king, bay = re.search(r"EVENT_TYPES: EventType\[\] = region\.rated\s*\? \[(.*?)\]\s*: \[(.*?)\]", source, re.S).groups()
+        self.assertEqual(tuple(re.findall(r"'(\w+)'", bay)), (*events.ORDER, "other"))
+        self.assertEqual(tuple(re.findall(r"'(\w+)'", king)), events.KING_ORDER)
+        light = re.search(r"LIGHT: EventType\[\] = region\.rated \? \[(.*?)\]", source)[1]
+        self.assertEqual(set(re.findall(r"'(\w+)'", light)), events.LIGHT)

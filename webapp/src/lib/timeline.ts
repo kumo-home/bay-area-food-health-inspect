@@ -1,5 +1,6 @@
 /** Parse Timeline files in the browser. Files, visit times and home and work locations stay local. Keep
  * these rules aligned with tools/timeline-restaurants and the shared visit fixtures. */
+import * as region from '#region';
 import type { ImportResult, PlaceName, VisitedPlace } from './types';
 import { t } from './lang';
 
@@ -34,10 +35,11 @@ export interface Stay {
 export interface StayRules { minMinutes: number; nearWork: number }
 
 const MAX_FILE = 200 * 1024 * 1024;
-/** Bay Area coverage: south to Gilroy, north to Santa Rosa / Napa, east to Livermore / Tracy */
-const BAY = { south: 36.95, north: 38.6, west: -123.1, east: -121.2 };
 /** spare: when position is off, add a few degrees outside the boundary */
-export const inBay = (lat: number, lng: number, spare = 0) => lat >= BAY.south - spare && lat <= BAY.north + spare && lng >= BAY.west - spare && lng <= BAY.east + spare;
+export function inRegion(lat: number, lng: number, spare = 0): boolean {
+  const { south, north, west, east } = region.area;
+  return lat >= south - spare && lat <= north + spare && lng >= west - spare && lng <= east + spare;
+}
 
 function parseTime(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
@@ -119,7 +121,7 @@ function meters(lat1: number, lng1: number, lat2: number, lng2: number): number 
   return Math.hypot(dx, dy);
 }
 
-/** Remove home, business, and businesses near companies, short stays, and those outside the Bay Area.
+/** Remove home, business, and businesses near companies, short stays, and those outside the region.
  * Then group by location. */
 export function selectStays(visits: Visit[], opts: StayRules): Stay[] {
   // Companies often have only a few locations, but thousands of visits; dedupe and cluster by distance
@@ -129,7 +131,7 @@ export function selectStays(visits: Visit[], opts: StayRules): Stay[] {
     if (v.kind !== 'other' || (v.end - v.start) / 60_000 < opts.minMinutes) continue;
     if (v.lat !== null && v.lng !== null) {
       const { lat, lng } = v;
-      if (!inBay(lat, lng)) continue;
+      if (!inRegion(lat, lng)) continue;
       if (opts.nearWork && work.some((w) => meters(lat, lng, w.lat!, w.lng!) <= opts.nearWork)) continue;
     }
     const s = stays.get(v.id) ?? { id: v.id, lat: null, lng: null, name: '', address: '', visits: 0, last: 0, times: [] };
@@ -154,7 +156,7 @@ export const unnamed = (stays: Stay[], names: ReadonlyMap<string, PlaceName>) =>
 
 const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
 
-/** Bay Area dates */
+/** Pacific dates */
 export const dayOf = (ms: number) => localDay.format(ms);
 
 export function toResult(stays: Stay[], names: ReadonlyMap<string, PlaceName>): ImportResult {

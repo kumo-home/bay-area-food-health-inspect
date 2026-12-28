@@ -88,15 +88,17 @@ def _names(c: dict) -> list[str]:
     return [c.get("name") or "", *(c.get("other_names") or [])]
 
 
-def find(name: str, city: str, street: str, instances: dict | None = None) -> dict:
-    """Return the status, county, restaurant ID, note and candidates. Preserve upstream error statuses."""
+def find(name: str, city: str, street: str, instances: dict | None = None, region: str = "bay_area",
+         only: str | None = None) -> dict:
+    """Return the status, county, restaurant ID, note and candidates. Preserve upstream error statuses.
+    `only` names the county to ask instead of the city's own."""
     def score(c: dict) -> float:
         return max(name_score(name, n, city) for n in _names(c))
 
     here: list[dict] = []
     county = ""
     if house_number(street):
-        out = service.search(None, city, street, limit=LIMIT, instances=instances, region="bay_area")
+        out = service.search(None, city, street, only, limit=LIMIT, instances=instances, region=region)
         county = out.get("county") or ""
         if out["status"] not in ("ok", "ambiguous", "not_found"):
             return {**out, "county": county}
@@ -114,7 +116,7 @@ def find(name: str, city: str, street: str, instances: dict | None = None) -> di
     # Drop the final S to match registrations such as HUCKLEBERRY'S.
     keys = [k[:-1] if len(k) > 4 and k.endswith("S") else k for k in distinctive(name, city)]
     for query in dict.fromkeys([" ".join(keys[:2]), keys[0]] if keys else [name]):
-        out = service.search(query, city, None, limit=LIMIT, instances=instances, region="bay_area")
+        out = service.search(query, city, None, only, limit=LIMIT, instances=instances, region=region)
         county = out.get("county") or county
         if out["status"] not in ("ok", "ambiguous", "not_found"):
             return {**out, "county": county}

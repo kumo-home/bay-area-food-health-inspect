@@ -102,8 +102,8 @@ The user wants a readable story of what inspectors found, not a data dump. In sh
   "dirty", and offer one useful next step (e.g. compare similar restaurants nearby).
 - **Cite the best available official source** for each inspection, inline, from the facility's
   `source_links` (Santa Clara: per-inspection PDF; San Mateo: the facility's portal page; SF: portal
-  search; Contra Costa: per-inspection PDF; Alameda and Marin: portal / dataset page; King: the shop's
-  rows in the dataset; Pierce: per-inspection PDF; Snohomish and Kitsap: the shop's page).
+  search; Contra Costa: per-inspection PDF; Alameda: portal page; Marin: table of the shop's rows;
+  King: the county's map at the shop, where HISTORY opens the visits, and the same table; Pierce: per-inspection PDF; Snohomish and Kitsap: the shop's page).
 - End with one short line of sources: the county data source and query date, and any
   data-coverage caveat.
 - If the user asks for "just the result", give one line per location instead.

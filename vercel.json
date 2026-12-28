@@ -2,12 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "cd webapp && npm ci --no-audit --no-fund",
-  "buildCommand": "cd webapp && VITE_HOSTED=1 npx vite build",
+  "buildCommand": "cd webapp && VITE_HOSTED=1 npx vite build && VITE_HOSTED=1 REGION=seattle npx vite build",
   "outputDirectory": "webapp/dist",
   "functions": {
     "api/index.py": {
       "maxDuration": 300,
-      "excludeFiles": "{data,benchmark,docs,scripts,.claude,bay-area-food-health-inspect-mcp,seattle-food-health-inspect-mcp,mcp-common,tools/health-map,webapp/src,webapp/public,webapp/dist,webapp/node_modules,webapp/tests}/**"
+      "excludeFiles": "{data,benchmark,docs,scripts,.claude,bay-area-food-health-inspect-mcp,seattle-food-health-inspect-mcp,mcp-common,tools/health-map,webapp/src,webapp/public,webapp/dist,webapp/node_modules,webapp/tests,forkcheck-home}/**"
     }
   },
   "crons": [
@@ -46,6 +46,15 @@
     },
     {
       "source": "/sf-bay-area/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/seattle/assets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

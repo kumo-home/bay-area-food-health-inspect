@@ -2,8 +2,10 @@ import { IconAlertTriangleFilled, IconChevronRight, IconX } from '@tabler/icons-
 import { useEffect, useState } from 'react';
 import { getHealth } from '../lib/api';
 import { formatDate, fullAddress, mainViolations } from '../lib/places';
+import { listedType } from '../lib/shop-types';
+import { groupLine, unitCount } from '../lib/groups';
 import type { Health, Place } from '../lib/types';
-import { Asking, Button, Mark, Summary, Tag } from './ui';
+import { Asking, Button, PlaceMark, PlaceTag, Summary, Tag } from './ui';
 import { count, lang, t } from '../lib/lang';
 import { zhTitle } from '../lib/violations';
 
@@ -35,13 +37,14 @@ export function PlaceCard({ place: p, onOpen }: { place: Place; onOpen?(): void 
   return (
     <div className={look}>
       <span className="flex gap-3">
-        <span className="flex w-10 shrink-0 justify-center pt-1"><Mark kind={p.kind} badge={p.badge} done={!!p.passedOn} past={p.past} guess={p.guess} event={p.event} /></span>
+        <span className="flex w-10 shrink-0 justify-center pt-1"><PlaceMark place={p} /></span>
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 font-semibold">{p.name}</span>
-          <span className="block text-[13px]">{p.tag && <span className="mr-1.5"><Tag kind={p.kind}>{p.tag}</Tag></span>}<Summary text={p.summary} /></span>
+          <span className="block text-[13px]">{p.tag && <span className="mr-1.5"><PlaceTag place={p} /></span>}<Summary text={p.summary} /></span>
+          {p.members && !p.event && <span className="block text-[13px]">{groupLine(p)}</span>}
           {p.passedOn && <span className="mt-1 flex items-center gap-1.5 text-[13px]"><Tag kind="pass">{t('已通过', 'Passed')}</Tag>{formatDate(p.passedOn)}</span>}
           {p.extra && <span className="block text-[13px]">{p.extra}</span>}
-          <span className="line-clamp-2 text-[13px] text-muted">{p.away && `${p.away} · `}{fullAddress(p, health === 'failed' ? null : health)}</span>
+          <span className="line-clamp-2 text-[13px] text-muted">{p.away && `${p.away} · `}{listedType(p.type) && <><span className="text-ink">{listedType(p.type)}</span> · </>}{fullAddress(p, health === 'failed' ? null : health)}</span>
         </span>
       </span>
       {p.id && !health && <Asking className="mt-3 border-t border-line pt-3" />}
@@ -66,7 +69,7 @@ export function PlaceCard({ place: p, onOpen }: { place: Place; onOpen?(): void 
         </span>
       )}
       {/* Click area covers the entire card; retry button overlays atop. */}
-      {onOpen && <button type="button" onClick={onOpen} className="mt-3 flex w-full items-center justify-between border-t border-line pt-2 text-left font-semibold after:absolute after:inset-0 after:rounded-2xl">{p.id ? t('看全部检查记录', 'See all inspections') : t('看详情', 'See details')}<IconChevronRight size={16} aria-hidden /></button>}
+      {onOpen && <button type="button" onClick={onOpen} className="mt-3 flex w-full items-center justify-between border-t border-line pt-2 text-left font-semibold after:absolute after:inset-0 after:rounded-2xl">{p.id ? t('看全部检查记录', 'See all inspections') : p.group && p.members ? t(`看 ${unitCount(p.group)}`, `See ${unitCount(p.group)}`) : t('看详情', 'See details')}<IconChevronRight size={16} aria-hidden /></button>}
     </div>
   );
 }

@@ -12,8 +12,11 @@ Select King by city, county or ID, or include it with `--region seattle`. A name
 - One row per violation; a visit without violations is one row with empty violation fields. The
   adapter groups rows by `inspection_serial_num`. A few rows have dates in the future; it drops them.
 - No inspector notes and no report PDF. Only the title of each violation is published, so there
-  is nothing to say about what the inspector actually saw. `source_links` is the shop's raw data;
-  the county's own search page is `portal_url`.
+  is nothing to say about what the inspector actually saw.
+- `source_links` has two links, both for people to read. `facility_map` opens the county's map at the
+  shop: tell the user to click HISTORY beside its name. `records_table` opens straight on the shop's
+  published rows. Use the table when the permit is not active (seasonal, expired, suspended…): the map
+  leaves those shops out and shows the whole county.
 
 ## Rules that differ from the Bay Area
 

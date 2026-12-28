@@ -8,6 +8,7 @@ Fairfax, Point Reyes Station, Stinson Beach…
 - Socrata open data, data.marincounty.gov dataset `73zb-z5me` ("Food Inspections"),
   2014 to present, updated daily (newest row 2026-12-17 when checked on 2026-12-18).
   Dataset page: https://data.marincounty.gov/d/73zb-z5me
+- `source_links` is a `records_table`: the business's rows as a table a person can read.
 - No public per-inspection report online. The county's comments say the full report is
   available from Environmental Health Services, (415) 473-6907, or at the facility.
 

@@ -1,4 +1,15 @@
-export type Kind = 'closure' | 'conditional_pass' | 'pass' | 'unknown';
+/** unsatisfactory and noted only occur where doors carry a rating. noted: passed, but with a finding that
+ * counts as an event. */
+export type Kind = 'closure' | 'conditional_pass' | 'unsatisfactory' | 'noted' | 'pass' | 'unknown';
+
+/** The county's rating sign at the door, from best to worst */
+export type Sign = 'excellent' | 'good' | 'okay' | 'improve' | 'none';
+export type Tone = Kind | Sign;
+
+/** What sort of place holds the permit, see server/kinds.py */
+export type ShopType = 'eat' | 'canteen' | 'lounge' | 'corner' | 'market' | 'other';
+/** Where the type comes from: the county's own class, the name, or the federal list of stores that take SNAP */
+export type TypeBasis = 'county' | 'name' | 'snap';
 
 export interface County {
   id: string;
@@ -78,7 +89,10 @@ export interface Directory {
 }
 
 /** Categories of violations found during yellow/red placard inspections, rules defined in server/events.py */
-export type EventType = 'sewage' | 'roach' | 'rodent' | 'pest' | 'fly' | 'water' | 'food' | 'temp' | 'permit' | 'sanitize' | 'hands' | 'other';
+export type EventType = 'sewage' | 'roach' | 'rodent' | 'pest' | 'fly' | 'water' | 'food' | 'temp' | 'permit' | 'sanitize' | 'hands' | 'other'
+  // Only where the county numbers its items this finely (King)
+  | 'sick' | 'bare' | 'sink' | 'cooling' | 'hot' | 'room' | 'cook' | 'cold' | 'thermo' | 'cross' | 'spoiled' | 'source' | 'chemical' | 'produce' | 'advisory'
+  | 'plumbing' | 'exposed' | 'dishes' | 'waste' | 'unstated';
 
 export interface RecentEvent {
   date: string | null;
@@ -103,7 +117,22 @@ export interface RecentItem {
   lng: number | null;
   approx: boolean;
   passed_on: string | null;
+  type?: ShopType;
 }
+
+/** A supermarket, office or stadium with several permits. ids are the full numbers of the permits. */
+export interface PlaceGroup { key: string; name: string; type: ShopType; ids: string[] }
+
+/** Every shop of a county that posts ratings, as server/ratings.py packs it */
+export type RatedRow = [
+  id: string, name: string, address: string, city: string, zip: string, lat: number | null, lng: number | null, rating: string,
+  /** Newest routine inspection: penalty points, 0 is best */
+  points: number | null, pointsDate: string | null, last: string | null, lastResult: Kind,
+  found: [date: string, result: Kind, points: number | null, types: EventType[]][], passedOn: string | null,
+  type: ShopType, basis: TypeBasis,
+  /** Position in RecentResponse.places of the supermarket, office or stadium this permit belongs to, or -1 */
+  group: number, unit: string,
+];
 
 export interface RecentResponse {
   county: string;
@@ -120,6 +149,27 @@ export interface RecentResponse {
   /** This is all historical data, not just the last 90 days */
   all?: boolean;
   items: RecentItem[];
+  shops?: RatedRow[];
+  /** Places that hold several permits, see server/groups.py */
+  places?: [name: string, type: ShopType][];
+  /** Changes with the shops */
+  tag?: string;
+}
+
+/** Few distinct values: values[at[i]] */
+export interface Picked<T> { values: T[]; at: number[] }
+
+/** The rows as columns, see columns() in server/ratings.py. Days count from 2000-01-01. */
+export interface Columns {
+  count: number; prefix: string; ids: string[]; names: string[]; streets: string[]; cities: Picked<string>; zips: Picked<string>;
+  /** Difference to the shop before, in 0.00001 degrees */
+  lats: (number | null)[]; lngs: (number | null)[];
+  signs: Picked<string>; points: (number | null)[];
+  /** -1: same day as last */
+  routine: (number | null)[]; last: (number | null)[]; results: Picked<Kind>;
+  found: [day: number, result: Kind, points: number | null, types: EventType[]][][]; passed: (number | null)[];
+  types: Picked<ShopType>; basis: Picked<TypeBasis>;
+  groups: number[]; units: Picked<string>;
 }
 
 export type RecentState = { phase: 'loading' } | { phase: 'error'; outdated?: boolean } | { phase: 'ready'; refreshing: boolean; data: RecentResponse };
@@ -136,6 +186,8 @@ export interface Violation {
   code: string | null;
   description: string | null;
   critical: boolean | null;
+  /** King County: penalty points for this item */
+  points?: number | null;
   comment: string | null;
   /** Null if inspection checklist item does not match */
   form_item?: { item: number; title: string } | null;
@@ -147,6 +199,8 @@ export interface Inspection {
   type: string | null;
   result: Kind;
   score: number | null;
+  /** King County: 0 is best */
+  penalty_points?: number | null;
   estimate: Estimate | null;
   comment: string | null;
   /** Types of issues for yellow/red placard inspections; details not loaded yet */
@@ -158,7 +212,7 @@ export interface Inspection {
 export interface Health {
   status: string;
   message: string | null;
-  restaurant: { name?: string; address?: string; city?: string; postal_code?: string | null; county?: string; latitude?: number | null; longitude?: number | null } | null;
+  restaurant: { name?: string; address?: string; city?: string; postal_code?: string | null; county?: string; rating?: string | null; latitude?: number | null; longitude?: number | null } | null;
   inspections: Inspection[];
   /** Each yellow/red placard inspection found is more recent than inspections. Old server doesn't provide */
   events?: Pick<RecentEvent, 'date' | 'result' | 'types'>[];
@@ -217,6 +271,12 @@ export interface Lookup {
   score_date?: string | null;
   estimate?: Estimate | null;
   estimate_date?: string | null;
+  /** King County: the rating at the door and the penalty points of the newest routine inspection */
+  rating?: string | null;
+  points?: number | null;
+  points_date?: string | null;
+  /** The latest inspection failed without a published reason */
+  unstated?: boolean;
   checked?: number;
   problems?: number;
   /** Several yellow/red placards found, latest to oldest */
@@ -270,8 +330,19 @@ export interface Place {
   lng: number | null;
   approx: boolean;
   kind: Kind;
+  /** Rating at the door. Colors the icon in score view; absent while the shop is closed. */
+  sign?: Sign;
+  /** The same rating, also while the shop is closed. For filters and counts only: the icon follows sign. */
+  rating?: Sign;
+  /** The last inspection failed within 90 days and none has passed since: red ring around the icon */
+  alert?: boolean;
+  /** Event view of rated shops: too old to count as current, although no pass is on record */
+  old?: boolean;
   /** Numbers in icons: official score, or estimated score with ≈ */
   badge: string;
+  /** Rated regions: the score written in the list row, for sorting. The Bay list is not sorted by score
+   * because most of its counties have none. */
+  score?: number;
   guess: boolean;
   /** Next inspection completed */
   passedOn: string | null;
@@ -287,6 +358,16 @@ export interface Place {
   candidates: Candidate[];
   /** Not inspected yet, or last check failed—inspect individually in details. */
   ask?: 'first' | 'again';
+  /** Rated regions only */
+  type?: ShopType;
+  /** Score view of rated regions: date of the latest inspection */
+  last?: string | null;
+  /** The place this permit belongs to, and what it is called there. See lib/groups.ts */
+  group?: PlaceGroup;
+  unit?: string;
+  /** Only on the place itself: its permits, worst first, and those that match the filters */
+  members?: Place[];
+  shown?: Place[];
   /** Only restaurants in event view have entries. */
   event?: PlaceEvent;
 }

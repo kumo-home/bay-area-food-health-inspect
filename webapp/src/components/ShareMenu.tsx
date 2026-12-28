@@ -36,7 +36,8 @@ function Send({ icon, title, url, children }: { icon: ReactNode; title: string; 
 /** Share menu in top-right corner of mobile view. Top shows restaurant location; bottom shows this
  * site's page. Restaurants without official numbers have no individual page. */
 export function ShareMenu({ place, address }: { place: Place; address: string }) {
-  const { id, name } = place;
+  const { name } = place;
+  const id = place.id ?? (place.members && place.key);
   const url = id && shareUrl(id);
   return (
     <Popover.Root>

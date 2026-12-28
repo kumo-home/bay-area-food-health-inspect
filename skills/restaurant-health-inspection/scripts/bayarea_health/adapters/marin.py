@@ -24,6 +24,7 @@ from ..common import (
     date_value,
     number,
     response,
+    socrata_table,
     strip_html,
     warn_same_day,
 )
@@ -42,6 +43,9 @@ DATASET = "73zb-z5me"
 BASE_URL = f"https://data.marincounty.gov/resource/{DATASET}.json"
 DATASET_PAGE = f"https://data.marincounty.gov/d/{DATASET}"
 PORTAL_URL = DATASET_PAGE
+TABLE_PAGE = f"https://data.marincounty.gov/Public-Health/Food-Facility-Inspections/{DATASET}"
+TABLE_COLUMNS = ("inspection_date", "placard", "violation_description", "violation_code", "is_major_violation",
+                 "corrected_on_site", "inspection_type", "business_name")
 ROW_LIMIT = 1000
 SEARCH_LIMIT = 500
 PLACARDS = {"GREEN": "pass", "YELLOW": "conditional_pass", "RED": "closure"}
@@ -291,7 +295,7 @@ class Adapter:
             capabilities=CAPABILITIES,
             portal_url=PORTAL_URL,
             # every row the county published for this business (no public report page exists)
-            facility_url=f"{BASE_URL}?business_id={official_id}",
+            records_url=socrata_table(TABLE_PAGE, TABLE_COLUMNS, official_id),
             sources=sources,
             warnings=warnings,
         )

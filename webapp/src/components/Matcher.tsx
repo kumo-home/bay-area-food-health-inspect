@@ -1,3 +1,4 @@
+import * as region from '#region';
 import { IconCheck, IconChevronDown, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -34,10 +35,15 @@ function Stop({ stay, m, onHover, onToss, onTake }: { stay: Stay; m: Match; onHo
   useEffect(() => {
     if (folded && !was.current) {
       if (document.activeElement === document.body) row.current?.querySelector('button')?.focus({ preventScroll: true });
-      row.current?.scrollIntoView({ block: 'nearest' });
+      if (!m.focus) row.current?.scrollIntoView({ block: 'nearest' }); // Otherwise the next stop scrolls into view.
     }
     was.current = folded;
   }, [folded]);
+  const here = m.focus === stay.id;
+  // The next stop may be partly below the edge of the list.
+  useEffect(() => {
+    if (here) row.current?.scrollIntoView({ block: 'nearest' });
+  }, [here && m.turn]);
   const options = m.optionsOf(stay);
   const when = m.when(stay);
   /** The line says: Favorite restaurants list restaurant names; the timeline lists visit times, not
@@ -62,7 +68,6 @@ function Stop({ stay, m, onHover, onToss, onTake }: { stay: Stay; m: Match; onHo
       </li>
     );
   }
-  const here = m.focus === stay.id;
   /** Not picked at another stop too, so taking it out here takes it out of the list */
   const last = (key: string) => m.box.find((x) => shopKey(x.shop) === key)?.from.length === 1;
   const city = m.saved ? '' : readable(options.find((o) => o.meters < 1000)?.shop.city ?? '');
@@ -169,7 +174,7 @@ export function Matcher({ match: m, phone, onHover, onGrow }: { match: Match; ph
           <IconButton label={t('先到这里，回到列表', 'Stop here, back to list')} onClick={finish} className="-mr-2"><IconX size={20} /></IconButton>
         </div>
         {m.saved && m.round === 'todo' && <p role="status" className="text-[13px] text-muted">{!left ? t('都选好了。', 'All done.') : t(`还有 ${left} 家。同名的有好几家，或登记的名字不完全一样。`, `${left} left. These have several branches or a slightly different registered name.`)}</p>}
-        {m.saved && m.round === 'none' && <p className="text-[13px] text-muted">{t('可能登记的是公司名，或者那个城市的检查不在公开数据里（例如 Berkeley）。可以按店名再找。', 'They may be registered under a company name, or the city’s inspections may not be in the public data (Berkeley, for example). You can search by name.')}</p>}
+        {m.saved && m.round === 'none' && <p className="text-[13px] text-muted">{region.unregistered()}</p>}
         {m.round === 'todo' && end > 1 && (
           <>
             <MonthRange months={months} bars={m.bars} value={m.range} onChange={m.pickSpan} />

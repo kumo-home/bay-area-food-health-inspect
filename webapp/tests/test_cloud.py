@@ -22,11 +22,10 @@ class FakeApp:
     def __init__(self):
         self.recent = {"status": "ok", "refresh_failed": False, "stale": False, "items": [], "saved_at": int(time.time())}
 
-    def meta(self):
-        return {"demo": False, "counties": [], "local_csv": True}
-
     def get(self, path, q):
         self.asked = q
+        if path == "/api/meta":
+            return {"demo": False, "counties": [], "local_csv": True}
         return dict(self.recent) if path == "/api/recent" else {"status": "ok"}
 
     def post(self, path, q, body):
@@ -72,6 +71,22 @@ class CloudTests(unittest.TestCase):
         self.app.recent["stale"] = True
         code, body, cache = self.call("/api/recent?county=marin")
         self.assertEqual((code, body["stale"], cache), (200, True, "no-store"))
+
+    def test_full_list_has_a_tag_and_its_time_comes_apart(self):
+        self.app.recent["shops"] = []
+        _, shops, cache = self.call("/api/recent?county=king&part=list")
+        self.assertNotIn("saved_at", shops)
+        self.assertRegex(cache, "s-maxage=(3600|359[0-9]), stale-while-revalidate=86400")
+        _, times, _ = self.call("/api/recent?county=king&part=time")
+        self.assertEqual((times["tag"], times["saved_at"]), (shops["tag"], self.app.recent["saved_at"]))
+        conn = http.client.HTTPConnection("127.0.0.1", self.httpd.server_address[1], timeout=5)
+        self.addCleanup(conn.close)
+        for part, tag in (("list", f'W/"{shops["tag"]}"'), ("time", None)):
+            conn.request("GET", f"/api/recent?county=king&part={part}")
+            r = conn.getresponse()
+            r.read()
+            self.assertEqual(r.headers.get("ETag"), tag)
+        self.assertEqual(self.call("/api/recent?county=king&part=x")[0], 400)
 
     def test_outage_is_not_cached(self):
         self.app.recent = {"status": "source_unavailable"}
@@ -126,13 +141,13 @@ class CloudTests(unittest.TestCase):
                 raise OSError
             return {"status": "ok", "refresh_failed": county == "alameda"}
         self.app.store = unittest.mock.Mock(get=get)
-        self.app.store.name, self.app.store.counties = "recent", cloud.server.service.RECENT_COUNTIES
+        self.app.store.name, self.app.store.counties = "recent", cloud.server.regions.RECENT
         self.app.archive = unittest.mock.Mock(get=lambda *a, **k: {"status": "ok", "refresh_failed": False})
-        self.app.archive.name, self.app.archive.counties = "history", cloud.server.service.RECENT_COUNTIES
+        self.app.archive.name, self.app.archive.counties = "history", cloud.server.regions.RECENT
         self.app.names = unittest.mock.Mock(get=self.app.archive.get, counties=["marin"])
         self.app.names.name = "directory"
         code, body, cache = self.call("/api/warm")
-        self.assertEqual((code, body["ok"], sorted(body["failed"]), cache), (200, 9, ["recent_alameda", "recent_marin"], "no-store"))
+        self.assertEqual((code, body["ok"], sorted(body["failed"]), cache), (200, 11, ["recent_alameda", "recent_marin"], "no-store"))
 
     def test_details_are_never_served_after_they_expire(self):
         self.assertEqual(self.call("/api/health?id=scc:PR1&point=1")[2], "public, max-age=0, s-maxage=60")
@@ -174,10 +189,15 @@ class CloudTests(unittest.TestCase):
         self.assertEqual(headers["Content-Security-Policy"], cloud.server.CSP)
 
     def test_the_map_path_is_the_same_everywhere(self):
-        repo, base = Path(__file__).resolve().parents[2], cloud.server.BASE
-        self.assertIn(f"const BASE = '{base}'", (repo / "webapp/vite.config.ts").read_text(encoding="utf-8"))
-        config = json.loads((repo / "vercel.json").read_text(encoding="utf-8"))
-        self.assertIn(f"{base}assets/(.*)", [h["source"] for h in config["headers"]])
+        repo = Path(__file__).resolve().parents[2]
+        page = (repo / "webapp/src/regions/list.ts").read_text(encoding="utf-8")
+        cached = [h["source"] for h in json.loads((repo / "vercel.json").read_text(encoding="utf-8"))["headers"]]
+        for region in cloud.server.regions.REGIONS.values():
+            self.assertIn(f"path: '{region.path}'", page)
+            self.assertIn(f"{region.path}assets/(.*)", cached)
+        # Old links at the root are sent on by the homepage.
+        home = (repo / "forkcheck-home/public/theme.js").read_text(encoding="utf-8")
+        self.assertIn(f"location.replace('{cloud.server.regions.DEFAULT.path}'", home)
 
 
 class FakeCache(dict):
