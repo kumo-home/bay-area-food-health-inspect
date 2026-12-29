@@ -1,0 +1,10 @@
+# Likely bugs only, not style. The MCP projects and mcp-common have their own stricter rules.
+target-version = "py39"
+
+[lint]
+select = ["E9", "F", "B"]
+# B007: an unused loop variable is harmless. B023: flags local helpers that are called inside the same loop.
+ignore = ["B007", "B023"]
+
+[lint.per-file-ignores]
+"skills/restaurant-health-inspection/scripts/bayarea_health/service.py" = ["F401", "F811"] # Re-exports names for its callers.

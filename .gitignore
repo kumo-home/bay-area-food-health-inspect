@@ -35,3 +35,8 @@ _backup/
 docs/private/
 docs/query-*.md
 .impeccable/
+
+# Coverage reports
+.coverage
+.coverage.*
+coverage-python/

@@ -1,0 +1,11 @@
+# Security updates for npm and uv packages are a repository setting (Settings > Advanced Security)
+# and need no entry here. This only keeps the pinned actions current, in one pull request a month.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

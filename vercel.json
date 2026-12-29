@@ -4,6 +4,7 @@
   "installCommand": "cd webapp && npm ci --no-audit --no-fund",
   "buildCommand": "cd webapp && VITE_HOSTED=1 npx vite build && VITE_HOSTED=1 REGION=seattle npx vite build",
   "outputDirectory": "webapp/dist",
+  "ignoreCommand": "git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ':(exclude)docs' ':(exclude)*.md' || exit 1",
   "functions": {
     "api/index.py": {
       "maxDuration": 300,

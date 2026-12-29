@@ -226,6 +226,9 @@ Marin 没有官方分数，这里是和“知道哪些严重时按规则算出�
 python3 webapp/server/server.py --no-open --dev-port 5173   # 终端 1：接口
 cd webapp && npm run dev                                    # 终端 2：http://127.0.0.1:5173/sf-bay-area/，改代码即时刷新
 npm test                                                    # 前端逻辑测试（在 webapp/ 里）
+npm run coverage                                            # 同上，并把每个文件的覆盖率写到 coverage/index.html
+npm run lint                                                # 静态检查，规则在 .oxlintrc.json
+npm run build && npm run smoke                              # 用本机的 Chrome 打开两张地图，点开一家虚构的店，看有没有报错
 python3 -m unittest discover -s webapp/tests                # 服务测试（在仓库根目录），离线，合成数据
 ```
 

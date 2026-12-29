@@ -1,0 +1,18 @@
+[run]
+branch = True
+parallel = True
+# The MCP tests start the real server as a child process.
+patch = subprocess
+relative_files = True
+source =
+    webapp/server
+    skills/restaurant-health-inspection/scripts
+    mcp-common/food_health_mcp
+    bay-area-food-health-inspect-mcp/src
+    seattle-food-health-inspect-mcp/src
+    tools/health-map
+    tools/timeline-restaurants
+omit = */tests/*
+
+[html]
+directory = coverage-python

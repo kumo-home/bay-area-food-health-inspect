@@ -33,5 +33,9 @@ export default defineConfig({
   build: { outDir: `dist${base}`, target: 'es2022', chunkSizeWarningLimit: 1200, assetsInlineLimit: 0 },
   // Develop: run python3 webapp/server/server.py --no-open --dev-port 5173
   server: { host: '127.0.0.1', port: 5173, strictPort: true, proxy: { '/api': 'http://127.0.0.1:8765' } },
-  test: { env: { BASE_URL: base }, include: ['src/**/*.test.ts'], css: true },
+  test: {
+    env: { BASE_URL: base }, include: ['src/**/*.test.ts'], css: true,
+    // npm run coverage. Files no test touches count too; the page as a whole is covered by tests/smoke.mjs.
+    coverage: { include: ['src/**/*.{ts,tsx}'], reporter: ['text-summary', 'json-summary', 'html'] },
+  },
 });

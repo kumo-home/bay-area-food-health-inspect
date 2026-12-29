@@ -8,6 +8,7 @@
 
 [![湾区地图页面状态](https://img.shields.io/website?url=https%3A%2F%2Ffood.cloud-kumo-home.com%2Fsf-bay-area%2F&style=flat-square&label=Bay%20Area%20map&up_color=287456&down_color=9f4435)](https://food.cloud-kumo-home.com/sf-bay-area/)
 [![西雅图地图页面状态](https://img.shields.io/website?url=https%3A%2F%2Ffood.cloud-kumo-home.com%2Fseattle%2F&style=flat-square&label=Seattle%20map&up_color=287456&down_color=9f4435)](https://food.cloud-kumo-home.com/seattle/)
+[![自动检查](https://img.shields.io/github/actions/workflow/status/kumo-home/bay-area-food-health-inspect/ci.yml?branch=main&style=flat-square&label=Checks)](https://github.com/kumo-home/bay-area-food-health-inspect/actions/workflows/ci.yml)
 [![main 最近提交](https://img.shields.io/github/last-commit/kumo-home/bay-area-food-health-inspect/main?style=flat-square&label=Last%20commit&color=427667)](https://github.com/kumo-home/bay-area-food-health-inspect/commits/main/)
 [![仓库许可证](https://img.shields.io/github/license/kumo-home/bay-area-food-health-inspect?style=flat-square&color=427667)](LICENSE)
 

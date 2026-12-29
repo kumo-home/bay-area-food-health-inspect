@@ -1,0 +1,108 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+# A newer push to a branch makes its older run pointless. On main every commit keeps its result,
+# because Vercel waits for the check of the commit it deployed.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Vercel's Deployment Checks find this job by its name. Rename it there too.
+  ci:
+    name: tests-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      COVERAGE: coverage==7.18.1
+      COVERAGE_RCFILE: ${{ github.workspace }}/.coveragerc
+      COVERAGE_FILE: ${{ github.workspace }}/.coverage
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: api/.python-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # Same as the Vercel project.
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install web dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: webapp
+      - name: Type check and build both maps
+        run: npm run build
+        working-directory: webapp
+
+      # Later checks still run after a failure, so one push shows everything that is broken.
+      - name: Static checks
+        if: ${{ !cancelled() }}
+        run: |
+          (cd webapp && npm run lint)
+          uvx ruff@0.17.8 check api benchmark docs scripts skills tools webapp
+      - name: Open the maps in Chrome
+        if: ${{ !cancelled() }}
+        run: npm run smoke
+        working-directory: webapp
+      - name: Web tests
+        if: ${{ !cancelled() }}
+        run: npm run coverage
+        working-directory: webapp
+      - name: Server tests
+        if: ${{ !cancelled() }}
+        run: uvx "$COVERAGE" run -m unittest discover -s webapp/tests
+      - name: Skill tests
+        if: ${{ !cancelled() }}
+        run: uvx "$COVERAGE" run -m unittest discover -s skills/restaurant-health-inspection/tests
+      - name: Tool and benchmark tests
+        if: ${{ !cancelled() }}
+        run: |
+          uvx "$COVERAGE" run -m unittest discover -s tools/health-map/tests
+          uvx "$COVERAGE" run -m unittest discover -s tools/timeline-restaurants/tests
+          python -m unittest discover -s benchmark
+      - name: Bay Area MCP
+        if: ${{ !cancelled() }}
+        run: |
+          uv run --locked --directory bay-area-food-health-inspect-mcp ruff check . ../mcp-common
+          uv run --locked --project bay-area-food-health-inspect-mcp --with "$COVERAGE" coverage run -m pytest -q bay-area-food-health-inspect-mcp
+      - name: Seattle MCP
+        if: ${{ !cancelled() }}
+        run: |
+          uv run --locked --directory seattle-food-health-inspect-mcp ruff check . ../mcp-common
+          uv run --locked --project seattle-food-health-inspect-mcp --with "$COVERAGE" coverage run -m pytest -q seattle-food-health-inspect-mcp
+
+      # Shown on the run's page. Information only: no coverage number fails the check.
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          uvx "$COVERAGE" combine
+          uvx "$COVERAGE" html
+          {
+            echo "## Coverage"
+            jq -r '.total | "Web: **\(.lines.pct)%** of lines, \(.branches.pct)% of branches. The Chrome check is not counted, so components show as 0."' webapp/coverage/coverage-summary.json
+            echo
+            echo "Python: **$(uvx "$COVERAGE" report --format=total)%** of lines and branches."
+            echo
+            echo "<details><summary>Python, file by file</summary>"
+            echo
+            uvx "$COVERAGE" report --format=markdown
+            echo
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage
+          path: |
+            webapp/coverage
+            coverage-python
+          retention-days: 14
