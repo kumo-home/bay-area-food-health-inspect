@@ -17,6 +17,9 @@ jobs:
     name: tests-and-build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # Codecov recognizes this run by it, so no upload token is stored.
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       COVERAGE: coverage==7.18.1
@@ -86,6 +89,7 @@ jobs:
         run: |
           uvx "$COVERAGE" combine
           uvx "$COVERAGE" html
+          uvx "$COVERAGE" lcov
           {
             echo "## Coverage"
             jq -r '.total | "Web: **\(.lines.pct)%** of lines, \(.branches.pct)% of branches. The Chrome check is not counted, so components show as 0."' webapp/coverage/coverage-summary.json
@@ -106,3 +110,25 @@ jobs:
             webapp/coverage
             coverage-python
           retention-days: 14
+
+      # For the README badges. A problem at Codecov must not hold back a deploy.
+      - name: Send web coverage to Codecov
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+          disable_search: true
+          files: webapp/coverage/lcov.info
+          flags: web
+      - name: Send Python coverage to Codecov
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+          disable_search: true
+          files: coverage-python/lcov.info
+          flags: python

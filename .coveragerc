@@ -16,3 +16,6 @@ omit = */tests/*
 
 [html]
 directory = coverage-python
+
+[lcov]
+output = coverage-python/lcov.info

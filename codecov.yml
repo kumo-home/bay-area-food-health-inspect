@@ -1,0 +1,7 @@
+# Codecov only feeds the README badges and its own pages.
+# It adds no pass/fail marks to commits and no comments to pull requests.
+coverage:
+  status:
+    project: off
+    patch: off
+comment: false

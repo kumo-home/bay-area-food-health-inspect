@@ -36,6 +36,10 @@ export default defineConfig({
   test: {
     env: { BASE_URL: base }, include: ['src/**/*.test.ts'], css: true,
     // npm run coverage. Files no test touches count too; the page as a whole is covered by tests/smoke.mjs.
-    coverage: { include: ['src/**/*.{ts,tsx}'], reporter: ['text-summary', 'json-summary', 'html'] },
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      // Codecov reads the lcov file and needs paths from the repository root.
+      reporter: ['text-summary', 'json-summary', 'html', ['lcovonly', { projectRoot: '..' }]],
+    },
   },
 });
