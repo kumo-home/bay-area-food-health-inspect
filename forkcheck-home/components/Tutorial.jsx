@@ -407,7 +407,7 @@ export default function Stepper({
               type="button"
               className="stepper__segment"
               data-status={status}
-              aria-label={typeof title === 'string' ? `第 ${number} 步，${title}` : `Step ${number}`}
+              aria-label={typeof title !== 'string' ? `Step ${number}` : document.documentElement.lang === 'en' ? `Step ${number}, ${title}` : `第 ${number} 步，${title}`}
               aria-current={number === current ? 'step' : undefined}
               disabled={number !== current && !reachable(number)}
               onClick={() => go(number)}

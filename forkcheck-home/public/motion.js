@@ -9,27 +9,29 @@ const glide = 'cubic-bezier(.22,1,.36,1)';
 /** Play the greeting once. A tap, keyboard activation or mouse re-entry can replay it. */
 function setupGreeting(headline) {
   const seal = headline.querySelector('.seal');
+  const thought = seal.querySelector('.thought');
   // Keep the individually animated characters together in the accessible name.
   const title = headline.querySelector('h1');
-  title.setAttribute('aria-label', title.textContent.trim());
-  const play = (mode = 'replay') => {
-    // A first tap during the intro adds the thought bubble without restarting the nod.
-    if (still.matches || headline.dataset.asking === 'replay' || headline.dataset.asking === mode) return;
-    headline.dataset.asking = mode;
-    const parts = headline.getAnimations({subtree:true});
-    // A motion preference change can cancel the sequence halfway through.
-    Promise.allSettled(parts.map(part => part.finished)).then(() => {
-      if (headline.dataset.asking === mode) delete headline.dataset.asking;
-    });
+  title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
+  const play = () => {
+    if (still.matches || headline.hasAttribute('data-asking')) return;
+    headline.setAttribute('data-asking', '');
   };
-  seal.disabled = still.matches;
-  still.addEventListener('change', () => { seal.disabled = still.matches; });
-  seal.addEventListener('click', () => play());
+  thought.addEventListener('animationend', event => {
+    if (event.target === thought) headline.removeAttribute('data-asking');
+  });
+  const syncMotionPreference = () => {
+    seal.disabled = still.matches;
+    if (still.matches) headline.removeAttribute('data-asking');
+  };
+  syncMotionPreference();
+  still.addEventListener('change', syncMotionPreference);
+  seal.addEventListener('click', play);
   headline.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') play(); });
   // Opened in a background tab, the greeting waits until someone is looking.
   const greet = () => {
     if (document.hidden) document.addEventListener('visibilitychange', greet, {once:true});
-    else play('intro');
+    else play();
   };
   document.fonts.ready.then(greet);
 }

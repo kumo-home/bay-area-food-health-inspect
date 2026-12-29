@@ -21,7 +21,8 @@ const records = [
         ],
         "follow": false,
         "count": 5,
-        "note": "备餐区唯一的洗手池没有自来水，也缺洗手液和纸巾。检查员还看到员工只用水冲洗餐具。",
+        "note": tr("备餐区唯一的洗手池没有自来水，也缺洗手液和纸巾。检查员还看到员工只用水冲洗餐具。",
+          "The only hand sink in the prep area had no running water, soap or paper towels. The inspector also saw a cook rinsing dishes with just water."),
         "quotes": [
           [
             "K06",
@@ -80,7 +81,8 @@ const records = [
         ],
         "follow": false,
         "count": 5,
-        "note": "洗碗机下的消毒桶上发现一只活蟑螂。报告还记录了热食保温问题。",
+        "note": tr("洗碗机下的消毒桶上发现一只活蟑螂。报告还记录了热食保温问题。",
+          "One live cockroach turned up on a sanitizer bucket under the dish machine. The report also notes a hot holding problem."),
         "quotes": [
           [
             "K07",
@@ -131,7 +133,8 @@ const records = [
         ],
         "follow": false,
         "count": 6,
-        "note": "员工碰过生牛肉，接着碰了舀溏心蛋的勺柄。保温器里的蛋测到 109–111°F，低于报告要求的 135°F。检查员当场要求换手套、洗手，店里给食物加了计时器。",
+        "note": tr("员工碰过生牛肉，接着碰了舀溏心蛋的勺柄。保温器里的蛋测到 109–111°F，低于报告要求的 135°F。检查员当场要求换手套、洗手，店里给食物加了计时器。",
+          "An employee touched raw beef, then the handle of the spoon for soft boiled eggs. Eggs in the warmer measured 109–111°F, below the 135°F the report asks for. The inspector had them change gloves and wash hands on the spot, and the shop put timers on the food."),
         "quotes": [
           [
             "K05",
@@ -163,7 +166,8 @@ const records = [
         ],
         "follow": false,
         "count": 6,
-        "note": "三槽水池的水温最高只有 60°F，报告列为热水供应问题。",
+        "note": tr("三槽水池的水温最高只有 60°F，报告列为热水供应问题。",
+          "Water at the three-compartment sink got no warmer than 60°F. The report lists it as a hot water problem."),
         "quotes": [
           [
             "K21",
@@ -198,7 +202,8 @@ const records = [
         "types": [],
         "follow": false,
         "count": 5,
-        "note": "冷柜里的牛奶测到 50°F。储物区和拖把池一带发现飞虫和干鼠粪。检查结果是绿牌，这些问题仍然记在报告里。",
+        "note": tr("冷柜里的牛奶测到 50°F。储物区和拖把池一带发现飞虫和干鼠粪。检查结果是绿牌，这些问题仍然记在报告里。",
+          "Milk in a cooler measured 50°F. The inspector found flying insects and dry rodent droppings around the storage area and mop sink. It still got a green placard, and the problems are still in the report."),
         "quotes": [
           [
             "K06",
@@ -256,7 +261,8 @@ const records = [
         ],
         "follow": true,
         "count": 1,
-        "note": "检查员在炒锅炉下和洗碗区发现活蟑螂。这是一次复查，当天仍是红牌。",
+        "note": tr("检查员在炒锅炉下和洗碗区发现活蟑螂。这是一次复查，当天仍是红牌。",
+          "The inspector found live cockroaches under a wok stove and in the dishwashing area. This was a follow-up, and it was still red that day."),
         "quotes": [
           [
             "K23",
@@ -309,7 +315,8 @@ const records = [
         ],
         "follow": true,
         "count": 4,
-        "note": "操作台上的生虾和培根卷豆腐测到 65°F，店里也拿不出这批生蚝的来源标签。",
+        "note": tr("操作台上的生虾和培根卷豆腐测到 65°F，店里也拿不出这批生蚝的来源标签。",
+          "Raw shrimp and bacon-wrapped tofu on a prep table measured 65°F, and the shop couldn’t show source tags for its oysters."),
         "quotes": [
           [
             "K07",
@@ -333,7 +340,8 @@ const records = [
         ],
         "follow": false,
         "count": 11,
-        "note": "炒菜区的洗手池缺洗手液。烤架上装熟辣椒的容器测到 107°F，报告还记录了冷却和餐具消毒问题。",
+        "note": tr("炒菜区的洗手池缺洗手液。烤架上装熟辣椒的容器测到 107°F，报告还记录了冷却和餐具消毒问题。",
+          "The hand sink at the cook line had no soap or paper towels. A container of cooked peppers on the grill measured 107°F. The report also notes problems with food cooling and dish sanitizing."),
         "quotes": [
           [
             "K05",
@@ -382,7 +390,8 @@ const records = [
         ],
         "follow": false,
         "count": 4,
-        "note": "员工用沾着消毒液的湿布擦过刀，接着就切食物，没有按要求完成清洗、冲洗、消毒和风干。",
+        "note": tr("员工用沾着消毒液的湿布擦过刀，接着就切食物，没有按要求完成清洗、冲洗、消毒和风干。",
+          "An employee wiped a knife with a damp cloth soaked in sanitizer and went straight on to cutting food, without washing, rinsing, sanitizing and air drying it as required."),
         "quotes": [
           [
             "K14",
@@ -442,7 +451,8 @@ const records = [
         ],
         "follow": false,
         "count": 1,
-        "note": "冷柜下发现活蟑螂，后仓的茶包内、货架下方和厨房还发现了鼠粪。",
+        "note": tr("冷柜下发现活蟑螂，后仓的茶包内、货架下方和厨房还发现了鼠粪。",
+          "Live cockroaches were found under a cooler. There were rodent droppings inside tea bags and under shelves in the back storage room, and around the kitchen."),
         "quotes": [
           [
             "K23",
@@ -481,7 +491,8 @@ const records = [
         ],
         "follow": false,
         "count": 8,
-        "note": "制冰机挡板上有黑褐色霉状物，冰块接触到了挡板。检查员还记录了冷藏温度问题。",
+        "note": tr("制冰机挡板上有黑褐色霉状物，冰块接触到了挡板。检查员还记录了冷藏温度问题。",
+          "There was a black and brown mold-like substance on the ice machine’s baffle, and the ice was touching it. The inspector also noted refrigeration temperatures."),
         "quotes": [
           [
             "K07",
@@ -549,7 +560,8 @@ const records = [
         ],
         "follow": false,
         "count": 12,
-        "note": "检查员发现一只活的德国小蠊，吧台酒瓶里也有果蝇。洗手池缺纸巾。",
+        "note": tr("检查员发现一只活的德国小蠊，吧台酒瓶里也有果蝇。洗手池缺纸巾。",
+          "The inspector found live German cockroaches, and fruit flies in a liquor bottle at the bar. A hand sink had no paper towels."),
         "quotes": [
           [
             "K06",
@@ -592,7 +604,8 @@ const records = [
         "types": [],
         "follow": true,
         "count": 0,
-        "note": "复查通过，这次没有列出违规，也没有重新打分。"
+        "note": tr("复查通过，这次没有列出违规，也没有重新打分。",
+          "Passed the follow-up. No violations listed and no new score.")
       },
       {
         "ref": "DAVBI6TV9",
@@ -605,7 +618,8 @@ const records = [
         ],
         "follow": false,
         "count": 10,
-        "note": "燕麦奶测到 61°F，牛奶 52°F，冰浴里的冰已经融化。糯米超过标注的使用时间，洗餐具时还跳过了消毒。",
+        "note": tr("燕麦奶测到 61°F，牛奶 52°F，冰浴里的冰已经融化。糯米超过标注的使用时间，洗餐具时还跳过了消毒。",
+          "Oat milk measured 61°F and milk 52°F, and the ice baths had completely melted. Sticky rice was used past its time limit, and an employee skipped the sanitizing step when washing dishes."),
         "quotes": [
           [
             "K07",
@@ -679,7 +693,8 @@ const records = [
         ],
         "follow": false,
         "count": 7,
-        "note": "室温存放的熟珍珠没有标记时间。检查员还看到员工洗餐具时跳过了消毒步骤。",
+        "note": tr("室温存放的熟珍珠没有标记时间。检查员还看到员工洗餐具时跳过了消毒步骤。",
+          "Cooked boba kept at room temperature had no time marking. The inspector also saw an employee skip the sanitizing step when washing dishes."),
         "quotes": [
           [
             "K07",
@@ -753,11 +768,12 @@ const records = [
 
 // One King County sample, kept separate from the Santa Clara search index.
 const village = {
-  id: 'PFE-PR-3142760', king: true, name: '鼎泰丰', branch: 'U Village',
+  id: 'PFE-PR-3142760', king: true, name: tr('鼎泰丰', 'Din Tai Fung'), branch: 'U Village',
   address: '2621 NE 46th St, Seattle', lat: 47.66164, lon: -122.29922,
   grade: 'Good', source: 'https://data.kingcounty.gov/Health-Wellness/Food-Establishment-Inspection-Data/r878-4sxa/explore/query/SELECT%20%60inspection_date%60%2C%60inspection_result%60%2C%60inspection_score%60%2C%60violation_type%60%2C%60violation_description%60%2C%60violation_points%60%2C%60inspection_type%60%2C%60name%60%20WHERE%20%60business_id%60%20%3D%20%22PFE-PR-3142760%22%20ORDER%20BY%20%60inspection_date%60%20DESC/page/filter',
   visits: ['2026-09-14','2026-04-03','2025-10-02'].map(date => ({
     date, kind: 'green', points: 0, types: [],
-    note: '检查合格，县里记录的扣分为 0。地图显示的 100 分是用 100 减去扣分换算的。'
+    note: tr('检查合格，县里记录的扣分为 0。地图显示的 100 分是用 100 减去扣分换算的。',
+      'It passed, with 0 penalty points on the county’s record. The 100 on the map is 100 minus those points.')
   }))
 };

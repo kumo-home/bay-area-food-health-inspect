@@ -1,6 +1,10 @@
 # 饭前查 · Bay Area ForkCheck
 
-第六版独立交互首页。点击 `public/index.html` 可以离线预览，在电脑上打开 `mobile.html` 可以切换手机尺寸与横竖屏。跳转正式地图、代码仓库和公开报告需要联网。
+这里是饭前查的产品首页，包含地图、Skill 和 MCP 的交互示例。示例使用固定的公开检查快照，查最新记录请打开正式地图。
+
+本机可直接打开 `public/index.html`。用本目录下的 `mobile.html` 切换预览尺寸与横竖屏。查看正式地图、仓库和公开报告需要联网。
+
+[打开饭前查](https://food.cloud-kumo-home.com/) · [返回项目首页](../README.md)
 
 ## 在同一 Wi-Fi 下预览
 
@@ -13,7 +17,7 @@ wifi_ip=$(ipconfig getifaddr en0) &&
 
 用同一 Wi-Fi 下的手机打开终端显示的地址。地址末尾加 `#phone` 直达手机教程，加 `?area=seattle#phone` 查看西雅图示例。预览期间保持电脑唤醒，完成后按 Ctrl+C 停止。请只在可信的局域网使用，只提供 `public/` 目录。
 
-改了 `style.css`、`motion.js` 或 `home.js` 后，把 `index.html` 里这三个文件的 `?v=` 数字一起加 1。`http.server` 不告诉浏览器缓存多久，浏览器可能把旧脚本和新页面混着用，表现为图变了、动效没反应。线上每次都会重新核对，没有这个问题。
+改了 `style.css` 或任何一个脚本后，把 `index.html` 里所有的 `?v=` 数字一起加 1。`http.server` 不告诉浏览器缓存多久，浏览器可能把旧脚本和新页面混着用，表现为图变了、动效没反应。线上每次都会重新核对，没有这个问题。
 
 本地 HTTP 预览用于验证布局和交互。测试真实的主屏幕快捷方式时，在教程里打开正式地图，再从浏览器的分享菜单添加。教程里的模拟手机不会操作你的设备。
 
@@ -24,6 +28,17 @@ wifi_ip=$(ipconfig getifaddr en0) &&
 首页默认西雅图地图同时上线。如果首页要先上线，把 `public/home.js` 里的 `seattleReady` 改成 `false`，页面会改回「尚未上线」的说明。
 
 只有修改 React 组件时才需要从本目录进入 `components/` 运行 `npm ci` 和 `npm run build`，重新生成 `public/assets/progress.js`。
+
+## 中英文
+
+`public/lang.js` 在首屏前决定语言，规则和保存位置都和地图相同（`webapp/src/lib/lang.ts`）：浏览器语言里有中文就显示中文，否则显示英文。手动选过的语言存在 localStorage 的 `lang`，首页和两张地图共用。切换按钮在电脑的右上角、手机的菜单里，页脚也有一个。切换后页面重新载入，停在原来的位置。
+
+改文案时两种语言一起改：
+
+- `index.html`：正文写成相邻的 `class="zh"` 和 `class="en"`，属性写成 `aria-label="中文" data-en-aria-label="English"`。没有脚本时显示中文。
+- `home.js` 和 `records.js`：写成 `tr('中文', 'English')`。英文里要标重点的短语加到 `home.js` 的 `phrases`。
+
+标题的梗没有直译。中文是「是啊，吃什么？」，英文是 “Dunno, where do you wanna eat?”。检查员的原文一直保留英文，中文界面不翻译地址和店名。
 
 ## 可以试的操作
 
@@ -70,8 +85,8 @@ wifi_ip=$(ipconfig getifaddr en0) &&
 
 assets 下的 bay-waterfront.svg、sound-waterfront.svg 是两张城市风景，tea-milpitas.svg、tea-castro.svg 和 tea-stanford.svg 为评分面街景，tea-clock.svg、tea-probe.svg 和 tea-report.svg 为事件面插图。橘色帽子上的徽章呼应短片里的小笼包。街景采用地标组合，表现的是周边特色。检查漫画仅作示意，具体发现和复查结论以文字及报告为准。
 
-首屏的「是啊，」用站酷快乐体（SIL OFL，许可见 assets/kuaile-LICENSE.txt），「吃什么？」沿用页面标题字体。小海豹是 `index.html` 里的分层 SVG。首次打开时它会跟着文字抬头。鼠标移入标题、轻点小海豹或用键盘激活它，可以重播并看到小笼包彩蛋。开启减少动态效果后，标题和海豹保持静止。
+首屏的「是啊，」用站酷快乐体（SIL OFL，许可见 assets/kuaile-LICENSE.txt），「吃什么？」沿用页面标题字体。`index.html` 中的小海豹会抬头，依次想到小笼包、奶茶和拉面，呼应下方的鼎泰丰、UME Tea 和 Marufuku 示例。首次打开时播放，移入标题、轻点海豹或用键盘激活可重播。开启减少动态效果后，标题和海豹保持静止。
 
-`assets/kuaile.woff2` 只含「是啊，吃什么？」这几个字。如果手写部分需要新字，请用 [ZCOOL KuaiLe](https://github.com/google/fonts/tree/main/ofl/zcoolkuaile) 原字体重新裁剪。示例命令为 `pyftsubset ZCOOLKuaiLe-Regular.ttf --text='是啊，' --flavor=woff2 --layout-features='*' --output-file=public/assets/kuaile.woff2`。
+`assets/kuaile.woff2` 只含「是啊，」和英文标题的 “Dunno,”。如果手写部分需要新字，请用 [ZCOOL KuaiLe](https://github.com/google/fonts/tree/main/ofl/zcoolkuaile) 原字体重新裁剪。示例命令为 `pyftsubset ZCOOLKuaiLe-Regular.ttf --text='是啊，Duno,' --flavor=woff2 --layout-features='*' --output-file=public/assets/kuaile.woff2`。
 
-保留原项目的绿色餐叉放大镜、事件符号和主题色。Instrument Sans 和 Tabler 图标的许可见 assets。index.html 定义页面顺序，style.css 负责主题与布局，theme.js 在首屏前确定主题，records.js 为公开样本，motion.js 是共用动效，home.js 管理演示状态，mobile.html 仅作设计预览。
+保留原项目的绿色餐叉放大镜、事件符号和主题色。Instrument Sans 和 Tabler 图标的许可见 assets。index.html 定义页面顺序，style.css 负责主题与布局，lang.js 在首屏前确定语言，theme.js 在首屏前确定主题，records.js 为公开样本，motion.js 是共用动效，home.js 管理演示状态，mobile.html 仅作设计预览。

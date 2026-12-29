@@ -49,7 +49,7 @@ function setThemeMenu(open) {
 function paintTheme() {
   const next=document.documentElement.dataset.theme==='light'?'dark':'light';
   $('#themeToggle').innerHTML=icon(next);
-  $('#themeToggle').setAttribute('aria-label',next==='light'?'切换到日间主题':'切换到夜间主题');
+  $('#themeToggle').setAttribute('aria-label',next==='light'?tr('切换到日间主题','Switch to the light theme'):tr('切换到夜间主题','Switch to the dark theme'));
   choose($('#appearance'),$('[data-theme-name="'+appearance+'"]'));
 }
 window.addEventListener('appearancechange',paintTheme);
@@ -62,7 +62,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && !$('#appearance').hidden){ setThemeMenu(false); $('#themeMenu').focus(); }
 });
 // Only annotated phrases from the local snapshot are highlighted. Never rewrite links or attributes.
-const phrases=/糯米过了标注时间还在用|糯米超过标注的使用时间|糯米超时还在用|3 点 39 分还在用|洗餐具也跳过了消毒|跳过了消毒(?:步骤)?|漏了消毒|餐具没消毒|洗碗消毒|洗手池没有自来水|缺洗手液(?:和纸巾)?|缺纸巾|只用水冲洗餐具|碰完生牛肉又碰了舀溏心蛋的勺柄|碰过生牛肉|蛋也不够热|食物温度(?:问题)?|热水供应问题|供水或热水|黑褐色霉状物|热食保温问题|食品冷却|食物不安全|清洁消毒|洗手卫生|餐具消毒|没有标记时间|冷藏温度问题|保温温度偏低|温控(?:问题)?|生蚝的来源标签|没有按要求完成清洗、冲洗、消毒和风干|冰(?:浴里的冰)?已经(?:融)?化了|活的德国小蠊|活?蟑螂|干?鼠粪|飞虫|果蝇|老鼠或鼠粪|(?:牛奶测到 |燕麦奶测到 |水温最高只有 )?(?:109–111|50|52|60|61|65|107)°?F|扣了 25 分|live (?:cockroaches|cockroach|roaches)|rodent droppings|completely melted ice baths|lacked soap and paper towels|no time marking|raw beef|raw shrimp|mold.like|not sanitiz\w*/gi;
+const phrases=lang==='en'?/skipp(?:ed|ing) the sanitiz\w+ step|past its time limit|still in use at 3:39 PM|weren’t sanitized|didn’t sanitize them|dish sanitizing|had no running water|(?:no|missing) (?:soap|paper towels)(?: (?:and|or) paper towels)?|rins\w+ dishes with (?:just|only) water|touched raw beef|too cool for hot holding|temperature problems?|hot water problem|black and brown mold-like substance|hot holding problem|food cooling|had no time marking|refrigeration temperatures?|source tags|without washing, rinsing, sanitizing and air drying it|ice baths? had (?:completely )?melted|live German cockroach(?:es)?|live cockroach(?:es)?|live roaches|(?:dry )?rodent droppings|flying insects|fruit flies|(?:only )?(?:109–111|107|65|61|60|52|50)°?F|25 points off|completely melted ice baths|lacked soap and paper towels|no time marking|raw beef|raw shrimp|mold.like|not sanitiz\w*/gi
+  :/糯米过了标注时间还在用|糯米超过标注的使用时间|糯米超时还在用|3 点 39 分还在用|洗餐具也跳过了消毒|跳过了消毒(?:步骤)?|漏了消毒|餐具没消毒|洗碗消毒|洗手池没有自来水|缺洗手液(?:和纸巾)?|缺纸巾|只用水冲洗餐具|碰完生牛肉又碰了舀溏心蛋的勺柄|碰过生牛肉|蛋也不够热|食物温度(?:问题)?|热水供应问题|供水或热水|黑褐色霉状物|热食保温问题|食品冷却|食物不安全|清洁消毒|洗手卫生|餐具消毒|没有标记时间|冷藏温度问题|保温温度偏低|温控(?:问题)?|生蚝的来源标签|没有按要求完成清洗、冲洗、消毒和风干|冰(?:浴里的冰)?已经(?:融)?化了|活的德国小蠊|活?蟑螂|干?鼠粪|飞虫|果蝇|老鼠或鼠粪|(?:牛奶测到 |燕麦奶测到 |水温最高只有 )?(?:109–111|50|52|60|61|65|107)°?F|扣了 25 分|live (?:cockroaches|cockroach|roaches)|rodent droppings|completely melted ice baths|lacked soap and paper towels|no time marking|raw beef|raw shrimp|mold.like|not sanitiz\w*/gi;
 function emphasize(root){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   const nodes=[];
@@ -91,9 +92,9 @@ window.addEventListener('appearancechange',illustrationTheme);
 function reportOnly(p){
   const report=$('#summaryDialog');
   $('#receiptBody').innerHTML='<h3>'+esc(label(p))+'</h3><small>'+esc(p.address)+'</small>'+
-    p.visits.map(v=>'<section class="visit"><div class="visitLine"><b>'+date(v)+(v.follow?' 复查':' 例行检查')+'</b>'+badge(v)+'</div><p>'+esc(excerpt(v))+'</p>'+
-    (v.quotes?.length?'<details><summary>检查原文节选 '+icon('chev')+'</summary>'+v.quotes.map(([code,text])=>'<p lang="en">'+esc(String(code))+' · '+esc(text)+'</p>').join('')+'</details>':'')+
-    link(pdf(v.ref),'官方报告')+'</section>').join('');
+    p.visits.map(v=>'<section class="visit"><div class="visitLine"><b>'+date(v)+visitName(v)+'</b>'+badge(v)+'</div><p>'+esc(excerpt(v))+'</p>'+
+    (v.quotes?.length?'<details><summary>'+tr('检查原文节选','From the inspector’s report')+' '+icon('chev')+'</summary>'+v.quotes.map(([code,text])=>'<p lang="en">'+esc(String(code))+' · '+esc(text)+'</p>').join('')+'</details>':'')+
+    link(pdf(v.ref),tr('官方报告','Official report'))+'</section>').join('');
   emphasize($('#receiptBody'));report.showModal();report.scrollTop=0;
   if(!reduced.matches)report.animate([{transform:'translateY(10px)',opacity:0},{transform:'none',opacity:1}],{duration:280,easing:'ease-out'});
 }
@@ -104,19 +105,27 @@ const GM=get('PR0415489'), MV=get('PR0307317'), ST=get('PR0451496'), DT=get('PR0
 const first=p=>p.visits[0];
 const trouble=p=>p.visits.find(v=>v.kind!=='green');
 const passed=p=>!!trouble(p)&&first(p).kind==='green';
-const labels={red:'红牌',yellow:'黄牌',green:'绿牌'};
-const meaning={red:'关停',yellow:'有条件通过',green:'通过'};
-const issues={roach:'蟑螂',rodent:'老鼠或鼠粪',water:'供水或热水',food:'食物不安全',temp:'食物温度',sanitize:'清洁消毒',hands:'洗手卫生'};
-const label=p=>(p===DT?'鼎泰丰':p.name)+(p.branch?' · '+p.branch:'');
+const labels={red:tr('红牌','Red'),yellow:tr('黄牌','Yellow'),green:tr('绿牌','Green')};
+const meaning={red:tr('关停','closed'),yellow:tr('有条件通过','conditional pass'),green:tr('通过','pass')};
+const issues={roach:tr('蟑螂','Cockroaches'),rodent:tr('老鼠或鼠粪','Rodents or droppings'),water:tr('供水或热水','Water supply'),food:tr('食物不安全','Unsafe food'),temp:tr('食物温度','Food temperature'),sanitize:tr('清洁消毒','Sanitizing'),hands:tr('洗手卫生','Hand hygiene')};
+// The back of a card is one or two lines high, so English uses shorter names there.
+const cardNames=lang==='en'?{rodent:'Rodents',water:'Water',temp:'Temperature',hands:'Handwashing'}:{};
+const label=p=>(p===DT?tr('鼎泰丰',p.name):p.name)+(p.branch?' · '+p.branch:'');
 const shortDate=v=>v.date.slice(5).replace('-','/');
-const date=v=>v.date.replaceAll('-','.');
-const excerpt=v=>v.note||(v.count? '报告列出 '+v.count+' 项违规，详见县政府原始记录。':'这次检查没有列出违规。');
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const date=v=>{const [y,m,d]=v.date.split('-');return tr([y,m,d].join('.'),months[m-1]+' '+Number(d)+', '+y)};
+const plural=(n,one)=>n+' '+one+(n===1?'':'s');
+const comma=tr('，',', ');
+const gap=tr('　',' · ');
+const scoreText=v=>v.score!=null?tr(' '+v.score+' 分',' '+v.score):'';
+const visitName=v=>v.follow?tr(' 复查',' follow-up'):tr(' 例行检查',' routine visit');
+const excerpt=v=>v.note||(v.count? tr('报告列出 '+v.count+' 项违规，详见县政府原始记录。','The report lists '+plural(v.count,'violation')+'. See the county’s own record for details.'):tr('这次检查没有列出违规。','No violations listed at this visit.'));
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const badge=v=>'<span class="tag '+v.kind+'">'+labels[v.kind]+(v.score!=null?' '+v.score+' 分':'')+'</span>';
+const badge=v=>'<span class="tag '+v.kind+'">'+labels[v.kind]+scoreText(v)+'</span>';
 const shopButton=(p,text)=>'<button class="recordLink" data-open="'+p.id+'">'+text+icon('right')+'</button>';
 const week=records.filter(p=>p.visits.some(v=>v.kind!=='green'&&v.date>='2026-12-20')).sort((p,q)=>trouble(q).date.localeCompare(trouble(p).date)||trouble(p).kind.localeCompare(trouble(q).kind));
 const weekEvents=p=>p.visits.filter(v=>v.date>='2026-12-20'&&v.kind!=='green');
-const issueList=types=>types.map(t=>'<mark class="issue">'+issues[t]+'</mark>').join('、');
+const issueList=types=>types.map(t=>'<mark class="issue">'+issues[t]+'</mark>').join(tr('、',', '));
 const cats=p=>[...new Set(weekEvents(p).flatMap(v=>v.types))];
 // Keep the 90-day window anchored to the last day of this offline snapshot.
 const snapshot='2026-12-26';
@@ -169,7 +178,7 @@ class DemoMap {
     this.center=opts.center || [.49,.523];
     this.mode='score';
     this.el.innerHTML='<div class="plane" aria-hidden="true"></div><div class="names" aria-hidden="true"></div><div class="pins"></div><div class="bubble"></div>' +
-      (opts.simple?'':'<div class="zoom"><button title="放大" aria-label="放大">'+icon('add')+'</button><button title="缩小" aria-label="缩小">'+icon('shrink')+'</button><button title="恢复范围" aria-label="恢复范围">'+icon('fit')+'</button></div>')+credit;
+      (opts.simple?'':'<div class="zoom"><button title="'+tr('放大','Zoom in')+'" aria-label="'+tr('放大','Zoom in')+'">'+icon('add')+'</button><button title="'+tr('缩小','Zoom out')+'" aria-label="'+tr('缩小','Zoom out')+'">'+icon('shrink')+'</button><button title="'+tr('恢复范围','Reset the view')+'" aria-label="'+tr('恢复范围','Reset the view')+'">'+icon('fit')+'</button></div>')+credit;
     this.plane=$('.plane',this.el);
     this.bubble=$('.bubble',this.el);
     this.pins=$('.pins',this.el);
@@ -237,8 +246,8 @@ class DemoMap {
       }
       const visit=this.opts.recent?matchingEvent(p):this.opts.visit||trouble(p);
       const status=visit&&eventStatus(p,visit);
-      const description=mode==='event'&&visit?visit.types.map(t=>issues[t]).join('、')+(status==='live'?'，未见后续通过记录':status==='past'?'，后续已通过':''):mode==='event'?'没有黄牌或红牌事件':labels[first(p).kind];
-      b.setAttribute('aria-label',label(p)+'，'+(p.king&&mode!=='event'?'门口评级良好，最近检查扣 0 分':description));
+      const description=mode==='event'&&visit?visit.types.map(t=>issues[t]).join(tr('、',', '))+(status==='live'?tr('，未见后续通过记录',', no passed follow-up found'):status==='past'?tr('，后续已通过',', passed since'):''):mode==='event'?tr('没有黄牌或红牌事件','No yellow or red placards'):labels[first(p).kind];
+      b.setAttribute('aria-label',label(p)+comma+(p.king&&mode!=='event'?tr('门口评级良好，最近检查扣 0 分','rated Good at the door, 0 points off at the latest visit'):description));
       b.setAttribute('aria-pressed',String(selected===p));
       const face=pin(p,mode,this.opts.recent,visit);
       b.onclick=()=>this.opts.select(p);
@@ -257,9 +266,9 @@ class DemoMap {
     if(!this.bubble.hidden){
       const p=selected,event=this.opts.recent?matchingEvent(p):mode==='event'&&trouble(p),v=event||first(p);
       this.bubble.dataset.shop=p.id;
-      const info = event? (issueList(v.types) + (passed(p)?' · '+shortDate(first(p))+' 已通过':'')) : mode==='event'? '没有黄牌或红牌' :
-        (labels[v.kind]+' · '+(v.follow?'复查':'')+meaning[v.kind]+(v.score!=null?' '+v.score+' 分':''));
-      this.bubble.innerHTML='<button class="popClose" aria-label="关闭门店提示">'+icon('x')+'</button><button class="popBody"><b>'+label(p)+'</b><small>'+p.address+'</small><span>'+date(v)+'　'+info+'</span><strong>检查详情'+icon('right')+'</strong></button>';
+      const info = event? (issueList(v.types) + (passed(p)?' · '+tr(shortDate(first(p))+' 已通过','passed '+shortDate(first(p))):'')) : mode==='event'? tr('没有黄牌或红牌','No yellow or red placards') :
+        tr(labels[v.kind]+' · '+(v.follow?'复查':'')+meaning[v.kind]+scoreText(v),labels[v.kind]+', '+(v.follow?meaning[v.kind]+' at the follow-up':v.score!=null?'score '+v.score:meaning[v.kind]));
+      this.bubble.innerHTML='<button class="popClose" aria-label="'+tr('关闭门店提示','Close')+'">'+icon('x')+'</button><button class="popBody"><b>'+label(p)+'</b><small>'+p.address+'</small><span>'+date(v)+gap+info+'</span><strong>'+tr('检查详情','Inspection details')+icon('right')+'</strong></button>';
       $('.popClose',this.bubble).onclick=()=>this.opts.select(null);
       $('.popBody',this.bubble).onclick=()=>openRecord(p,event||undefined);
     }
@@ -347,34 +356,36 @@ function spread(points,w,h){
 }
 
 
+const pointsOff=n=>tr('扣 '+n+' 分',plural(n,'point')+' off');
 function villageFace(p) {
   const rating='<svg viewBox="0 0 96 96" width="42" height="42" aria-hidden="true" stroke="#14191e" stroke-width="4.8" stroke-linecap="round"><circle cx="48" cy="48" r="43" fill="white"/><path d="M31 40q5.5-6 11 0M54 40q5.5-6 11 0M29 54c5 12 33 12 38 0" fill="none"/></svg>';
-  return '<span class="front rated">'+rating+'<span><small>门口评级</small><b>良好 · '+p.grade+'</b></span><span class="deduction"><small>'+shortDate(first(p))+' 合格</small><b>扣 '+first(p).points+' 分</b></span><span class="hint">'+icon('flip')+'</span></span>';
+  return '<span class="front rated">'+rating+'<span><small>'+tr('门口评级','Door rating')+'</small><b>'+tr('良好 · ','')+p.grade+'</b></span><span class="deduction"><small>'+tr(shortDate(first(p))+' 合格','Passed '+shortDate(first(p)))+'</small><b>'+pointsOff(first(p).points)+'</b></span><span class="hint">'+icon('flip')+'</span></span>';
 }
+const turnOver=back=>back?tr('翻面查看评分','Turn over for the score'):tr('翻面查看事件','Turn over for events');
 // Each demo uses the same pin, sheet, inspection history and flip behavior.
 function detail(host,p,mode,change,compact=false,event=trouble(p),rise=false){
   const latest=first(p);
   const back=mode==='event';
-  const issue=event?event.types.slice(0,3).map(t=>'<span>'+icon(t)+issues[t]+'</span>').join(''):p.king?'三次检查均合格，未扣分':'没有黄牌或红牌事件';
-  const explanation=event ? shortDate(event)+' 查出'+(passed(p)?' · '+shortDate(latest)+' 复查通过':''):'本页收录的检查';
-  const face=p.king?villageFace(p):'<span class="front '+latest.kind+'"><span><small>'+date(latest)+(latest.follow?' 复查':' 检查')+'</small><b>'+labels[latest.kind]+'，'+meaning[latest.kind]+(latest.score!=null?'　'+latest.score+' 分':'')+'</b></span><span class="hint">看事件'+icon('flip')+'</span></span>';
-  const reverse='<span class="reverse"><span><small>'+explanation+'</small><b>'+issue+'</b></span><span class="hint">看评分'+icon('flip')+'</span></span>';
-  const visitLabel=v=>p.king?'扣 '+v.points+' 分':labels[v.kind]+(v.score!=null?' '+v.score+' 分':'');
-  host.innerHTML=(compact?'<button class="grip" aria-label="切换面板高度"></button>':'')+'<div class="recordHead"><div><h3>'+label(p)+'</h3><small>'+p.address+'</small></div><a target="_blank" rel="noopener" aria-label="'+(p.king&&!seattleReady?'查看县公开记录':'在正式地图中查看')+'"  href="'+shop(p)+'">'+icon('out')+'</a></div>'+
-    '<button class="flip" aria-pressed="'+back+'" aria-label="翻面，查看'+(back?'评分':'事件')+'"><span class="tilt"><span class="flipper">'+face+reverse+'</span></span></button>'+
-    '<div class="history" role="group" aria-label="检查日期">'+p.visits.map((v,i)=>'<button data-visit="'+i+'" class="tag '+v.kind+'">'+visitLabel(v)+'<small>'+date(v)+'</small></button>').join('')+'</div><div class="visit" aria-live="polite"></div>';
+  const issue=event?event.types.slice(0,3).map(t=>'<span>'+icon(t)+(cardNames[t]||issues[t])+'</span>').join(''):p.king?tr('三次检查均合格，未扣分','Passed all three visits, no points off'):tr('没有黄牌或红牌事件','No yellow or red placards');
+  const explanation=event ? tr(shortDate(event)+' 查出'+(passed(p)?' · '+shortDate(latest)+' 复查通过':''),'Found '+shortDate(event)+(passed(p)?' · passed '+shortDate(latest):'')):tr('本页收录的检查','Inspections on this page');
+  const face=p.king?villageFace(p):'<span class="front '+latest.kind+'"><span><small>'+date(latest)+(latest.follow?tr(' 复查',' follow-up'):tr(' 检查',' inspection'))+'</small><b>'+labels[latest.kind]+comma+meaning[latest.kind]+(latest.score!=null?gap+tr(latest.score+' 分',latest.score):'')+'</b></span><span class="hint">'+tr('看事件','Events')+icon('flip')+'</span></span>';
+  const reverse='<span class="reverse"><span><small>'+explanation+'</small><b>'+issue+'</b></span><span class="hint">'+tr('看评分','Score')+icon('flip')+'</span></span>';
+  const visitLabel=v=>p.king?pointsOff(v.points):labels[v.kind]+scoreText(v);
+  host.innerHTML=(compact?'<button class="grip" aria-label="'+tr('切换面板高度','Change the panel height')+'"></button>':'')+'<div class="recordHead"><div><h3>'+label(p)+'</h3><small>'+p.address+'</small></div><a target="_blank" rel="noopener" aria-label="'+(p.king&&!seattleReady?tr('查看县公开记录','See the county record'):tr('在正式地图中查看','See it on the real map'))+'"  href="'+shop(p)+'">'+icon('out')+'</a></div>'+
+    '<button class="flip" aria-pressed="'+back+'" aria-label="'+turnOver(back)+'"><span class="tilt"><span class="flipper">'+face+reverse+'</span></span></button>'+
+    '<div class="history" role="group" aria-label="'+tr('检查日期','Inspection dates')+'">'+p.visits.map((v,i)=>'<button data-visit="'+i+'" class="tag '+v.kind+'">'+visitLabel(v)+'<small>'+date(v)+'</small></button>').join('')+'</div><div class="visit" aria-live="polite"></div>';
   const flip=$('.flip',host), flipper=$('.flipper',host);
   function announce(reversed){
     const side=$(reversed?'.reverse':'.front',flip);
-    const info=$$('small,b',side).map(el=>el.textContent).join('，');
-    flip.setAttribute('aria-label',info+'。翻面查看'+(reversed?'评分':'事件'));
+    const info=$$('small,b',side).map(el=>el.textContent).join(comma);
+    flip.setAttribute('aria-label',info+tr('。','. ')+turnOver(reversed));
   }
   announce(back);
   function show(v) {
     choose($('.history',host),$('[data-visit="'+p.visits.indexOf(v)+'"]',host));
-    const orig=v.quotes?.length?'<details><summary>检查原文节选'+icon('chev')+'</summary>'+v.quotes.map(([code,text])=>'<p lang="en">'+code+' · '+esc(text)+'</p>').join('')+'</details>':'';
-    const report=p.king?link(p.source,'县公开记录'):link(pdf(v.ref),'官方报告');
-    $('.visit',host).innerHTML='<div class="visitLine"><b>'+date(v)+(v.follow?' 复查':' 例行检查')+'</b>'+report+'</div><p>'+excerpt(v)+'</p>'+orig;
+    const orig=v.quotes?.length?'<details><summary>'+tr('检查原文节选','From the inspector’s report')+icon('chev')+'</summary>'+v.quotes.map(([code,text])=>'<p lang="en">'+code+' · '+esc(text)+'</p>').join('')+'</details>':'';
+    const report=p.king?link(p.source,tr('县公开记录','County record')):link(pdf(v.ref),tr('官方报告','Official report'));
+    $('.visit',host).innerHTML='<div class="visitLine"><b>'+date(v)+visitName(v)+'</b>'+report+'</div><p>'+excerpt(v)+'</p>'+orig;
     emphasize($('.visit',host));
     if(orig) $('details',host).ontoggle=()=>{if($('details',host).open && compact)drawerOf(host).snap(2)};
   }
@@ -484,16 +495,16 @@ const storeMap=new DemoMap('#storeMap',{simple:true,scale:3.8,anchor:.132,select
 const branches=[GM,MV,ST];
 // In the titles a placard is highlighted and a score underlined, each in the colour of its placard.
 const stories=[
- ['<mark class="plate green">绿牌</mark>和 <u class="points yellow">61 分</u>，<br>怎么会在同一家店？','Great Mall 的 UME Tea 在 10 月 8 日吃了张黄牌，61 分。糯米超时还在用，洗餐具时跳过了消毒。','10 月 19 日复查过了，换成绿牌。复查没有重新打分，所以 61 分还留在那儿。'],
- ['<u class="points green">86 分</u>的<mark class="plate green">绿牌</mark>，<br>怎么还有飞虫？','Castro St 这家 7 月 14 日通过了检查。冷柜里的牛奶测到 50°F，储物区和拖把池一带还有飞虫和干鼠粪。','所以绿牌不等于一点毛病都没有。翻到背面只有黄牌和红牌的事，这种小账得点开报告看。'],
- ['两次 <u class="points green">100 分</u>，<br>还是原来那家吗？','Stanford 的 Lasuen Mall 这家，2 月和 8 月的例行检查都没有列出违规。','不过 8 月的报告提到了经营权变更。店名没换，地址没换，后厨可能已经换人了。']
+ [tr('<mark class="plate green">绿牌</mark>和 <u class="points yellow">61 分</u>，<br>怎么会在同一家店？','A <mark class="plate green">green placard</mark> and a <u class="points yellow">61</u>.<br>Same shop, really?'),tr('Great Mall 的 UME Tea 在 10 月 8 日吃了张黄牌，61 分。糯米超时还在用，洗餐具时跳过了消毒。','UME Tea at Great Mall got a yellow placard on October 8, with a score of 61. Sticky rice was still in use past its time limit, and staff skipped the sanitizing step when washing dishes.'),tr('10 月 19 日复查过了，换成绿牌。复查没有重新打分，所以 61 分还留在那儿。','It passed the follow-up on October 19 and went back to green. That visit came without a new score, so the 61 is still hanging around.')],
+ [tr('<u class="points green">86 分</u>的<mark class="plate green">绿牌</mark>，<br>怎么还有飞虫？','An <u class="points green">86</u> and a <mark class="plate green">green placard</mark>.<br>So why the flies?'),tr('Castro St 这家 7 月 14 日通过了检查。冷柜里的牛奶测到 50°F，储物区和拖把池一带还有飞虫和干鼠粪。','The Castro St shop passed on July 14. Even so, milk in a cooler measured 50°F, and there were flying insects and dry rodent droppings around the storage area and mop sink.'),tr('所以绿牌不等于一点毛病都没有。翻到背面只有黄牌和红牌的事，这种小账得点开报告看。','So green doesn’t mean spotless. The back of the card only covers yellow and red placards. For the rest, open the report.')],
+ [tr('两次 <u class="points green">100 分</u>，<br>还是原来那家吗？','Two perfect <u class="points green">100s</u>.<br>Still the same shop?'),tr('Stanford 的 Lasuen Mall 这家，2 月和 8 月的例行检查都没有列出违规。','The Lasuen Mall shop at Stanford had no violations listed at its routine inspections in February and August.'),tr('不过 8 月的报告提到了经营权变更。店名没换，地址没换，后厨可能已经换人了。','But the August report mentions a change of ownership. Same name, same address, maybe a whole new kitchen crew.')]
 ];
 const strip=$('#branchList');
 const comic=$('#shops');
 const frames=[
-  ['assets/tea-milpitas.svg','assets/tea-clock.svg','在 Milpitas 的 Great Mall 门口举起奶茶','奶茶、计时钟和冰浴'],
-  ['assets/tea-castro.svg','assets/tea-probe.svg','在 Castro Street 步行街喝奶茶','检查员测量冷藏温度'],
-  ['assets/tea-stanford.svg','assets/tea-report.svg','在胡佛塔和校园拱廊旁捧着奶茶看书','奶茶和检查表']
+  ['assets/tea-milpitas.svg','assets/tea-clock.svg',tr('在 Milpitas 的 Great Mall 门口举起奶茶','holding up a milk tea outside Great Mall in Milpitas'),tr('奶茶、计时钟和冰浴','milk tea, a timer and an ice bath')],
+  ['assets/tea-castro.svg','assets/tea-probe.svg',tr('在 Castro Street 步行街喝奶茶','drinking milk tea on Castro Street'),tr('检查员测量冷藏温度','an inspector checking the refrigerator temperature')],
+  ['assets/tea-stanford.svg','assets/tea-report.svg',tr('在胡佛塔和校园拱廊旁捧着奶茶看书','reading with a milk tea by Hoover Tower'),tr('奶茶和检查表','milk tea and an inspection form')]
 ];
 strip.innerHTML=branches.map((b,i)=>{
   const [front,back]=frames[i];
@@ -516,9 +527,9 @@ function branch(i){
   if(changed)playIn($$('#storyText > span')[i]);
   const sync=m=>{
     comic.dataset.comic=m;
-    panels.forEach((panel,n)=>panel.setAttribute('aria-label',branches[n].branch+'，'+frames[n][m==='event'?3:2]));
+    panels.forEach((panel,n)=>panel.setAttribute('aria-label',branches[n].branch+comma+frames[n][m==='event'?3:2]));
     storeMap.set([p],p,m);
-    $('#turn').innerHTML=icon('flip')+(m==='event'?'翻回评分':'翻面看事件');
+    $('#turn').innerHTML=icon('flip')+(m==='event'?tr('翻回评分','Back to the score'):tr('翻面看事件','Turn over for events'));
   };
   const mode=viewMode;
   detail($('#branchDetail'),p,mode,sync);
@@ -587,7 +598,7 @@ function find(){
   matches=[GM,MV,ST,DT,RAM,...week.filter(p=>p!==RAM)].filter(p=>normalize(label(p)+p.name+p.address).includes(value)).slice(0,6);
   $('#clear').hidden=!input.value;
   heroMap.set(value?matches:highlights,null,viewMode);
-  suggestions.innerHTML=matches.length?matches.map((p,i)=>'<button role="option" id="suggest-'+i+'" data-result="'+i+'">'+icon('pin')+'<span><b>'+label(p)+'</b><small>'+p.address+'</small></span>'+icon('right')+'</button>').join(''):'<div class="miss">首页只放了 15 家店，没有这家。'+link(live,'去地图上搜')+'</div>';
+  suggestions.innerHTML=matches.length?matches.map((p,i)=>'<button role="option" id="suggest-'+i+'" data-result="'+i+'">'+icon('pin')+'<span><b>'+label(p)+'</b><small>'+p.address+'</small></span>'+icon('right')+'</button>').join(''):'<div class="miss">'+tr('首页只放了 15 家店，没有这家。','This page only has 15 places, and that’s not one of them. ')+link(live,tr('去地图上搜','Search the map'))+'</div>';
   suggestions.hidden=false;
   suggestions.scrollTop=0;
   placeMatches();
@@ -618,7 +629,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.lookup,[data-find]'
 document.addEventListener('focusin',e=>{if(!e.target.closest('.lookup,[data-find]'))hideMatches()});
 $$('[data-find]').forEach(b=>b.onclick=()=>{
   if(b.dataset.find==='UME Tea'){input.focus();input.value=b.dataset.find;find()}
-  else selectHero(b.dataset.find==='鼎泰丰'?DT:RAM,true);
+  else selectHero(b.dataset.find==='DTF'?DT:RAM,true);
 });
 selectHero(DT,false);
 viewers.push(m=>{heroMap.set(heroMap.places,heroMap.selected,m,false);choose($('#heroView'),$('#heroView [data-mode='+m+']'))});
@@ -640,11 +651,11 @@ function focusPlace(p){
 }
 // Problems from another visit this week keep their own date. They may be fixed by the date shown first.
 const otherVisits=(p,v)=>weekEvents(p).filter(o=>o!==v).map(o=>[o,o.types.filter(t=>!v.types.includes(t))]).filter(([,types])=>types.length)
-  .map(([o,types])=>'<small>'+shortDate(o)+' 另查出　'+issueList(types)+'</small>').join('');
+  .map(([o,types])=>'<small>'+shortDate(o)+tr(' 另查出　',' also found: ')+issueList(types)+'</small>').join('');
 const rowNodes=new Map();
 const rowText=p=>{
   const v=matchingEvent(p);
-  return '<span><b>'+p.name+'</b><small>'+shortDate(v)+'　'+(viewMode==='event'?issueList(v.types):labels[v.kind]+(v.score===null?'':' · '+v.score+' 分'))+'</small>'+(viewMode==='event'?otherVisits(p,v):'')+(passed(p)?'<small class="good">'+shortDate(first(p))+' 复查已通过</small>':'')+'</span>'+icon('right');
+  return '<span><b>'+p.name+'</b><small>'+shortDate(v)+gap+(viewMode==='event'?issueList(v.types):labels[v.kind]+(v.score===null?'':' · '+tr(v.score+' 分','score '+v.score)))+'</small>'+(viewMode==='event'?otherVisits(p,v):'')+(passed(p)?'<small class="good">'+tr(shortDate(first(p))+' 复查已通过','Passed follow-up '+shortDate(first(p)))+'</small>':'')+'</span>'+icon('right');
 };
 // Rows are kept between filters, so the ones that stay can slide to their new place.
 function drawRows(){
@@ -670,7 +681,7 @@ function drawRows(){
       row.face=face;row.text=text;
       if(list.children[i]!==row)list.insertBefore(row,list.children[i]||null);
     });
-    if(!visibleWeek.length)list.insertAdjacentHTML('beforeend','<div class="miss">这么一筛，一家都不剩了。<button class="link" data-reset>重新来</button></div>');
+    if(!visibleWeek.length)list.insertAdjacentHTML('beforeend','<div class="miss">'+tr('这么一筛，一家都不剩了。','Nothing left after all that filtering. ')+'<button class="link" data-reset>'+tr('重新来','Start over')+'</button></div>');
     if(!same){list.scrollTop=0;list.scrollLeft=0}
   });
 }
@@ -679,13 +690,14 @@ function refreshEvents(){
   visibleWeek=base.filter(p=>viewMode==='score'||!state.types.length||cats(p).some(t=>state.types.includes(t)));
   const found=visibleWeek.reduce((n,p)=>n+weekEvents(p).length,0);
   const repassed=visibleWeek.filter(passed).length;
-  if(!$('#eventCount').children.length)$('#eventCount').innerHTML='<b><span></span> 家</b> · <span></span> 次黄牌或红牌 · <span></span> 家后续已通过';
+  if(!$('#eventCount').children.length)$('#eventCount').innerHTML=tr('<b><span></span> 家</b> · <span></span> 次黄牌或红牌 · <span></span> 家后续已通过','<b><span></span> <i></i></b> · <span></span> yellow or red · <span></span> passed since');
+  if(lang==='en')$('#eventCount i').textContent=visibleWeek.length===1?'place':'places';
   $$('#eventCount>b>span,#eventCount>span').forEach((el,i)=>roll(el,[visibleWeek.length,found,repassed][i]));
-  $('#legend').textContent=viewMode==='score'?'圆形为绿牌或黄牌，方形为红牌。数字是单店分数。':'红光是还没查到复查通过，虚线是后来过了。';
-  if(!$('#apply span'))$('#apply').innerHTML='<span>查看 <b></b> 家</span>';
+  $('#legend').textContent=viewMode==='score'?tr('圆形为绿牌或黄牌，方形为红牌。数字是单店分数。','Circles are green or yellow placards, squares are red. The number is the score.'):tr('红光是还没查到复查通过，虚线是后来过了。','A red glow means we found no passed follow-up yet. Dashed means it has passed since.');
+  if(!$('#apply span'))$('#apply').innerHTML=tr('<span>查看 <b></b> 家</span>','<span>Show <b></b></span>');
   roll($('#apply b'),visibleWeek.length);
   const filterCount=Number(state.kind!=='all')+Number(state.later!=='all')+(viewMode==='event'?state.types.length:0);
-  $('#filterOpen').innerHTML=icon('adjust')+'筛选'+(filterCount?' ('+filterCount+')':'');
+  $('#filterOpen').innerHTML=icon('adjust')+tr('筛选','Filter')+(filterCount?' ('+filterCount+')':'');
   $('#types').hidden=viewMode==='score';
   $$('[data-type]').forEach(b=>{
     b.setAttribute('aria-pressed',String(state.types.includes(b.dataset.type)));
@@ -712,7 +724,7 @@ function showFilter(open){
 }
 $('#filterOpen').onclick=()=>showFilter($('#filters').hidden);
 $('#apply').onclick=()=>{showFilter(false);$('#filterOpen').focus({preventScroll:true})};
-$('#types').innerHTML='<div class="groupLabel">问题类型 · 可多选</div>'+Object.entries(issues).map(([k,t])=>'<button data-type="'+k+'">'+icon(k)+t+' <small></small></button>').join('');
+$('#types').innerHTML='<div class="groupLabel">'+tr('问题类型 · 可多选','Problem type · pick any')+'</div>'+Object.entries(issues).map(([k,t])=>'<button data-type="'+k+'">'+icon(k)+t+' <small></small></button>').join('');
 $('#nearby').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
@@ -748,28 +760,28 @@ const watchEvents=new IntersectionObserver(([entry])=>{
 });
 watchEvents.observe($('.viewer'));
 
-const dining=(p,text,ref=first(p).ref)=>'<div class="itemAnswer"><div>'+shopButton(p,label(p))+link(pdf(ref),'报告')+'</div><p>'+text+'</p></div>';
+const dining=(p,text,ref=first(p).ref)=>'<div class="itemAnswer"><div>'+shopButton(p,label(p))+link(pdf(ref),tr('报告','Report'))+'</div><p>'+text+'</p></div>';
 const scenarios=[
-  ['今晚想出去吃，帮我看下小红书收藏的那几家卫生咋样',
-   '小红书收藏 · 已授权 · 匹配到 3 家店',
-   '<p><b>我会选 Valley Fair 的鼎泰丰。</b>另两家都查出了温控问题。</p>'+
-   dining(DT,'9 月 8 日是绿牌，100 分，没列违规。')+
-   dining(RAM,'12 月 21 日拿了黄牌。溏心蛋只有 109–111°F，保温温度偏低。')+
-   dining(GM,'10 月 8 日，糯米超时还在用，餐具没消毒。10 月 19 日复查通过。',trouble(GM).ref)],
-  ['Great Mall 那家 UME 卫生咋样？','查了 1 家店的检查报告 · Santa Clara 县',
-   '<p><b>10 月 19 日复查通过了。</b>你看到的 61 分，是 10 月 8 日那次黄牌的分数。</p><p>当时冰浴里的冰已经化了，燕麦奶测到 61°F，牛奶 52°F。糯米标着下午 3 点 10 分到时，3 点 39 分还在用。员工洗餐具时也跳过了消毒。</p><p>复查没有列出违规，也没重新打分。</p><div class="sources">'+link(pdf('DAVBI6TV9'),'10 月 8 日检查')+link(pdf('DA5EM0I4A'),'10 月 19 日复查')+'</div>'+shopButton(GM,'看这家店的记录')],
-  ['想喝 UME，南湾哪家干净点？','查了 3 家分店的检查报告 · Santa Clara 县',
-   '<p>只看这三家公开的检查记录，<b>我会先选 Stanford 那家。</b>检查日期不同，不能保证今天哪家最干净。</p>'+
-   dining(ST,'8 月 11 日 100 分，没列违规。')+
-   dining(MV,'7 月 14 日虽是绿牌，检查员仍记下了冷柜里 50°F 的牛奶，以及储物区和拖把池一带的飞虫、干鼠粪。')+
-   dining(GM,'10 月 8 日温控和洗碗消毒有问题，10 月 19 日复查通过。')],
-  ['这周南湾有哪些店被查到要关门啊？','查了 12 月 20 日至 26 日的检查 · Santa Clara 县',
-   '<p><b>有 4 家拿了红牌，其中 2 家第二天就复查通过。</b></p>'+
-   dining(get('PR0372983'),'12 月 21 日查到活蟑螂和鼠粪。22 日复查通过。','DAMBRBE2E')+
-   dining(get('PR0410975'),'12 月 21 日发现活蟑螂，酒瓶里有果蝇。22 日复查通过。','DAZJFPP0O')+
-   '<p>'+shopButton(get('PR0330423'),'Ocean Pearl')+' 的复查仍发现活蟑螂，'+shopButton(get('PR0303568'),'Salmon Guys')+' 的三槽水池水温最高只有 60°F。两家 23 日都拿了红牌，到 26 日还没查到后续通过记录，今天是否营业要再确认。</p>'],
-  ['下周去西雅图，U Village 那家鼎泰丰卫生怎么样？','查了 1 家店的公开记录 · King County',
-   '<p><b>这家门口的评级是 Good。</b>最近三次公开检查都没有扣分。</p><p>我查到的日期是 2026 年 9 月 14 日、4 月 3 日和 2025 年 10 月 2 日。这里的 0 是扣了 0 分，和湾区的百分制不能直接比。</p><p>再往前看，2025 年 4 月 21 日那次，食品冷却这项扣了 25 分。</p>'+link(village.source,'King County 原始记录')]
+  [tr('今晚想出去吃，帮我看下小红书收藏的那几家卫生咋样','Eating out tonight. Can you check how clean the places I saved on RedNote are?'),
+   tr('小红书收藏 · 已授权 · 匹配到 3 家店','RedNote saves · connected · 3 places matched'),
+   '<p><b>'+tr('我会选 Valley Fair 的鼎泰丰。','I’d go with Din Tai Fung at Valley Fair.')+'</b>'+tr('另两家都查出了温控问题。',' The other two both had temperature problems.')+'</p>'+
+   dining(DT,tr('9 月 8 日是绿牌，100 分，没列违规。','Green placard on September 8, score 100, no violations listed.'))+
+   dining(RAM,tr('12 月 21 日拿了黄牌。溏心蛋只有 109–111°F，保温温度偏低。','Yellow placard on December 21. Soft boiled eggs sat at 109–111°F, too cool for hot holding.'))+
+   dining(GM,tr('10 月 8 日，糯米超时还在用，餐具没消毒。10 月 19 日复查通过。','On October 8, sticky rice was used past its time limit and dishes weren’t sanitized. It passed the follow-up on October 19.'),trouble(GM).ref)],
+  [tr('Great Mall 那家 UME 卫生咋样？','How clean is the UME Tea at Great Mall?'),tr('查了 1 家店的检查报告 · Santa Clara 县','Checked reports for 1 place · Santa Clara County'),
+   '<p><b>'+tr('10 月 19 日复查通过了。</b>你看到的 61 分，是 10 月 8 日那次黄牌的分数。','It passed the follow-up on October 19.</b> The 61 you see is from the yellow placard on October 8.')+'</p><p>'+tr('当时冰浴里的冰已经化了，燕麦奶测到 61°F，牛奶 52°F。糯米标着下午 3 点 10 分到时，3 点 39 分还在用。员工洗餐具时也跳过了消毒。','Back then the ice baths had completely melted, with oat milk at 61°F and milk at 52°F. Sticky rice was labeled to go by 3:10 PM and was still in use at 3:39 PM. Staff also skipped the sanitizing step when washing dishes.')+'</p><p>'+tr('复查没有列出违规，也没重新打分。','The follow-up listed no violations and didn’t come with a new score.')+'</p><div class="sources">'+link(pdf('DAVBI6TV9'),tr('10 月 8 日检查','October 8 inspection'))+link(pdf('DA5EM0I4A'),tr('10 月 19 日复查','October 19 follow-up'))+'</div>'+shopButton(GM,tr('看这家店的记录','See this shop’s record'))],
+  [tr('想喝 UME，南湾哪家干净点？','Craving UME. Which South Bay shop is the cleanest?'),tr('查了 3 家分店的检查报告 · Santa Clara 县','Checked reports for 3 shops · Santa Clara County'),
+   '<p>'+tr('只看这三家公开的检查记录，<b>我会先选 Stanford 那家。</b>检查日期不同，不能保证今天哪家最干净。','Going by the public records of these three, <b>I’d try the Stanford one first.</b> They were inspected on different days, so I can’t promise which is cleanest today.')+'</p>'+
+   dining(ST,tr('8 月 11 日 100 分，没列违规。','Score 100 on August 11, no violations listed.'))+
+   dining(MV,tr('7 月 14 日虽是绿牌，检查员仍记下了冷柜里 50°F 的牛奶，以及储物区和拖把池一带的飞虫、干鼠粪。','Green placard on July 14, but the inspector still noted milk at 50°F in a cooler, plus flying insects and dry rodent droppings around the storage area and mop sink.'))+
+   dining(GM,tr('10 月 8 日温控和洗碗消毒有问题，10 月 19 日复查通过。','Trouble with temperatures and dish sanitizing on October 8. Passed the follow-up on October 19.'))],
+  [tr('这周南湾有哪些店被查到要关门啊？','Which South Bay places got shut down this week?'),tr('查了 12 月 20 日至 26 日的检查 · Santa Clara 县','Checked inspections from December 20 to 26 · Santa Clara County'),
+   '<p><b>'+tr('有 4 家拿了红牌，其中 2 家第二天就复查通过。','Four got red placards. Two of them passed a follow-up the very next day.')+'</b></p>'+
+   dining(get('PR0372983'),tr('12 月 21 日查到活蟑螂和鼠粪。22 日复查通过。','Live cockroaches and rodent droppings on December 21. Passed the follow-up on the 22nd.'),'DAMBRBE2E')+
+   dining(get('PR0410975'),tr('12 月 21 日发现活蟑螂，酒瓶里有果蝇。22 日复查通过。','Live cockroaches and fruit flies in a liquor bottle on December 21. Passed the follow-up on the 22nd.'),'DAZJFPP0O')+
+   '<p>'+tr('','At ')+shopButton(get('PR0330423'),'Ocean Pearl')+tr(' 的复查仍发现活蟑螂，',', the follow-up still found live cockroaches. At ')+shopButton(get('PR0303568'),'Salmon Guys')+tr(' 的三槽水池水温最高只有 60°F。两家 23 日都拿了红牌，到 26 日还没查到后续通过记录，今天是否营业要再确认。',', water at the three-compartment sink got no warmer than 60°F. Both got red placards on the 23rd, and I found no passed follow-up as of the 26th. Check with them whether they’re open today.')+'</p>'],
+  [tr('下周去西雅图，U Village 那家鼎泰丰卫生怎么样？','I’m in Seattle next week. How clean is the Din Tai Fung at U Village?'),tr('查了 1 家店的公开记录 · King County','Checked public records for 1 place · King County'),
+   '<p><b>'+tr('这家门口的评级是 Good。</b>最近三次公开检查都没有扣分。','The sign at the door says Good.</b> No points off at the last three published inspections.')+'</p><p>'+tr('我查到的日期是 2026 年 9 月 14 日、4 月 3 日和 2025 年 10 月 2 日。这里的 0 是扣了 0 分，和湾区的百分制不能直接比。','Those were on September 14 and April 3, 2026, and October 2, 2025. Zero here means nothing taken off, so don’t compare it with Bay Area scores out of 100.')+'</p><p>'+tr('再往前看，2025 年 4 月 21 日那次，食品冷却这项扣了 25 分。','Further back, on April 21, 2025, it had 25 points off for food cooling.')+'</p>'+link(village.source,tr('King County 原始记录','King County record'))]
 ];
 // The sample connector never opens an account. Its milestones are driven by visible playback time.
 let scene=0, playback=null, progressReady;
@@ -777,10 +789,10 @@ const visitsOf=shops=>shops.reduce((sum,p)=>sum+p.visits.length,0);
 const reds=week.filter(p=>weekEvents(p).some(v=>v.kind==='red'));
 // What the simulated assistant looks up before it answers: [query, result].
 const lookups=[[],
-  [['查找 Great Mall 的 UME Tea',GM.address],['读取最近的检查记录','共 '+GM.visits.length+' 次'],['对照例行检查和复查','10 月 8 日黄牌，10 月 19 日复查通过']],
-  [['查找南湾的 UME Tea','找到 3 家'],['核对分店地址','Great Mall、Castro St、Stanford'],['读取每家的检查记录','共 '+visitsOf([GM,MV,ST])+' 次']],
-  [['筛选 12 月 20 日至 26 日的检查',week.length+' 家店有黄牌或红牌'],['找出红牌','共 '+reds.length+' 家'],['核对后续复查',reds.filter(passed).length+' 家已通过，'+reds.filter(p=>!passed(p)).length+' 家未见通过']],
-  [['查找 U Village 的鼎泰丰',village.address],['读取 King County 检查记录','最近 '+village.visits.length+' 次都没有扣分'],['往前查旧记录','2025 年 4 月 21 日扣了 25 分']]
+  [[tr('查找 Great Mall 的 UME Tea','Finding UME Tea at Great Mall'),GM.address],[tr('读取最近的检查记录','Reading the latest inspections'),tr('共 '+GM.visits.length+' 次',plural(GM.visits.length,'visit'))],[tr('对照例行检查和复查','Comparing the routine visit and the follow-up'),tr('10 月 8 日黄牌，10 月 19 日复查通过','Yellow on October 8, passed on October 19')]],
+  [[tr('查找南湾的 UME Tea','Finding UME Tea in the South Bay'),tr('找到 3 家','3 found')],[tr('核对分店地址','Checking the addresses'),tr('Great Mall、Castro St、Stanford','Great Mall, Castro St, Stanford')],[tr('读取每家的检查记录','Reading each shop’s inspections'),tr('共 '+visitsOf([GM,MV,ST])+' 次',plural(visitsOf([GM,MV,ST]),'visit'))]],
+  [[tr('筛选 12 月 20 日至 26 日的检查','Looking through December 20 to 26'),tr(week.length+' 家店有黄牌或红牌',plural(week.length,'place')+' with a yellow or red placard')],[tr('找出红牌','Picking out the red placards'),tr('共 '+reds.length+' 家',plural(reds.length,'place'))],[tr('核对后续复查','Checking for follow-ups'),tr(reds.filter(passed).length+' 家已通过，'+reds.filter(p=>!passed(p)).length+' 家未见通过',reds.filter(passed).length+' passed, '+reds.filter(p=>!passed(p)).length+' with no pass found')]],
+  [[tr('查找 U Village 的鼎泰丰','Finding Din Tai Fung at U Village'),village.address],[tr('读取 King County 检查记录','Reading King County’s inspections'),tr('最近 '+village.visits.length+' 次都没有扣分','No points off in the last '+village.visits.length+' visits')],[tr('往前查旧记录','Looking further back'),tr('2025 年 4 月 21 日扣了 25 分','25 points off on April 21, 2025')]]
 ];
 const stepDone=(doing,found)=>icon('check')+'<span>'+esc(doing)+'</span><small>'+esc(found)+'</small>';
 const doneSteps=n=>lookups[n].map(([doing,found])=>'<li>'+stepDone(doing,found)+'</li>').join('');
@@ -822,10 +834,10 @@ function finish(){
   $('.reply',box).hidden=false;
   $('.reply',box).classList.remove('streaming');
   playback=null;
-  $('#replay').innerHTML=icon('clock')+'重播';
+  $('#replay').innerHTML=icon('clock')+tr('重播','Replay');
   $('#holdChat').hidden=true;
   box.removeAttribute('aria-busy');
-  $('#chatStatus').textContent='模拟查询完成，可以查看检查摘要。';
+  $('#chatStatus').textContent=tr('模拟查询完成，可以查看检查摘要。','The sample search is done. The summary is ready to read.');
 }
 function tick(now){
   const r=playback;
@@ -845,7 +857,7 @@ function setPaused(value){
   const r=playback;
   if(!r||r.paused===value)return;
   r.paused=value;
-  $('#holdChat').textContent=r.manual?'继续':'暂停';
+  $('#holdChat').textContent=r.manual?tr('继续','Resume'):tr('暂停','Pause');
   if(value){cancelAnimationFrame(r.frame);stopCounter(r)}
   else{
     r.zero=performance.now()-r.elapsed;
@@ -856,7 +868,7 @@ function setPaused(value){
 function tell(n,animate=true){
   finish();scene=n;choose($('.scenes'),$$('.scenes button')[n]);
   const [q,s,a]=scenarios[n];
-  const trace=n?'<details><summary>'+icon('search')+s+icon('chev')+'</summary><ol class="steps">'+doneSteps(n)+'</ol></details>':'<details><summary>'+icon('book')+'已查看 200 条收藏 · 找到 3 家店'+icon('chev')+'</summary><ol>'+matchedStores()+'</ol></details>';
+  const trace=n?'<details><summary>'+icon('search')+s+icon('chev')+'</summary><ol class="steps">'+doneSteps(n)+'</ol></details>':'<details><summary>'+icon('book')+tr('已查看 200 条收藏 · 找到 3 家店','200 saves checked · 3 places found')+icon('chev')+'</summary><ol>'+matchedStores()+'</ol></details>';
   box.innerHTML='<div class="question">'+q+'</div><div class="from">'+trace+'</div><div class="reply">'+a+'</div>';
   emphasize($('.reply',box));
   const answer=Array.from($('.reply').children);
@@ -867,14 +879,14 @@ function tell(n,animate=true){
     // Reserve the final layout without flashing the answer before the first question.
     for(const node of $$('.from,.reply',box))node.style.visibility='hidden';
     $('#holdChat').hidden=true;
-    $('#replay').textContent='播放';
+    $('#replay').textContent=tr('播放','Play');
     return;
   }
   box.style.minHeight=box.offsetHeight+'px';
   box.setAttribute('aria-busy','true');
   $('#chatStatus').textContent='';
-  $('#replay').textContent='显示全部';
-  $('#holdChat').hidden=false;$('#holdChat').textContent='暂停';
+  $('#replay').textContent=tr('显示全部','Show all');
+  $('#holdChat').hidden=false;$('#holdChat').textContent=tr('暂停','Pause');
   $('.reply',box).classList.add('streaming');
   const r=playback={steps:[],answer,elapsed:0,zero:performance.now(),count:0,paused:false,manual:false};
   const at=(t,cb)=>r.steps.push([t,cb]);
@@ -889,28 +901,28 @@ function tell(n,animate=true){
   from.before(scan);
   if(n===0){
     prepareProgress();
-    scan.innerHTML='<p hidden>我先看看你最近的 <b>200 条收藏</b>，核对店名和地址，再查卫生记录。</p>'+
-      '<div hidden class="connecting"></div><div hidden class="progress" aria-hidden="true"><span>正在整理收藏</span><b><span id="tally">0</span> / 200</b><i></i></div>'+
-      '<ol>'+matchedStores()+'</ol><div hidden class="checking">正在核对 3 家店的县检查报告…</div>';
+    scan.innerHTML='<p hidden>'+tr('我先看看你最近的 <b>200 条收藏</b>，核对店名和地址，再查卫生记录。','Let me go through your last <b>200 saves</b>, match names and addresses, then look up the inspections.')+'</p>'+
+      '<div hidden class="connecting"></div><div hidden class="progress" aria-hidden="true"><span>'+tr('正在整理收藏','Sorting your saves')+'</span><b><span id="tally">0</span> / 200</b><i></i></div>'+
+      '<ol>'+matchedStores()+'</ol><div hidden class="checking">'+tr('正在核对 3 家店的县检查报告…','Checking county reports for 3 places…')+'</div>';
     const intro=$('p',scan),linkState=$('.connecting',scan),meter=$('.progress',scan);
     r.counter=$('#tally',meter);
     at(760,()=>{show(intro);status(intro.textContent)});
-    at(2460,()=>{linkState.innerHTML=icon('book')+'正在连接小红书…';show(linkState);status(linkState.textContent)});
+    at(2460,()=>{linkState.innerHTML=icon('book')+tr('正在连接小红书…','Connecting to RedNote…');show(linkState);status(linkState.textContent)});
     at(3950,()=>{
-      linkState.innerHTML=icon('check')+'已连接小红书 · 模拟授权';
-      show(meter);status('正在整理最近 200 条收藏');countUp(r)
+      linkState.innerHTML=icon('check')+tr('已连接小红书 · 模拟授权','RedNote connected · just pretending');
+      show(meter);status(tr('正在整理最近 200 条收藏','Going through the last 200 saves'));countUp(r)
     });
     $$('li',scan).forEach((el,i)=>{el.hidden=true;at(4870+i*1130,()=>show(el))});
     at(7700,()=>{
       r.count=200;stopCounter(r);$('i',meter).style.transform='scaleX(1)';
-      $('span',meter).textContent='已整理收藏';show($('.checking',scan));status('找到 3 家店，正在核对检查报告。')
+      $('span',meter).textContent=tr('已整理收藏','All sorted');show($('.checking',scan));status(tr('找到 3 家店，正在核对检查报告。','Found 3 places. Checking their inspection reports.'))
     });
   }else{
     // Each query is shown while it runs and then with what it found.
     scan.innerHTML='<ol class="steps">'+lookups[n].map(([doing])=>'<li hidden class="running"><i class="spin" aria-hidden="true"></i><span>'+doing+'</span></li>').join('')+'</ol>';
     $$('li',scan).forEach((el,i)=>{
       const [doing,found]=lookups[n][i];
-      at(560+i*1050,()=>{show(el);status('正在'+doing)});
+      at(560+i*1050,()=>{show(el);status(tr('正在'+doing,doing))});
       at(560+i*1050+800,()=>{el.className='';el.innerHTML=stepDone(doing,found);playIn(el.lastElementChild)});
     });
   }
@@ -927,7 +939,7 @@ function tell(n,animate=true){
     at(next,()=>{if(!i)reply.hidden=false;el.hidden=false;status(text)});
     for(const piece of pieces){
       at(next,()=>showPiece(piece));
-      next+=piece.matches('a,button')?120:Math.min(90,26*piece.textContent.length);
+      next+=piece.matches('a,button')?120:Math.min(tr(90,46),tr(26,11)*piece.textContent.length);
     }
     next+=320;
   });
@@ -950,14 +962,16 @@ new IntersectionObserver(([e])=>{offScreen=!e.isIntersecting;syncPlayback()}).ob
 document.addEventListener('visibilitychange',syncPlayback);
 reduced.addEventListener('change',()=>{
   if(reduced.matches){revealChat.disconnect();tell(scene,false)}
-  else{$('#replay').hidden=false;$('#replay').innerHTML=icon('clock')+'重播'}
+  else{$('#replay').hidden=false;$('#replay').innerHTML=icon('clock')+tr('重播','Replay')}
 });
 
 const phoneMap=new DemoMap('#phoneMap',{simple:true,anchor:.23,scale:2.6,select:()=>$('#phoneSheet .flip').click()});
 const mapAreas={
-  bay: {label:'湾区',sample:GM,url:live},
-  seattle: {label:'西雅图',sample:village,url:seattleLive}
+  bay: {label:tr('湾区','Bay Area'),sample:GM,url:live},
+  seattle: {label:tr('西雅图','Seattle'),sample:village,url:seattleLive}
 };
+const appName=tr('饭前查','ForkCheck');
+const addHome=()=>tr('添加到主屏幕',ios?'Add to Home Screen':'Add to Home screen');
 let ios=true,renderGuide;
 function chooseCity(b) {
   choose($('#mapArea'),b);
@@ -967,10 +981,10 @@ function chooseCity(b) {
   $('.phoneLink').hidden=waiting;
   $('#cityPreview').hidden=!waiting;
   $$('.phoneLink a').forEach(a=>a.href=url);
-  $('.phoneLink .link').innerHTML='打开'+city+'地图'+icon('out');
+  $('.phoneLink .link').innerHTML=tr('打开'+city+'地图','Open the '+city+' map')+icon('out');
   $('.qr img').src='assets/'+(area==='seattle'?'qr-seattle':'qr')+'.svg';
-  $('.qr img').alt=city+'地图二维码';
-  $('#copyCity').textContent='复制地址';
+  $('.qr img').alt=tr(city+'地图二维码','QR code for the '+city+' map');
+  $('#copyCity').textContent=tr('复制地址','Copy address');
   if($('.connect').dataset.panel==='skill')installLink(area);
   phone($('#platform [aria-pressed=true]'),$('.device').dataset.mode);
 }
@@ -980,19 +994,19 @@ function goStep(n){
 }
 function guide(mode){
   const {sample,label:city,url}=mapAreas[$('#mapArea [aria-pressed=true]').dataset.area];
-  const mapLink=sample.king&&!seattleReady?'<button class="inline" data-demo="village">西雅图地图预览</button>':'<a class="inline" href="'+url+'" rel="noopener" target="_blank">'+city+'地图</a>';
+  const mapLink=sample.king&&!seattleReady?'<button class="inline" data-demo="village">'+tr('西雅图地图预览','a preview of the Seattle map')+'</button>':'<a class="inline" href="'+url+'" rel="noopener" target="_blank">'+tr(city+'地图','the '+city+' map')+'</a>';
   const items=ios?[
-    {title:'分享',html:'用 Safari 或 Chrome 打开'+mapLink+'，点<span class="unbroken">「分享」'+icon('share')+'。</span>没看到就先点「⋯」。'},
-    {title:'添加',html:'往下找到「添加到主屏幕」，点开后再点「添加」。'},
-    {title:'打开',html:'回到主屏幕，点「饭前查」。'}
+    {title:tr('分享','Share'),html:tr('用 Safari 或 Chrome 打开'+mapLink+'，点<span class="unbroken">「分享」'+icon('share')+'。</span>没看到就先点「⋯」。','Open '+mapLink+' in Safari or Chrome and tap <span class="unbroken">Share'+icon('share')+'.</span> Can’t see it? Tap ⋯ first.')},
+    {title:tr('添加','Add'),html:tr('往下找到「添加到主屏幕」，点开后再点「添加」。','Scroll down to Add to Home Screen and tap it. Name it whatever you like, then tap Add.')},
+    {title:tr('打开','Open'),html:tr('回到主屏幕，点「饭前查」。','Back on your home screen, tap the green magnifier.')}
   ]:[
-    {title:'菜单',html:'用 Chrome 打开'+mapLink+'，点右上角的<span class="unbroken">菜单'+icon('dots')+'。</span>'},
-    {title:'添加',html:'选「添加到主屏幕」，再按提示安装或创建快捷方式。'},
-    {title:'打开',html:'回到主屏幕，点「饭前查」。'}
+    {title:tr('菜单','Menu'),html:tr('用 Chrome 打开'+mapLink+'，点右上角的<span class="unbroken">菜单'+icon('dots')+'。</span>','Open '+mapLink+' in Chrome and tap the <span class="unbroken">menu'+icon('dots')+'</span> at the top right.')},
+    {title:tr('添加','Add'),html:tr('选「添加到主屏幕」，再按提示安装或创建快捷方式。','Pick Add to Home screen, then follow the prompts to install it or create a shortcut.')},
+    {title:tr('打开','Open'),html:tr('回到主屏幕，点「饭前查」。','Back on your home screen, tap the green magnifier.')}
   ];
   const active=mode==='browser'?1:['menu','confirm'].includes(mode)?2:3;
   if(renderGuide)renderGuide({active,items});
-  else $('#steps').innerHTML=items.map(({html,title},i)=>'<li><button type="button" class="stepJump" data-jump="'+(i+1)+'" '+(active===i+1?'aria-current="step"':'')+'>'+title+'</button>　'+html+'</li>').join('');
+  else $('#steps').innerHTML=items.map(({html,title},i)=>'<li><button type="button" class="stepJump" data-jump="'+(i+1)+'" '+(active===i+1?'aria-current="step"':'')+'>'+title+'</button>'+tr('　',' ')+html+'</li>').join('');
 }
 function deviceMode(mode,focus=false){
   const demo=$('.device');
@@ -1004,7 +1018,7 @@ function deviceMode(mode,focus=false){
   $('.inside').inert=shortcut||menu||confirm;
   $('#osBar').inert=menu||confirm;
   $('#osBar').hidden=app||shortcut;
-  $('#phoneTip').textContent=menu?'点「添加到主屏幕」继续。':confirm?'确认名称，点「添加」。':shortcut?'点绿色图标，打开示例地图。':app?'试试上下拖动或左右翻卡。':mode==='tab'?'快捷方式也可能在浏览器中打开。':ios?'点分享图标。':'点右上角菜单。';
+  $('#phoneTip').textContent=menu?tr('点「添加到主屏幕」继续。','Tap '+addHome()+'.'):confirm?tr('确认名称，点「添加」。','Check the name and tap Add.'):shortcut?tr('点绿色图标，打开示例地图。','Tap the green icon to open the sample map.'):app?tr('试试上下拖动或左右翻卡。','Try dragging it up and down, or flipping the card.'):mode==='tab'?tr('快捷方式也可能在浏览器中打开。','A shortcut may also open in your browser.'):ios?tr('点分享图标。','Tap the share icon.'):tr('点右上角菜单。','Tap the menu at the top right.');
   guide(mode);
   phoneMap.draw();
   const node=menu?$('.sharePanel'):confirm?$('#confirmPanel'):shortcut?$('#launch'):app?$('.inside'):null;
@@ -1018,12 +1032,12 @@ function phone(button,step='browser') {
   ios=button.dataset.os==='ios';
   $('.device').classList.toggle('android',!ios);
   $('#osMenu').innerHTML=icon(ios?'share':'dots');
-  $('#osMenu').setAttribute('aria-label',ios?'演示分享菜单':'演示 Chrome 菜单');
-  $('#tryShortcut').innerHTML=icon('add')+'添加到主屏幕'+icon('right');
+  $('#osMenu').setAttribute('aria-label',ios?tr('演示分享菜单','Sample share menu'):tr('演示 Chrome 菜单','Sample Chrome menu'));
+  $('#tryShortcut').innerHTML=icon('add')+addHome()+icon('right');
   $('#openAppRow').hidden=!ios;
   $('#openAsApp').checked=true;
-  $('#shortcutName').value='饭前查';
-  $('#launch span').textContent='饭前查';
+  $('#shortcutName').value=appName;
+  $('#launch span').textContent=appName;
   phoneMap.opts.anchor=.23;
   detail($('#phoneSheet'),sample,viewMode,mode=>phoneMap.set([sample],sample,mode),true);
   $('#phoneSheet').scrollTop=0;
@@ -1032,7 +1046,7 @@ function phone(button,step='browser') {
 }
 function installLink(area){
   const a=$('#install .inline'),preview=area==='seattle'&&!seattleReady;
-  a.textContent=preview?'看西雅图预览（尚未上线）':'直接打开'+mapAreas[area].label+'地图';
+  a.textContent=preview?tr('看西雅图预览（尚未上线）','See the Seattle preview (not live yet)'):tr('直接打开'+mapAreas[area].label+'地图','Open the '+mapAreas[area].label+' map');
   a.href=preview?'#phone':mapAreas[area].url;
   a.target=preview?'_self':'_blank';
   a.onclick=preview?()=>chooseCity($('#mapArea [data-area=seattle]')):null;
@@ -1049,11 +1063,11 @@ $('#phone .copyBlock').addEventListener('click',e=>{
   if(next){const n=Number(next.dataset.jump);goStep(n);$('#steps [data-jump="'+n+'"]')?.focus({preventScroll:true})}
 });
 $('#copyCity').onclick=async()=>{
-  try{await navigator.clipboard.writeText(seattleLive);$('#copyCity').textContent='已复制'}
+  try{await navigator.clipboard.writeText(seattleLive);$('#copyCity').textContent=tr('已复制','Copied')}
   catch{
     const range=document.createRange();range.selectNodeContents($('#cityPreview code'));
     const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
-    $('#copyCity').textContent='已选中，请复制'
+    $('#copyCity').textContent=tr('已选中，请复制','Selected, now copy it')
   }
 };
 $('#osMenu').onclick=()=>deviceMode('menu',true);
@@ -1070,7 +1084,7 @@ $('.device').onkeydown=e=>{
 $('#tryShortcut').onclick=()=>deviceMode('confirm',true);
 $('#confirmPanel').onsubmit=e=>{
   e.preventDefault();
-  $('#launch span').textContent=$('#shortcutName').value.trim()||'饭前查';
+  $('#launch span').textContent=$('#shortcutName').value.trim()||appName;
   deviceMode('home',true);
 };
 $('#launch').onclick=()=>deviceMode(ios&&$('#openAsApp').checked?'app':'tab',true);
@@ -1094,7 +1108,7 @@ const nearGuide=new IntersectionObserver(entries=>{
   if(entries.some(entry=>entry.isIntersecting)){nearGuide.disconnect();enhance()}
 },{rootMargin:'280px'});
 for(const el of [$('#branchList'),$('#view'),$('#phone'),$('#install')])nearGuide.observe(el);
-$('#seattleNote').hidden=seattleReady;
+$('.seattleNote').hidden=seattleReady;
 $('.actions .second').hidden=!seattleReady;
 const initial=new URLSearchParams(location.search);
 if(initial.get('area')==='seattle')chooseCity($('#mapArea [data-area=seattle]'));
@@ -1107,17 +1121,17 @@ function setup(button) {
   $('.connect').dataset.panel=button.dataset.tech;
   $('.areas').hidden=skill;
   $('#setup').textContent=skill?
-    '把这句话发给你的 AI 助手。它得支持 Skill，能跑 Python，还要能联网查县政府的公开数据。':
-    '选好地区，把这三行贴进终端。电脑上要先有 Git、Python 3.11+ 和 uv。跑完再照着说明，把它接到你用的助手里。';
+    tr('把这句话发给你的 AI 助手。它得支持 Skill，能跑 Python，还要能联网查县政府的公开数据。','Send this to your AI assistant. It has to support Skills, run Python and be able to reach the counties’ public data online.'):
+    tr('选好地区，把这三行贴进终端。电脑上要先有 Git、Python 3.11+ 和 uv。跑完再照着说明，把它接到你用的助手里。','Pick a region and paste these three lines into a terminal. You’ll need Git, Python 3.11+ and uv first. After that, follow the guide to hook it up to your assistant.');
   $('#docs').href=repo+(skill?'#安装-skill':'#安装-mcp');
   installLink(skill?$('#mapArea [aria-pressed=true]').dataset.area:area);
-  $('#copy span').textContent=skill?'复制提示词':'复制命令';
+  $('#copy span').textContent=skill?tr('复制提示词','Copy prompt'):tr('复制命令','Copy commands');
   $('#copyStatus').textContent='';
-  content.setAttribute('aria-label',skill?'发给助手的消息':'终端命令');
+  content.setAttribute('aria-label',skill?tr('发给助手的消息','Message for your assistant'):tr('终端命令','Terminal commands'));
   if(skill){
     const address=document.createElement('span');
     address.textContent=repo;
-    content.replaceChildren('帮我装一下这个仓库里的 restaurant-health-inspection Skill，以后我想用它查餐厅的卫生记录。\n',address);
+    content.replaceChildren(tr('帮我装一下这个仓库里的 restaurant-health-inspection Skill，以后我想用它查餐厅的卫生记录。','Please install the restaurant-health-inspection Skill from this repo. I want to use it to look up restaurant health inspections.')+'\n',address);
     return;
   }
   // Shell prompts are decorative. Keep real newline characters for clipboard fallback.
@@ -1158,7 +1172,7 @@ $('#copy').onclick = async () => {
     try { copied = document.execCommand('copy'); } catch {}
     if (copied) sel.removeAllRanges();
   }
-  if (value === node.textContent) $('#copyStatus').textContent = copied ? '已复制' : '文字已选中，请手动复制。';
+  if (value === node.textContent) $('#copyStatus').textContent = copied ? tr('已复制','Copied') : tr('文字已选中，请手动复制。','Text selected. Please copy it yourself.');
 };
 
 // Reflect the chapter at reading height in the sticky navigation.
@@ -1179,3 +1193,5 @@ window.addEventListener('scroll',followChapter,{passive:true});
 window.addEventListener('resize',followChapter);
 followChapter();
 
+for(const b of $$('[data-lang-switch]'))b.onclick=()=>switchLang(tr('en','zh'));
+restorePlace();

@@ -1,9 +1,11 @@
-# 湾区和西雅图餐厅卫生检查 Skill
+# 饭前查 Skill · 湾区和西雅图
 
 让 AI agent 查湾区和西雅图地区餐厅的官方卫生检查记录，并讲清楚检查员发现了什么、后来有没有整改。装这一个就能查两个地区，不需要 API Key：
 
 - **湾区**：Santa Clara、Alameda（不含 Berkeley 市）、San Francisco、San Mateo、Marin、Contra Costa 六个县
 - **西雅图地区**：King、Snohomish、Pierce、Kitsap 四个县
+
+[安装 Skill](#怎么接入) · [湾区覆盖](../../README.md#各县数据来源与查询范围) · [西雅图地区覆盖](#西雅图地区扩展)
 
 ## 能做什么
 
@@ -13,7 +15,7 @@
 |---|---|
 | Milpitas 的 Koi Palace 卫生怎么样？ | 找到门店，总结最近几次检查的牌色、具体问题和复查结果，附官方链接 |
 | 西雅图的 Din Tai Fung 卫生怎么样？ | 按城市查对应的县，说明扣分、违规和有没有被关停 |
-| Ume Tea 哪家分店最干净？ | 按店名搜湾区六个县，逐家比较 |
+| 湾区这几家 UME Tea 最近的检查结果差在哪？ | 查各分店公开记录，比较检查日期、违规与复查 |
 | 把 6 月那次检查的完整报告讲给我听 | 下载官方 PDF 逐条说明（仅 Santa Clara、Contra Costa 和 Pierce） |
 | San Jose 最近两周哪些店被黄牌或关停？ | 列出近期有问题的检查（湾区不含 Contra Costa；西雅图地区只有 King） |
 | Nvidia 食堂卫生怎么样？ | 按园区地址找出食堂的许可证，逐栋说明 |

@@ -1,59 +1,52 @@
-# Bay Area Food Health Inspect
+![以金门大桥、旧金山天际线和斯坦福胡佛塔为背景的水彩地图，画有门店图钉、放大镜和带示意评分的检查单](docs/assets/forkcheck-banner.jpg)
 
-查湾区六县餐厅的**官方卫生检查记录**：红黄绿牌、违规明细和复查结果。
+# 饭前查 · ForkCheck
 
-**西雅图地区已作为扩展加上**，能查 King、Snohomish、Pierce、Kitsap 四个县：[数据来源和用法](skills/restaurant-health-inspection/README.md#西雅图地区扩展) · [西雅图 MCP](seattle-food-health-inspect-mcp/README.md)。
+查餐厅的公开卫生检查记录。出门前按店名或地址找门店，看上次查出了什么、后来有没有复查，再打开官方报告核对。
 
-可以[直接去县市官网查店](#人工查询与调研参考)，也可以换上英文店名和城市，在仓库根目录运行：
+[打开饭前查](https://food.cloud-kumo-home.com/) · [湾区地图](https://food.cloud-kumo-home.com/sf-bay-area/) · [西雅图地图](https://food.cloud-kumo-home.com/seattle/)
 
-```bash
-python3 skills/restaurant-health-inspection/scripts/health_lookup.py lookup --name "KOI PALACE" --city Milpitas
-```
+[![湾区地图页面状态](https://img.shields.io/website?url=https%3A%2F%2Ffood.cloud-kumo-home.com%2Fsf-bay-area%2F&style=flat-square&label=Bay%20Area%20map&up_color=287456&down_color=9f4435)](https://food.cloud-kumo-home.com/sf-bay-area/)
+[![西雅图地图页面状态](https://img.shields.io/website?url=https%3A%2F%2Ffood.cloud-kumo-home.com%2Fseattle%2F&style=flat-square&label=Seattle%20map&up_color=287456&down_color=9f4435)](https://food.cloud-kumo-home.com/seattle/)
+[![main 最近提交](https://img.shields.io/github/last-commit/kumo-home/bay-area-food-health-inspect/main?style=flat-square&label=Last%20commit&color=427667)](https://github.com/kumo-home/bay-area-food-health-inspect/commits/main/)
+[![仓库许可证](https://img.shields.io/github/license/kumo-home/bay-area-food-health-inspect?style=flat-square&color=427667)](LICENSE)
 
-这条命令只需 Python 3.9+ 和网络，不需要第三方包、API Key 或个人时间线。
+## 选一种查法
 
-## 各县数据来源与查询范围
+| 你想做什么 | 从这里开始 | 查询范围 |
+|---|---|---|
+| 手机上查一家店，或看附近的卫生事件 | [网页地图](https://food.cloud-kumo-home.com/) · [使用与本机运行](webapp/README.md) | 湾区六县、King County |
+| 直接问自己的 AI 助手 | [安装 Skill](#安装-skill) | 湾区六县、西雅图地区四县 |
+| 把结构化查询接入 Claude、Cursor 等客户端 | [安装本地 MCP](#安装-mcp) | 湾区和西雅图地区各有一个服务 |
+| 在终端查店或批量处理 | [命令行用法](#命令行用法) · [批量查询](#批量查询) | 见[各县数据来源与查询范围](#各县数据来源与查询范围) |
 
-下表是湾区六县，西雅图地区四县见[西雅图地区扩展](skills/restaurant-health-inspection/README.md#西雅图地区扩展)。Skill 两个地区都能查，MCP 按地区分成两个，可以[只装一个或都装](#安装-mcp)。除 Contra Costa 外的五县还能查近期黄牌或关停名单。
+地图打开即可使用，无需注册。顶部地图徽章检查页面是否可访问。各县的覆盖期和可用更新时间在地图的「图例与数据」里查看。
 
-✅ 支持 · ❌ 不支持。**评分**指官方百分制评分，不按牌色换算。**详情**指工具直接返回的违规信息，不含 PDF 正文。
-
-| 县 | 数据来源 | 评分 | 详情 | PDF 直链 | 其他支持 | 不支持或限制 |
-|---|---|:---:|---|:---:|---|---|
-| **Santa Clara** | [县开放数据 Socrata](https://data.sccgov.org/d/2u2d-8jej) | ✅ | ✅ 违规描述、严重违规标记、检查员备注 | ✅ | ✅ 牌色 | ❌ 超过两年的记录；更新可能滞后 |
-| **Alameda**（不含 Berkeley 市） | [ArcGIS 检查图层](https://opendata-acgov.hub.arcgis.com/search?q=Restaurant_Inspections) | ❌ | ✅ 违规摘要<br>❌ 完整原文、严重程度 | ❌ | ✅ 牌色 | ❌ 零违规检查；数据滞后 |
-| **San Francisco** | [DataSF `tvy3-wexg`](https://data.sf.gov/d/tvy3-wexg) | ❌ | ✅ 违规原文 | ❌ | ✅ 检查结果、门户搜索 | ❌ 2024 年前的记录；2025 年 7 月后记录明显减少 |
-| **San Mateo** | [MyEHS 公开接口](https://smcehs.my.site.com/s/inspection-report-search) | ❌ | ✅ 检查员备注、整改日期 | ❌ | ✅ 测温记录、门店页 | ❌ 按历史牌色筛选近期名单（只看最新结果） |
-| **Marin** | [Socrata `73zb-z5me`](https://data.marincounty.gov/d/73zb-z5me) | ❌ | ✅ 违规代码、严重违规标记<br>❌ 完整现场记录 | ❌ | ✅ 牌色 | ❌ 2014 年前的记录；常缺现场描述 |
-| **Contra Costa** | [县检查查询网页](https://hsdmobile.cchealth.org/ffinspectionsearch/InspectionSearch.aspx?AgencyID=2) | ❌ | ✅ 违规类别和分级<br>❌ 现场描述（见 PDF） | ✅ | ✅ 近五年记录、当前牌色 | ❌ 批量查询、近期名单 |
-
-用 Skill 或命令行时，只给店名、不给城市就只搜湾区六县。查西雅图地区要写明城市或县，或加上 `--region seattle`。
-
-**检查记录只反映当时的情况。查不到记录，不代表没有违规。**
-
-[命令行用法](#命令行用法) · [安装 Skill](#安装-skill) · [安装 MCP](#安装-mcp) · [批量查询](#批量查询) · [开发与评测](#开发与评测)
+> 检查记录描述检查当天的情况。「未见后续通过」表示没有找到后续检查通过的公开记录。遇到资料缺口，可到[官方查询入口](#人工查询与调研参考)核对。
 
 ## 命令行用法
 
-首次使用，先下载代码并离线检查城市归属（macOS / Linux）。已有代码可从仓库根目录运行第三条命令。
+只需 Python 3.9+ 和网络。常规查询无需第三方包、API Key 或个人时间线。首次使用先克隆完整仓库，在根目录运行。
 
 ```bash
 git clone https://github.com/kumo-home/bay-area-food-health-inspect.git
 cd bay-area-food-health-inspect
-python3 skills/restaurant-health-inspection/scripts/health_lookup.py route --city Milpitas
+python3 skills/restaurant-health-inspection/scripts/health_lookup.py lookup --name "KOI PALACE" --city Milpitas
 ```
 
-返回 `"status": "ok"` 和 `"county": "santa_clara"` 后，试试开头的查询或以下命令：
+要离线检查安装路径和城市归属，可运行 `python3 skills/restaurant-health-inspection/scripts/health_lookup.py route --city Milpitas`。它应返回 `"status": "ok"` 和 `"county": "santa_clara"`。
 
 ```bash
 cli=skills/restaurant-health-inspection/scripts/health_lookup.py
-python3 "$cli" lookup --address "46875 Warm Springs" --city Fremont  # 不知道店名：地址加城市或县
-python3 "$cli" lookup --name "UME TEA"                              # 查连锁店：只给店名，搜六县
-python3 "$cli" recent --city "San Jose" --days 14                   # 近期黄牌和关停，范围 1–93 天
-python3 "$cli" lookup --name "Din Tai Fung" --city Seattle            # Seattle city
-python3 "$cli" lookup --name "Din Tai Fung" --region seattle         # All four Seattle-area counties
-python3 "$cli" coverage --county all                                # 各县覆盖范围和已知缺口
+python3 "$cli" lookup --address "46875 Warm Springs" --city Fremont  # Match by address
+python3 "$cli" lookup --name "UME TEA"                              # Search six Bay Area counties
+python3 "$cli" recent --city "San Jose" --days 14                    # Recent conditional passes and closures
+python3 "$cli" lookup --name "Din Tai Fung" --city Seattle           # Search by city
+python3 "$cli" lookup --name "Din Tai Fung" --region seattle         # Search four Seattle-area counties
+python3 "$cli" coverage --county all                               # Coverage and known gaps
 ```
+
+近期查询支持 1 至 93 天。湾区除 Contra Costa 外的五县可查近期黄牌或关停，San Mateo 使用门店最新结果。西雅图地区的近期问题查询限 King County。
 
 ### 怎么读结果
 
@@ -75,30 +68,15 @@ python3 "$cli" coverage --county all                                # 各县覆�
 
 ## 安装 Skill
 
-启用 [Claude Skill](skills/restaurant-health-inspection/SKILL.md) 后，可以这样问：
+`restaurant-health-inspection` 使用开放的 SKILL.md 格式。助手需要能运行 Python 3.9+ 并访问县政府数据源。一个 Skill 覆盖两个地区，省略地区且上下文没有地点时默认查湾区。
 
-> Milpitas 的 Koi Palace 最近有严重违规吗？后来复查了吗？请附上官方报告。
+> Milpitas 的 Koi Palace 最近查到了什么？后来复查了吗？请附官方报告。
 
-**Claude Code**：仓库的 `.claude/skills/` 已链接到这个 Skill。想在其他项目里用，或下载时没保留链接，可以安装到个人目录：
-
-```bash
-mkdir -p ~/.claude/skills
-ln -s "$PWD/skills/restaurant-health-inspection" ~/.claude/skills/restaurant-health-inspection
-```
-
-**claude.ai 或 Claude 桌面版**：打包后，在 Settings → Capabilities → Skills 上传生成的 ZIP。
-
-```bash
-(cd skills && zip -r ../restaurant-health-inspection.zip restaurant-health-inspection -x '*/__pycache__/*')
-```
-
-客户端需允许执行 Python 和访问县政府数据源。下载 Santa Clara 报告还需访问 `stgencep.sccgov.org`。
+仓库里的 Claude Code 可直接使用已经链接好的 Skill。在其他项目里启用，或在 Claude 桌面版、网页端等客户端安装时，按[各客户端接入步骤](skills/restaurant-health-inspection/README.md#怎么接入)操作。支持其他 Skill 客户端的前提是具备 Python 执行权限和网络访问。
 
 ## 安装 MCP
 
-适用于 Claude Desktop、Claude Code 和 Cursor。需要 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/)。MCP 与 Skill 共用查询代码，请保留完整仓库。
-
-按你生活的地区选一个装，也可以都装：
+客户端须能通过 stdio 启动本地 MCP。需要 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/)。先克隆完整仓库，再在根目录按地区选一个安装，也可以都装。
 
 | MCP | 能查 | 说明 |
 |---|---|---|
@@ -106,8 +84,8 @@ ln -s "$PWD/skills/restaurant-health-inspection" ~/.claude/skills/restaurant-hea
 | `seattle-food-health-inspect-mcp` | King、Snohomish、Pierce、Kitsap | [安装和各县差别](seattle-food-health-inspect-mcp/README.md) |
 
 ```bash
-uv sync --locked --directory bay-area-food-health-inspect-mcp  # 湾区
-uv sync --locked --directory seattle-food-health-inspect-mcp   # 西雅图
+uv sync --locked --directory bay-area-food-health-inspect-mcp  # Bay Area
+uv sync --locked --directory seattle-food-health-inspect-mcp   # Seattle area
 ```
 
 **Claude Code** 可直接添加，只运行你要装的那一条：
@@ -130,13 +108,26 @@ python3 tools/timeline-restaurants/timeline_restaurants.py Timeline.json --dry-r
 **Google Places API (New) 可能计费。** 解析未缓存的地点会向 Google 发送 place ID。确认额度后，设置环境变量 `GOOGLE_MAPS_API_KEY`，或运行 `test -e .env || cp .env.example .env` 后在本地 `.env` 填写密钥。
 
 ```bash
-python3 tools/timeline-restaurants/timeline_restaurants.py Timeline.json --limit 5  # 最多解析 5 个新地点
-python3 tools/timeline-restaurants/query_with_skill.py data/timeline_restaurants.csv --limit 5  # 处理前 5 行
+python3 tools/timeline-restaurants/timeline_restaurants.py Timeline.json --limit 5  # Resolve up to 5 new places
+python3 tools/timeline-restaurants/query_with_skill.py data/timeline_restaurants.csv --limit 5  # Query the first 5 rows
 ```
 
 批量查询会跳过缺少城市的行和 Contra Costa 的门店。**不要提交** `.env`、`Timeline.json` 或 `data/` 下的个人导出与缓存。`data/benchmark/` 不在忽略范围内。
 
-也可以在[本机地图网页](webapp/README.md)上看湾区的近期黄/红牌和去过的餐厅，或西雅图 King County 的门口评级：`python3 webapp/server/server.py`。早期原型在 `tools/health-map/`。
+## 各县数据来源与查询范围
+
+下面是湾区六县的数据范围。西雅图地区四县的来源、评分和官网入口见 [King、Snohomish、Pierce 和 Kitsap](skills/restaurant-health-inspection/README.md#西雅图地区扩展)。西雅图网页地图覆盖 King County。
+
+表里的「评分」是官方百分制评分，「详情」是工具可直接返回的违规信息。通过 PDF 才能查到的内容单独列出。
+
+| 县 | 数据来源 | 评分 | 详情 | PDF 直链 | 其他支持 | 不支持或限制 |
+|---|---|:---:|---|:---:|---|---|
+| **Santa Clara** | [县开放数据 Socrata](https://data.sccgov.org/d/2u2d-8jej) | ✅ | ✅ 违规描述、严重违规标记、检查员备注 | ✅ | ✅ 牌色 | ❌ 超过两年的记录；更新可能滞后 |
+| **Alameda**（不含 Berkeley 市） | [ArcGIS 检查图层](https://opendata-acgov.hub.arcgis.com/search?q=Restaurant_Inspections) | ❌ | ✅ 违规摘要<br>❌ 完整原文、严重程度 | ❌ | ✅ 牌色 | ❌ 零违规检查；数据滞后 |
+| **San Francisco** | [DataSF `tvy3-wexg`](https://data.sf.gov/d/tvy3-wexg) | ❌ | ✅ 违规原文 | ❌ | ✅ 检查结果、门户搜索 | ❌ 2024 年前的记录；2025 年 7 月后记录明显减少 |
+| **San Mateo** | [MyEHS 公开接口](https://smcehs.my.site.com/s/inspection-report-search) | ❌ | ✅ 检查员备注、整改日期 | ❌ | ✅ 测温记录、门店页 | ❌ 按历史牌色筛选近期名单（只看最新结果） |
+| **Marin** | [Socrata `73zb-z5me`](https://data.marincounty.gov/d/73zb-z5me) | ❌ | ✅ 违规代码、严重违规标记<br>❌ 完整现场记录 | ❌ | ✅ 牌色 | ❌ 2014 年前的记录；常缺现场描述 |
+| **Contra Costa** | [县检查查询网页](https://hsdmobile.cchealth.org/ffinspectionsearch/InspectionSearch.aspx?AgencyID=2) | ❌ | ✅ 违规类别和分级<br>❌ 现场描述（见 PDF） | ✅ | ✅ 近五年记录、当前牌色 | ❌ 批量查询、近期名单 |
 
 ## 人工查询与调研参考
 
@@ -160,11 +151,13 @@ python3 tools/timeline-restaurants/query_with_skill.py data/timeline_restaurants
 
 详见[数据源调研](docs/research.md)和[各县字段说明](skills/restaurant-health-inspection/references/counties/)。第三方 [SafeDine](https://safedine.food/) 可辅助找店，结果以官方记录为准。
 
-> 2026-12-20 核对了公开页面，未提交查店请求、下载个案报告或拨打电话。Contra Costa 仅核对了县官网导航，未访问查询表单。
+> 2026 年 12 月 20 日核对了公开页面，Contra Costa 当时核对的是县官网导航。暂停服务和联系方式以县市官网为准。
 
 ## 开发与评测
 
-修改[共享查询核心](skills/restaurant-health-inspection/scripts/bayarea_health/)后，运行离线测试和静态检查：
+地图、Skill 和两个 MCP 共用 [Python 查询核心](skills/restaurant-health-inspection/scripts/bayarea_health/)。React + MapLibre 地图在 [webapp/](webapp/README.md)，产品首页在 [forkcheck-home/](forkcheck-home/README.md)，时间线脚本在 [tools/timeline-restaurants/](tools/timeline-restaurants/README.md)。
+
+查询核心改动后，从仓库根目录运行离线测试和静态检查。
 
 ```bash
 python3 -m unittest discover -s skills/restaurant-health-inspection/tests
@@ -176,6 +169,8 @@ uv run --locked --directory bay-area-food-health-inspect-mcp ruff check . ../mcp
 uv run --locked --directory bay-area-food-health-inspect-mcp ruff format --check . ../mcp-common ../seattle-food-health-inspect-mcp
 ```
 
-历史结果可[离线复核](benchmark/README.md)，不代表当前版本的准确率。重新跑 Gemini 评测可能计费；它调用配套命令行，不测试 MCP 协议。真实 stdio 验证见 [MCP 测试说明](bay-area-food-health-inspect-mcp/README.md#开发与测试)。
+地图改动时，按[地图开发说明](webapp/README.md#开发)运行前后端测试，然后在 `webapp/` 执行 `npm run build` 构建两个地区。
+
+历史评测结果及运行条件见[评测文档](benchmark/README.md)。Gemini 评测通过配套命令行运行，重跑可能计费。真实 stdio 验证见 [MCP 测试说明](bay-area-food-health-inspect-mcp/README.md#开发与测试)。
 
 [协作规范](AGENTS.md) · [MIT 许可证](LICENSE) · 使用检查记录时请遵守各数据源条款。

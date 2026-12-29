@@ -26,6 +26,8 @@ a{text-decoration:none;text-underline-offset:4px}
 :focus-visible{outline:3px solid var(--green);outline-offset:3px}
 ::selection{color:var(--ink);background:color-mix(in srgb,var(--green) 24%,var(--surface))}
 [hidden]{display:none!important}
+/* index.html holds both languages, lang.js picks one. Chinese without scripts. */
+:root[lang=en] .zh,:root:not([lang=en]) .en{display:none!important}
 .ico{width:1.23em;height:1.23em;display:inline-block;flex:none;vertical-align:-.2em;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .defs,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .skip:focus{position:fixed;z-index:125;background:var(--surface);padding:10px}
@@ -73,7 +75,10 @@ h1{white-space:nowrap;font-size:14.4cqw;line-height:1.14}
 .seal svg{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
 .callMarks{color:var(--green)}
 .seal .thought{position:absolute;left:-76%;top:-42%;width:65%;transform-origin:95% 92%;opacity:0}
-[data-theme=dark] .thought{stroke:#55716b}
+.thoughtFood{fill:#fffaf0;stroke:#344746;opacity:0;transform-origin:64px 49px}
+.bubbleTea{--food-delay:1.65s}
+.ramen{--food-delay:2.49s}
+[data-theme=dark] .thought{fill:#283c35;stroke:#8ea59a}
 
 /* Two spoken beats, a short pause, then the question. SVG pivots use the seal's viewBox. */
 @media(prefers-reduced-motion:no-preference){
@@ -88,15 +93,18 @@ h1{white-space:nowrap;font-size:14.4cqw;line-height:1.14}
   [data-asking] .sealEye{transform-box:fill-box;transform-origin:center;animation:blink .15s .02s ease-in-out,blink .16s 1.79s ease-in-out}
   [data-asking] .sealMouth{transform-origin:224px 345px;animation:speak 1.55s ease-in-out}
   [data-asking] .hindFins{transform-origin:707px 307px;animation:flick .42s .58s ease-in-out 2}
-  [data-asking=replay] .thought{animation:hungry 1.9s .79s ease-in-out}
-  [data-asking=replay] .steam{animation:steam .67s 1s ease-out 2}
-  [data-asking=replay] .dumpling{animation:syllable .48s 1.04s ease-in-out;transform-origin:63px 61px}
+  [data-asking] .thought{animation:hungry 2.88s .64s ease-in-out}
+  [data-asking] .thoughtFood{animation:considerFood .86s var(--food-delay,.81s) var(--ease) both}
   @keyframes hungry{
     0%,100%{opacity:0;transform:scale(.65)}
-    17%{opacity:1;transform:scale(1.06)}
-    25%,82%{opacity:1;transform:scale(1)}
+    7%{opacity:1;transform:scale(1.06)}
+    15%,91%{opacity:1;transform:scale(1)}
   }
-  @keyframes steam{from{opacity:0;transform:translateY(4px)}40%{opacity:1}to{opacity:0;transform:translateY(-4px)}}
+  @keyframes considerFood{
+    0%{opacity:0;transform:translateY(4px) scale(.86)}
+    20%,77%{opacity:1;transform:translateY(0) scale(1)}
+    100%{opacity:0;transform:translateY(-3px) scale(.95)}
+  }
   @keyframes syllable{
     18%{transform:translateY(.035em) scaleY(.94)}
     50%{transform:translateY(-.17em) rotate(-6deg)}
@@ -418,7 +426,7 @@ main{overflow-x:clip}
 #steps li+li{margin-top:10px}
 #steps li::marker{font-weight:630;color:var(--ink)}
 .phoneLink{gap:18px;margin-top:32px}
-.phoneLink span{color:var(--muted);font-size:14px}
+.phoneLink>div>span{color:var(--muted);font-size:14px}
 .qr img{display:block;border-radius:9px;border:1px solid var(--line)}
 .guide{background:var(--sunken)}
 .join{display:grid;grid-template-columns:.7fr 1.3fr;gap:var(--gap)}
@@ -592,7 +600,7 @@ footer a:last-child .ico{transform:rotate(180deg)}
   .question{font-size:16px;margin:18px 0 20px auto}
   #steps{margin-top:16px;font-size:15px}
   .phoneLink{margin-top:16px}
-  .qr,.phoneLink span{display:none}
+  .qr,.phoneLink>div>span{display:none}
   .simulator{--device-width:min(100%,clamp(282px,37svh,334px));width:auto;margin-top:24px}
   .device{--bezel:6px;border-radius:41px;--top:40px}
   .simFooter{padding-inline:6px}
@@ -833,7 +841,7 @@ mark.issue.short,#steps li>span{white-space:nowrap}
 @media(max-width:767px){
   .actions{flex-wrap:wrap;row-gap:8px}
   .actions a{white-space:nowrap}
-  .actions span{flex-basis:100%}
+  .actions>span{flex-basis:100%}
 }
 
 /* Motion, see motion.js */
@@ -917,3 +925,36 @@ mark.issue.short,#steps li>span{white-space:nowrap}
 @media(max-width:767px){.heroMap #heroView{top:12px;right:12px}
   /* Room for the longest row, so changing the view does not move the page. */
   #placeList{min-height:140px}}
+
+/* Language switch: beside the theme on wide screens, in the menu on phones, and in the footer. */
+.brand b{font-weight:inherit}
+[data-lang-switch]{font-weight:500;white-space:nowrap}
+.langSwitch{min-height:40px;padding-inline:4px;font-size:15px;color:var(--muted)}
+nav [data-lang-switch]{display:none}
+@media(hover:hover){[data-lang-switch]:hover{color:var(--ink)}footer [data-lang-switch]:hover{text-decoration:underline}}
+@media(max-width:767px){
+  .langSwitch{display:none}
+  nav [data-lang-switch]{display:block;text-align:left;padding:13px 0;border-top:1px solid var(--line);color:var(--ink)}
+}
+
+/* English runs longer than Chinese. */
+#eventCount i{font-style:normal}
+:root[lang=en] .headline{grid-template-columns:67% 33%}
+:root[lang=en] h1{font-size:11.2cqw;line-height:1.12}
+@supports not (width:1cqw){
+  :root[lang=en] h1{font-size:min(3.9vw,56px)}
+  @media(max-width:767px){:root[lang=en] h1{font-size:min(9.7vw,56px)}}
+}
+:root[lang=en] .leadIn{font-size:1.05em;margin-bottom:.2em}
+:root[lang=en] .swoop{width:2.2em}
+:root[lang=en] .questionMark{margin-left:.04em}
+:root[lang=en] .flipper>.reverse{padding-block:7px}
+:root[lang=en] .reverse b{font-size:13px;gap:2px 9px;margin-top:3px}
+:root[lang=en] .reverse b .ico{width:16px;height:16px}
+:root[lang=en] .front.rated{padding-block:9px}
+:root[lang=en] .visitLine a,:root[lang=en] .history small,:root[lang=en] #confirmPanel strong{white-space:nowrap}
+:root[lang=en] #phoneSheet .history small{font-size:11px;letter-spacing:-.02em}
+:root[lang=en] #confirmPanel strong{font-size:13px}
+:root[lang=en] .stepText .ico{margin-inline:2px -1px}
+/* The second line is longer here, so the thought floats above it, beside the lead-in. */
+:root[lang=en] .seal .thought{left:-48%;top:-102%}

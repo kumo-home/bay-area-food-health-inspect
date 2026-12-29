@@ -1,16 +1,26 @@
-# 餐厅卫生检查地图：湾区和西雅图
+# 饭前查地图 · 湾区和西雅图
 
-在地图上看餐厅的官方卫生检查。湾区在 `/sf-bay-area/`，[西雅图](#西雅图地图)（King County）在 `/seattle/`，两张地图由同一个程序提供。以下运行步骤适用于本机版。
+按店名或地址找餐厅，查看历次检查、违规详情、复查结果和官方报告。湾区地图覆盖六县，西雅图地图覆盖 King County。
+
+[打开湾区地图](https://food.cloud-kumo-home.com/sf-bay-area/) · [打开西雅图地图](https://food.cloud-kumo-home.com/seattle/) · [返回项目首页](../README.md)
 
 ## 运行
 
-从**仓库根目录**执行。只需要 Python 3.9+，网页已经构建在 `webapp/dist/` 里：
+新克隆仓库后，先用 Node 22+ 构建两个地区。构建产物在 `webapp/dist/`，该目录由本机生成。
 
 ```bash
-python3 webapp/server/server.py          # 自动打开 http://127.0.0.1:8765/sf-bay-area/，西雅图是 http://127.0.0.1:8765/seattle/
-python3 webapp/server/server.py --demo   # 虚构数据，截图或演示用
-python3 webapp/server/server.py --lan    # 手机和 iPad 也能打开
+(cd webapp && npm ci && npm run build)
 ```
+
+构建完成后，在**仓库根目录**用 Python 3.9+ 启动本机版。改过前端后，重新运行上面的构建命令。
+
+```bash
+python3 webapp/server/server.py          # Open the Bay Area map
+python3 webapp/server/server.py --demo   # Use fictional data
+python3 webapp/server/server.py --lan    # Open the map from another device on Wi-Fi
+```
+
+湾区和西雅图分别在 `http://127.0.0.1:8765/sf-bay-area/` 和 `http://127.0.0.1:8765/seattle/`。`--demo` 使用虚构的检查记录，地图底图仍需联网加载。
 
 ### 在手机和 iPad 上打开
 
@@ -21,12 +31,6 @@ python3 webapp/server/server.py --lan    # 手机和 iPad 也能打开
 - 连接是 HTTP，没有加密，只在自己家的 Wi-Fi 用，不要在咖啡店或酒店的公共 Wi-Fi 用。
 - 电脑要醒着，程序要一直运行。macOS 第一次可能会问是否允许 Python 接受传入连接，选允许。
 - 打不开 `.local` 地址就用 IP 那个；IP 可能会变，以终端显示的为准。访客 Wi-Fi 通常不让设备互相连接。
-
-`dist/` 不进 git。重新克隆仓库后，或者改了 `src/` 之后，先构建一次（Node 22+）：
-
-```bash
-cd webapp && npm install && npm run build   # 两个地区都构建
-```
 
 ## 功能
 
