@@ -182,6 +182,7 @@ function Sources({ suggest }: { suggest: boolean }) {
         <li>{t(`搜索时，店名提示在浏览器里比对。按回车查询后，店名或地址会${via}发给县网站或美国人口普查局。${suggest ? '输入地址时，也会发给 Esri 找地址提示。' : ''}`, `Name suggestions are matched in your browser. When you press Enter, the name or address goes ${via} to county websites or the US Census Bureau.${suggest ? ' Addresses are also sent to Esri as you type, for suggestions.' : ''}`)}</li>
         <li>{t('在“我去过的”里导入的文件只在浏览器里解析，不上传，也不保存。你选了哪些店只记在这个浏览器里。查它们的检查时，会把店名和地址发给县网站，不含到访时间。', 'Files imported in My visits are read only in your browser. They are not uploaded or saved. The places you pick are remembered only in this browser. Checking their inspections sends names and addresses to county websites, without visit times.')}</li>
         <li>{t('只有你选择用 Google 查店名时，才会把地点编号发给 Google。', 'Place IDs go to Google only if you choose to look up names with Google.')}</li>
+        {HOSTED && <li>{t('本站用 Vercel 统计访问量：打开了哪个页面、从哪个网站来、大概在哪个城市、用什么设备和浏览器。不用 cookie，统计里没有你看了哪家店、搜了什么。', 'This site counts visits with Vercel: the page opened, the site you came from, your approximate city, and your device and browser. It uses no cookies, and the statistics do not include which places you viewed or what you searched for.')}</li>}
       </ul>
     </>
   );

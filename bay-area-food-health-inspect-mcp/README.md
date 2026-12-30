@@ -40,54 +40,26 @@ AI 应用在本机启动这个服务并调用工具，服务再去查各县的�
 
 查询逻辑和 skill 共用同一份核心代码 `bayarea_health`，位于 `../skills/restaurant-health-inspection/scripts/bayarea_health/`。和西雅图 MCP 相同的部分（参数检查、输出格式、缓存设置、命令行）在 `../mcp-common/`。本项目不依赖上级目录的 Timeline、Places 缓存、`.env` 或 Google API Key。
 
-## 安装
+## 安装并接入 AI 应用
 
-需要 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/)。请保留完整仓库的目录结构。本文命令均在 `bay-area-food-health-inspect-mcp/` 目录运行。首次安装、目录改名或版本升级后先同步，避免旧环境找不到新包：
-
-```bash
-uv sync --locked
-uv run --locked bay-area-food-health-inspect --help
-uv run --locked pytest -q tests/test_mcp.py
-```
-
-最后一条离线验证工具列表、结构化输出和真实 stdio 子进程。以下为可选联网示例，直接调用配套 CLI，不经过 MCP 协议：
-
-```bash
-uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 coverage
-uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 lookup "DIN TAI FUNG" --city "Santa Clara"
-uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 search --city Fremont --address "46875 Warm Springs Blvd"
-uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 health scc:PR0300002 --history-limit 5
-```
-
-MCP 和 CLI 用 `truststore` 按操作系统的证书库验证 HTTPS，避免 uv 自带的 Python 在 macOS 上验证部分县网站时报 `CERTIFICATE_VERIFY_FAILED`。
-
-`uv sync` 以可编辑方式安装：共享核心和 `mcp-common` 通过 `dev-mode-dirs` 直接从原目录加载，改了不需要重装。打 wheel（`uv build`）时 `hatch_build.py` 会把两者复制进包里，所以 wheel 可以单独分发。上面的 ID 仅示范格式。
-
-## 接入 AI 应用
+先装好 [uv](https://docs.astral.sh/uv/)，不用克隆仓库。第一次启动时，`uvx` 会自动下载这个 MCP 和它需要的 Python。
 
 这个 MCP 在本机运行，通过 stdio 通信，所以应用必须能启动本机的 MCP 服务。只能连接远程 MCP 的平台（比如 ChatGPT）目前还不能直接接入。
 
-先完成上面的 `uv sync --locked`，再按你用的应用选一种。
-
-**Claude Code**：在 `bay-area-food-health-inspect-mcp/` 目录运行：
+**Claude Code**：
 
 ```bash
-claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD" bay-area-food-health-inspect-mcp
+claude mcp add bay-area-food-health-inspect -- uvx bay-area-food-health-inspect-mcp
 ```
 
-**Claude Desktop、Cursor 等**：把下面的配置加进应用的 MCP 设置，然后重启应用。其他能启动本机 MCP 的应用一般也用这份配置，但还没有逐个实测。
-
-将两处 `/absolute/path/to` 替换成仓库根目录的绝对路径。应用找不到 `uv` 时，把 `command` 改成 `command -v uv` 输出的路径。同样的内容也在 [examples/mcp-config.json](examples/mcp-config.json)。
+**Claude Desktop、Cursor 等**：把下面的配置加进应用的 MCP 设置，然后重启应用。其他能启动本机 MCP 的应用一般也用这份配置，但还没有逐个实测。应用找不到 `uvx` 时，把 `command` 改成 `command -v uvx` 输出的路径。同样的内容也在 [examples/mcp-config.json](examples/mcp-config.json)。
 
 ```json
 {
   "mcpServers": {
     "bay-area-food-health-inspect": {
-      "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/bay-area-food-health-inspect-mcp", "bay-area-food-health-inspect-mcp"],
-      "env": {
-        "FOOD_HEALTH_INSPECT_CACHE_PATH": "/absolute/path/to/bay-area-food-health-inspect-mcp/.cache/cache.sqlite3"
-      }
+      "command": "uvx",
+      "args": ["bay-area-food-health-inspect-mcp"]
     }
   }
 }
@@ -143,6 +115,33 @@ claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD
 
 ## 开发与测试
 
+### 从源码运行
+
+改代码时用这种方式。需要 Python 3.11+ 和 uv。先克隆仓库，并保留完整仓库的目录结构。本文命令均在 `bay-area-food-health-inspect-mcp/` 目录运行。首次安装、目录改名或版本升级后先同步，避免旧环境找不到新包：
+
+```bash
+uv sync --locked
+uv run --locked bay-area-food-health-inspect --help
+uv run --locked pytest -q tests/test_mcp.py
+```
+
+最后一条离线验证工具列表、结构化输出和真实 stdio 子进程。以下为可选联网示例，直接调用配套 CLI，不经过 MCP 协议：
+
+```bash
+uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 coverage
+uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 lookup "DIN TAI FUNG" --city "Santa Clara"
+uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 search --city Fremont --address "46875 Warm Springs Blvd"
+uv run --locked bay-area-food-health-inspect --cache-path .cache/cache.sqlite3 health scc:PR0300002 --history-limit 5
+```
+
+MCP 和 CLI 用 `truststore` 按操作系统的证书库验证 HTTPS，避免 uv 自带的 Python 在 macOS 上验证部分县网站时报 `CERTIFICATE_VERIFY_FAILED`。
+
+`uv sync` 以可编辑方式安装：共享核心和 `mcp-common` 通过 `dev-mode-dirs` 直接从原目录加载，改了不需要重装。打 wheel（`uv build`）时 `hatch_build.py` 会把两者复制进包里，所以 wheel 可以单独分发。上面的 ID 仅示范格式。
+
+要让 AI 应用用你改过的源码，把启动命令换成 `uv run --locked --directory /absolute/path/to/bay-area-food-health-inspect-mcp bay-area-food-health-inspect-mcp`。
+
+### 测试
+
 ```bash
 uv run --locked pytest                     # MCP：服务层、缓存、真实 stdio 传输（离线）
 uv run --locked ruff check . ../mcp-common && uv run --locked ruff format --check . ../mcp-common
@@ -158,3 +157,10 @@ uv run --locked python scripts/verify_live.py --sample-size 1
 ```
 
 结果写入本地忽略的 `.cache/live-verification.json`。
+
+### 发布新版本
+
+1. 改 `pyproject.toml` 里的 `version`，运行 `uv lock`，提交并推送到 `main`。
+2. 打标签并推送，标签里的版本号要和 `pyproject.toml` 一致：`git tag bay-area-v0.3.0 && git push origin bay-area-v0.3.0`。西雅图 MCP 的标签以 `seattle-v` 开头。
+
+[publish.yml](../.github/workflows/publish.yml) 会测试、打包、发布到 PyPI，再生成 GitHub Release。发布过的版本号不能再用。

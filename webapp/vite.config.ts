@@ -6,7 +6,7 @@ import { DEFAULT, REGIONS } from './src/regions/list';
 // @ts-expect-error Plain JavaScript module without type declarations.
 import { landing } from './tools/landing.mjs';
 // @ts-expect-error Plain JavaScript module without type declarations.
-import { asked, fileOf } from './tools/region.mjs';
+import { asked, fileOf, hosted } from './tools/region.mjs';
 
 /** Which map to build or serve: REGION=bay npm run build */
 const name: string = asked || DEFAULT;
@@ -23,8 +23,12 @@ export default defineConfig({
         html: html.replace('%TITLE%', title),
         // Same addresses as getMeta() and getRecent() in src/lib/api.ts, or the browser downloads them twice.
         // The metadata comes first because county requests depend on it.
-        tags: [`/api/meta?region=${id}`, ...(big ? ['time', 'list'].map((part) => `${recentPath(big)}&part=${part}`) : [])]
-          .map((href) => ({ tag: 'link', injectTo: 'head' as const, attrs: { rel: 'preload', href, as: 'fetch', crossorigin: true } })),
+        tags: [
+          ...[`/api/meta?region=${id}`, ...(big ? ['time', 'list'].map((part) => `${recentPath(big)}&part=${part}`) : [])]
+            .map((href) => ({ tag: 'link', injectTo: 'head' as const, attrs: { rel: 'preload', href, as: 'fetch', crossorigin: true } })),
+          // Visitor statistics, shared with the homepage (forkcheck-home/public/stats.js).
+          ...(hosted ? [{ tag: 'script', injectTo: 'head' as const, attrs: { defer: true, src: '/stats.js' } }] : []),
+        ],
       }),
     },
     landing(Object.values(REGIONS).map((r) => r.path)),

@@ -1,17 +1,10 @@
 {
   "mcpServers": {
     "seattle-food-health-inspect": {
-      "command": "uv",
+      "command": "uvx",
       "args": [
-        "run",
-        "--locked",
-        "--directory",
-        "/absolute/path/to/seattle-food-health-inspect-mcp",
         "seattle-food-health-inspect-mcp"
-      ],
-      "env": {
-        "FOOD_HEALTH_INSPECT_CACHE_PATH": "/absolute/path/to/seattle-food-health-inspect-mcp/.cache/cache.sqlite3"
-      }
+      ]
     }
   }
 }

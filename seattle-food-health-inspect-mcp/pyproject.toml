@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "seattle-food-health-inspect-mcp"
 version = "0.1.0"
 description = "Read-only MCP tools for official Seattle-area food inspection records (King, Snohomish, Pierce, Kitsap)."
-readme = "README.md"
+dynamic = ["readme"]  # README.md with links that work on PyPI, see hatch_build.py.
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
@@ -19,10 +19,19 @@ dependencies = [
 seattle-food-health-inspect-mcp = "seattle_food_health_inspect_mcp.server:main"
 seattle-food-health-inspect = "seattle_food_health_inspect_mcp.cli:main"
 
+[project.urls]
+Homepage = "https://food.cloud-kumo-home.com"
+Repository = "https://github.com/kumo-home/bay-area-food-health-inspect"
+Issues = "https://github.com/kumo-home/bay-area-food-health-inspect/issues"
+
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.14,<1"]
 
+[tool.hatch.metadata.hooks.custom]
+path = "hatch_build.py"
+
 [tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"  # The upload tool does not know the newer 2.5 yet.
 packages = ["src/seattle_food_health_inspect_mcp"]
 dev-mode-dirs = ["src", "../mcp-common", "../skills/restaurant-health-inspection/scripts"]
 
@@ -32,6 +41,9 @@ dev-mode-dirs = ["src", "../mcp-common", "../skills/restaurant-health-inspection
 # packages in (hatch_build.py).
 [tool.hatch.build.targets.wheel.hooks.custom]
 path = "hatch_build.py"
+
+[tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
 
 [tool.hatch.build.targets.sdist.force-include]
 "../skills/restaurant-health-inspection/scripts/bayarea_health" = "bayarea_health"

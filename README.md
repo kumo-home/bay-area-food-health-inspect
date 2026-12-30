@@ -79,26 +79,21 @@ python3 "$cli" coverage --county all                               # Coverage an
 
 ## 安装 MCP
 
-客户端须能通过 stdio 启动本地 MCP。需要 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/)。先克隆完整仓库，再在根目录按地区选一个安装，也可以都装。
+客户端须能通过 stdio 启动本地 MCP。先装好 [uv](https://docs.astral.sh/uv/)，不用克隆仓库。按地区选一个安装，也可以都装。
 
 | MCP | 能查 | 说明 |
 |---|---|---|
 | `bay-area-food-health-inspect-mcp` | 湾区六县 | [工具参数和缓存设置](bay-area-food-health-inspect-mcp/README.md) |
 | `seattle-food-health-inspect-mcp` | King、Snohomish、Pierce、Kitsap | [安装和各县差别](seattle-food-health-inspect-mcp/README.md) |
 
-```bash
-uv sync --locked --directory bay-area-food-health-inspect-mcp  # Bay Area
-uv sync --locked --directory seattle-food-health-inspect-mcp   # Seattle area
-```
-
 **Claude Code** 可直接添加，只运行你要装的那一条：
 
 ```bash
-claude mcp add bay-area-food-health-inspect -- uv run --locked --directory "$PWD/bay-area-food-health-inspect-mcp" bay-area-food-health-inspect-mcp
-claude mcp add seattle-food-health-inspect -- uv run --locked --directory "$PWD/seattle-food-health-inspect-mcp" seattle-food-health-inspect-mcp
+claude mcp add bay-area-food-health-inspect -- uvx bay-area-food-health-inspect-mcp
+claude mcp add seattle-food-health-inspect -- uvx seattle-food-health-inspect-mcp
 ```
 
-**其他客户端**：复制[湾区](bay-area-food-health-inspect-mcp/examples/mcp-config.json)或[西雅图](seattle-food-health-inspect-mcp/examples/mcp-config.json)的配置示例，将两处 `/absolute/path/to` 替换为仓库根目录的绝对路径（运行 `pwd` 查看）。找不到 `uv` 时，将 `command` 改为 `command -v uv` 输出的路径。重启后用 `lookup_restaurant` 查店。
+**其他客户端**：复制[湾区](bay-area-food-health-inspect-mcp/examples/mcp-config.json)或[西雅图](seattle-food-health-inspect-mcp/examples/mcp-config.json)的配置示例。找不到 `uvx` 时，将 `command` 改为 `command -v uvx` 输出的路径。重启后用 `lookup_restaurant` 查店。
 
 ## 批量查询
 

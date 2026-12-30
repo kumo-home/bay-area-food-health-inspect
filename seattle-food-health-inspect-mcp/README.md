@@ -36,27 +36,17 @@ AI 应用在本机启动这个服务并调用工具，服务再去查各县的�
   <img alt="MCP 架构图：AI agent 通过本机 MCP 服务调用共享的查询核心，访问四个县的官方数据" src="assets/architecture-light.svg">
 </picture>
 
-## 安装
+## 安装并接入 AI 应用
 
-需要 Python 3.11+ 和 [uv](https://docs.astral.sh/uv/)。请保留完整仓库的目录结构。本文命令均在 `seattle-food-health-inspect-mcp/` 目录运行：
-
-```bash
-uv sync --locked
-uv run --locked pytest -q  # 离线验证
-uv run --locked seattle-food-health-inspect lookup "DIN TAI FUNG" --city Seattle  # 联网试查一家店
-```
-
-## 接入 AI 应用
-
-这个 MCP 在本机运行，通过 stdio 通信，所以应用必须能启动本机的 MCP 服务。
+先装好 [uv](https://docs.astral.sh/uv/)，不用克隆仓库。第一次启动时，`uvx` 会自动下载这个 MCP 和它需要的 Python。它在本机运行，通过 stdio 通信，所以应用必须能启动本机的 MCP 服务。
 
 **Claude Code**：
 
 ```bash
-claude mcp add seattle-food-health-inspect -- uv run --locked --directory "$PWD" seattle-food-health-inspect-mcp
+claude mcp add seattle-food-health-inspect -- uvx seattle-food-health-inspect-mcp
 ```
 
-**Claude Desktop、Cursor 等**：把 [examples/mcp-config.json](examples/mcp-config.json) 的内容加进应用的 MCP 设置，将两处 `/absolute/path/to` 替换成仓库根目录的绝对路径，然后重启应用。应用找不到 `uv` 时，把 `command` 改成 `command -v uv` 输出的路径。
+**Claude Desktop、Cursor 等**：把 [examples/mcp-config.json](examples/mcp-config.json) 的内容加进应用的 MCP 设置，然后重启应用。应用找不到 `uvx` 时，把 `command` 改成 `command -v uvx` 输出的路径。
 
 两个 MCP 都装时，把两段配置放进同一个 `mcpServers`：
 
@@ -64,16 +54,28 @@ claude mcp add seattle-food-health-inspect -- uv run --locked --directory "$PWD"
 {
   "mcpServers": {
     "bay-area-food-health-inspect": {
-      "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/bay-area-food-health-inspect-mcp", "bay-area-food-health-inspect-mcp"]
+      "command": "uvx",
+      "args": ["bay-area-food-health-inspect-mcp"]
     },
     "seattle-food-health-inspect": {
-      "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/seattle-food-health-inspect-mcp", "seattle-food-health-inspect-mcp"]
+      "command": "uvx",
+      "args": ["seattle-food-health-inspect-mcp"]
     }
   }
 }
 ```
+
+### 从源码运行
+
+改代码时用这种方式。需要 Python 3.11+ 和 uv。先克隆仓库，保留完整的目录结构，再在 `seattle-food-health-inspect-mcp/` 目录运行：
+
+```bash
+uv sync --locked
+uv run --locked pytest -q  # 离线验证
+uv run --locked seattle-food-health-inspect lookup "DIN TAI FUNG" --city Seattle  # 联网试查一家店
+```
+
+发布新版本的步骤见[湾区 MCP 的说明](../bay-area-food-health-inspect-mcp/README.md#发布新版本)。
 
 ## 工具
 
