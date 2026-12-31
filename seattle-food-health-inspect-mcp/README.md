@@ -23,7 +23,7 @@
 | **King** | Seattle、Bellevue、Redmond、Renton | 扣分、违规标题、关停、县当前评级，2021 年起 | 检查员的现场描述 |
 | **Snohomish** | Everett、Lynnwood、Edmonds | 扣分、违规、检查员的现场描述，近三年 | 是否通过或关停 |
 | **Pierce** | Tacoma、Lakewood、Puyallup | 最近十次检查的结论、关停、县当前评级，多数检查有 PDF 链接 | 违规细节（在 PDF 里） |
-| **Kitsap** | Bremerton、Bainbridge Island | 分数、违规标题、关停、县当前评级，2024 年起 | 检查员的现场描述 |
+| **Kitsap** | Bremerton、Bainbridge Island | 分数、违规标题、关停、县当前评级，2022 年起 | 检查员的现场描述 |
 
 数据来自哪里、评分规则和官网人工查询入口，见 [skill 的西雅图地区扩展](../skills/restaurant-health-inspection/README.md#西雅图地区扩展)。
 

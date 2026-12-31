@@ -39,7 +39,7 @@ CAPABILITIES = {
     "has_inspection_type": True,
     "has_inspector_comments": False,
     "violation_text_truncated": False,
-    "history_window": "2024 to present",
+    "history_window": "2022 to present",
     "update_frequency": "live county website; the search layer is refreshed every few days",
 }
 HISTORY_NOTE = (
@@ -66,11 +66,11 @@ def _text(fragment: str) -> str:
 
 def parse_history(page: str) -> list[list[str]]:
     """[[date, score, description], ...] as printed, newest first."""
-    if "Food Establishment Scores" not in page:
-        raise SourceError("Unexpected page from the county website (layout changed?).")
     start = page.find('id="GridViewAppStatus"')
-    if start < 0:  # "no inspection scores available at this time"
-        return []
+    if start < 0:
+        if "no inspection scores available" in page:
+            return []
+        raise SourceError("Unexpected page from the county website (layout changed?).")
     rows = []
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", page[start:].split("</table>")[0], re.S):
         cells = [_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
@@ -189,14 +189,14 @@ class Adapter:
                         message=message, sources=sources, warnings=warnings)
 
     def health(self, official_id: str, history: int) -> dict:
-        if not re.fullmatch(r"[A-Z]{1,5}\d{1,8}", official_id):
+        if not re.fullmatch(r"[A-Za-z]{1,5}\d{1,8}", official_id):
             return response("invalid_argument", message="Use a restaurant_id returned by `search`.")
         sources: list = []
         warnings: list = [HISTORY_NOTE]
         url = HISTORY_URL + official_id
         try:
             # The layer pads its ids with spaces, so ask for the start and compare here.
-            rows = [self._restaurant(f) for f in self._query(like("EstID", f"{official_id}%"), sources, warnings)]
+            rows = [self._restaurant(f) for f in self._query(like("EstID", f"{official_id.upper()}%"), sources, warnings)]
             restaurant = next((r for r in rows if r["official_id"] == official_id), None)
             if not restaurant:
                 return response("not_found", message="No establishment with that id.", sources=sources, warnings=warnings)

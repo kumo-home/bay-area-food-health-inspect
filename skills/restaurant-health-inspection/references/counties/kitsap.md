@@ -7,7 +7,7 @@ the city, the county or the id says so.
 
 - Search: the ArcGIS layer behind the county's food map (about 1,300 establishments, with coordinates).
 - History: https://secure.kitsappublichealth.org/FoodProgram/FoodScoreRecords.aspx?EstID=…, one page per
-  establishment, read live. It starts in 2024. The page is in `source_links`.
+  establishment, read live. It starts in 2022. The page is in `source_links`.
 - The reports themselves open only from a button on that page; there is no link to one visit's report.
 
 ## Rules that differ from the Bay Area

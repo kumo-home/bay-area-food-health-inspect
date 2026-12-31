@@ -91,10 +91,10 @@ class SnohomishTests(Base):
 # ---------- Kitsap ----------
 
 
-KITSAP_PAGE = """<h1>Food Establishment Scores</h1><table id="GridViewAppStatus">
-<tr><th>Date</th><th>Score</th><th>City</th><th>Description</th></tr>
-<tr><td>10/29/2026</td><td>81.25</td><td>SILVERDALE</td><td>ROUTINE INSPECTION. ESTABLISHMENT CLOSURE: closed during
- inspection. Inadequate handwashing. PIC certified, code compliant. </td></tr>
+KITSAP_PAGE = """<h1>Food establishment scores</h1><table class="kph-grid" id="GridViewAppStatus">
+<tr class="kph-head"><th scope="col">Date</th><th>Score</th><th>City</th><th>Description</th></tr>
+<tr><td class="c-title c-nowrap">10/29/2026</td><td class="c-score">81.25</td><td>SILVERDALE</td><td>ROUTINE INSPECTION. ESTABLISHMENT CLOSURE: closed during
+ inspection. <span style="color:Red">Inadequate handwashing.</span> PIC certified, code compliant. </td></tr>
 <tr><td>03/03/2026</td><td>100</td><td>SILVERDALE</td><td>ROUTINE INSPECTION. No violations present at time of inspection.</td></tr>
 <tr><td>01/05/2026</td><td>N/A</td><td>SILVERDALE</td><td>Inspection attempted.</td></tr></table>"""
 
@@ -120,8 +120,15 @@ class KitsapTests(Base):
 
     def test_changed_page_is_an_error_not_a_clean_record(self):
         self.assertEqual(self.adapter("<html>Maintenance</html>").health("KC1", 5)["status"], "source_unavailable")
-        self.assertEqual(self.adapter("Food Establishment Scores: no inspection scores available").health("KC1", 5)["status"],
-                         "no_inspections")
+        self.assertEqual(self.adapter("<h1>Food establishment scores</h1>").health("KC1", 5)["status"], "source_unavailable")
+        self.assertEqual(self.adapter("For the establishment selected, there are no inspection scores available at this time.")
+                         .health("KC1", 5)["status"], "no_inspections")
+
+    def test_a_few_ids_are_lower_case(self):
+        row = {"EstID": "kc0652 ", "EstName": "EXAMPLE DELI"}
+        fetcher = self.fetcher(lambda url: {"features": [{"attributes": row}] if "KC0652" in url else []})
+        out = kitsap.Adapter(fetcher, get_page=lambda url: KITSAP_PAGE).health("kc0652", 5)
+        self.assertEqual((out["status"], out["restaurant"]["official_id"]), ("ok", "kc0652"))
 
 
 # ---------- Pierce ----------

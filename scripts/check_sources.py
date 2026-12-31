@@ -52,8 +52,9 @@ def need(ok: object, message: str) -> None:
 
 def check_lookup(county: str) -> str:
     out = service.lookup_place(NAME, CITIES[county], None, county, 1, 2)
-    need(out["status"] == "ok", f"lookup: {out['status']}: {out.get('message') or out.get('warnings')}")
     facility = (out.get("facilities") or [{}])[0]
+    reason = facility.get("message") or out.get("message") or out.get("warnings")
+    need(out["status"] == "ok", f"lookup: {out['status']}: {reason}")
     shop = facility.get("restaurant") or {}
     for field in ("restaurant_id", "name", "address"):
         need(shop.get(field), f"lookup: the shop has no {field}")

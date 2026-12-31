@@ -42,7 +42,7 @@
 | **King**（含 Seattle、Bellevue） | [Socrata `r878-4sxa`](https://data.kingcounty.gov/d/r878-4sxa) | ❌ 只有扣分，0 分最好 | ✅ 违规标题、RED/BLUE 分级和扣分<br>❌ 现场描述 | ❌ | ✅ 关停记录、县当前评级 | ❌ 2021 年前的记录；没有黄牌 |
 | **Snohomish**（含 Everett、Lynnwood） | [县检查查询网页](https://snohomishonline.envisionconnect.com/#/pa1/search) | ❌ 只有扣分，0 分最好 | ✅ 违规标题、严重程度、检查员现场描述 | ❌ | ✅ 近三年记录，超市按部门分开 | ❌ 是否通过或关停（县里不公布）；近期名单 |
 | **Pierce**（含 Tacoma、Lakewood） | [县检查查询网页](https://aca-prod.accela.com/TPCHD/GeneralProperty/PropertyLookUp.aspx?isFoodFacility=Y&TabName=APO) | ❌ 只有最近一次的高风险扣分 | ❌ 违规都在 PDF 里 | ✅ | ✅ 每次检查的结论、关停记录、县当前评级 | ❌ 最近十次以前的记录；近期名单；查一家可能要半分钟 |
-| **Kitsap**（含 Bremerton、Bainbridge Island） | [县餐厅地图](https://www.kitsappublichealth.org/fle/foodscores) | ✅ 满分 100，但和 Santa Clara 不是同一套标准 | ✅ 违规标题<br>❌ 现场描述、严重程度 | ❌ | ✅ 关停记录、县当前评级、坐标 | ❌ 2024 年前的记录；近期名单 |
+| **Kitsap**（含 Bremerton、Bainbridge Island） | [县餐厅地图](https://www.kitsappublichealth.org/fle/foodscores) | ✅ 满分 100，但和 Santa Clara 不是同一套标准 | ✅ 违规标题<br>❌ 现场描述、严重程度 | ❌ | ✅ 关停记录、县当前评级、坐标 | ❌ 2022 年前的记录；近期名单 |
 
 各县的字段、评分规则和查店技巧见 [King](references/counties/king.md)、[Snohomish](references/counties/snohomish.md)、[Pierce](references/counties/pierce.md)、[Kitsap](references/counties/kitsap.md)。
 
