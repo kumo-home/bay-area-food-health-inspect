@@ -38,12 +38,12 @@ AI 应用在本机启动这个服务并调用工具，服务再去查各县的�
 
 ## 安装并接入 AI 应用
 
-先装好 [uv](https://docs.astral.sh/uv/)，不用克隆仓库。第一次启动时，`uvx` 会自动下载这个 MCP 和它需要的 Python。它在本机运行，通过 stdio 通信，所以应用必须能启动本机的 MCP 服务。
+先装好 [uv](https://docs.astral.sh/uv/) 和 Git，不用自己克隆仓库。第一次启动时，`uvx` 会自动从 GitHub 下载这个 MCP 和它需要的 Python，可能要等半分钟。它在本机运行，通过 stdio 通信，所以应用必须能启动本机的 MCP 服务。
 
 **Claude Code**：
 
 ```bash
-claude mcp add seattle-food-health-inspect -- uvx seattle-food-health-inspect-mcp
+claude mcp add seattle-food-health-inspect -- uvx --from "git+https://github.com/kumo-home/bay-area-food-health-inspect#subdirectory=seattle-food-health-inspect-mcp" seattle-food-health-inspect-mcp
 ```
 
 **Claude Desktop、Cursor 等**：把 [examples/mcp-config.json](examples/mcp-config.json) 的内容加进应用的 MCP 设置，然后重启应用。应用找不到 `uvx` 时，把 `command` 改成 `command -v uvx` 输出的路径。
@@ -55,11 +55,11 @@ claude mcp add seattle-food-health-inspect -- uvx seattle-food-health-inspect-mc
   "mcpServers": {
     "bay-area-food-health-inspect": {
       "command": "uvx",
-      "args": ["bay-area-food-health-inspect-mcp"]
+      "args": ["--from", "git+https://github.com/kumo-home/bay-area-food-health-inspect#subdirectory=bay-area-food-health-inspect-mcp", "bay-area-food-health-inspect-mcp"]
     },
     "seattle-food-health-inspect": {
       "command": "uvx",
-      "args": ["seattle-food-health-inspect-mcp"]
+      "args": ["--from", "git+https://github.com/kumo-home/bay-area-food-health-inspect#subdirectory=seattle-food-health-inspect-mcp", "seattle-food-health-inspect-mcp"]
     }
   }
 }
@@ -74,8 +74,6 @@ uv sync --locked
 uv run --locked pytest -q  # 离线验证
 uv run --locked seattle-food-health-inspect lookup "DIN TAI FUNG" --city Seattle  # 联网试查一家店
 ```
-
-发布新版本的步骤见[湾区 MCP 的说明](../bay-area-food-health-inspect-mcp/README.md#发布新版本)。
 
 ## 工具
 

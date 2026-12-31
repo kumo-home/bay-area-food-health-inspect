@@ -42,14 +42,14 @@ AI 应用在本机启动这个服务并调用工具，服务再去查各县的�
 
 ## 安装并接入 AI 应用
 
-先装好 [uv](https://docs.astral.sh/uv/)，不用克隆仓库。第一次启动时，`uvx` 会自动下载这个 MCP 和它需要的 Python。
+先装好 [uv](https://docs.astral.sh/uv/) 和 Git，不用自己克隆仓库。第一次启动时，`uvx` 会自动从 GitHub 下载这个 MCP 和它需要的 Python，可能要等半分钟。
 
 这个 MCP 在本机运行，通过 stdio 通信，所以应用必须能启动本机的 MCP 服务。只能连接远程 MCP 的平台（比如 ChatGPT）目前还不能直接接入。
 
 **Claude Code**：
 
 ```bash
-claude mcp add bay-area-food-health-inspect -- uvx bay-area-food-health-inspect-mcp
+claude mcp add bay-area-food-health-inspect -- uvx --from "git+https://github.com/kumo-home/bay-area-food-health-inspect#subdirectory=bay-area-food-health-inspect-mcp" bay-area-food-health-inspect-mcp
 ```
 
 **Claude Desktop、Cursor 等**：把下面的配置加进应用的 MCP 设置，然后重启应用。其他能启动本机 MCP 的应用一般也用这份配置，但还没有逐个实测。应用找不到 `uvx` 时，把 `command` 改成 `command -v uvx` 输出的路径。同样的内容也在 [examples/mcp-config.json](examples/mcp-config.json)。
@@ -59,7 +59,7 @@ claude mcp add bay-area-food-health-inspect -- uvx bay-area-food-health-inspect-
   "mcpServers": {
     "bay-area-food-health-inspect": {
       "command": "uvx",
-      "args": ["bay-area-food-health-inspect-mcp"]
+      "args": ["--from", "git+https://github.com/kumo-home/bay-area-food-health-inspect#subdirectory=bay-area-food-health-inspect-mcp", "bay-area-food-health-inspect-mcp"]
     }
   }
 }
@@ -157,10 +157,3 @@ uv run --locked python scripts/verify_live.py --sample-size 1
 ```
 
 结果写入本地忽略的 `.cache/live-verification.json`。
-
-### 发布新版本
-
-1. 改 `pyproject.toml` 里的 `version`，运行 `uv lock`，提交并推送到 `main`。
-2. 打标签并推送，标签里的版本号要和 `pyproject.toml` 一致：`git tag bay-area-v0.3.0 && git push origin bay-area-v0.3.0`。西雅图 MCP 的标签以 `seattle-v` 开头。
-
-[publish.yml](../.github/workflows/publish.yml) 会测试、打包、发布到 PyPI，再生成 GitHub Release。发布过的版本号不能再用。

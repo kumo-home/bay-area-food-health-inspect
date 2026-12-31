@@ -79,7 +79,7 @@ python3 "$cli" coverage --county all                               # Coverage an
 
 ## 安装 MCP
 
-客户端须能通过 stdio 启动本地 MCP。先装好 [uv](https://docs.astral.sh/uv/)，不用克隆仓库。按地区选一个安装，也可以都装。
+客户端须能通过 stdio 启动本地 MCP。先装好 [uv](https://docs.astral.sh/uv/) 和 Git，不用自己克隆仓库。按地区选一个安装，也可以都装。
 
 | MCP | 能查 | 说明 |
 |---|---|---|
@@ -89,8 +89,8 @@ python3 "$cli" coverage --county all                               # Coverage an
 **Claude Code** 可直接添加，只运行你要装的那一条：
 
 ```bash
-claude mcp add bay-area-food-health-inspect -- uvx bay-area-food-health-inspect-mcp
-claude mcp add seattle-food-health-inspect -- uvx seattle-food-health-inspect-mcp
+claude mcp add bay-area-food-health-inspect -- uvx --from "git+https://github.com/kumo-home/bay-area-food-health-inspect#subdirectory=bay-area-food-health-inspect-mcp" bay-area-food-health-inspect-mcp
+claude mcp add seattle-food-health-inspect -- uvx --from "git+https://github.com/kumo-home/bay-area-food-health-inspect#subdirectory=seattle-food-health-inspect-mcp" seattle-food-health-inspect-mcp
 ```
 
 **其他客户端**：复制[湾区](bay-area-food-health-inspect-mcp/examples/mcp-config.json)或[西雅图](seattle-food-health-inspect-mcp/examples/mcp-config.json)的配置示例。找不到 `uvx` 时，将 `command` 改为 `command -v uvx` 输出的路径。重启后用 `lookup_restaurant` 查店。

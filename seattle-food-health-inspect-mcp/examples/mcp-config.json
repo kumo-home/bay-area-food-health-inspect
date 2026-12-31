@@ -3,6 +3,8 @@
     "seattle-food-health-inspect": {
       "command": "uvx",
       "args": [
+        "--from",
+        "git+https://github.com/kumo-home/bay-area-food-health-inspect#subdirectory=seattle-food-health-inspect-mcp",
         "seattle-food-health-inspect-mcp"
       ]
     }
